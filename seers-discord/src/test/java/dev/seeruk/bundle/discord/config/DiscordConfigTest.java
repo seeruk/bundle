@@ -2,6 +2,9 @@ package dev.seeruk.bundle.discord.config;
 
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.JavaOps;
+import dev.seeruk.bundle.core.config.DistConfigs;
+import dev.seeruk.bundle.core.config.ModConfig;
+import dev.seeruk.bundle.discord.SeersDiscord;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -10,6 +13,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import java.util.Map;
 import java.util.stream.Stream;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -52,6 +56,11 @@ public class DiscordConfigTest {
         Map.entry("server_start", EVENT),
         Map.entry("server_stop", EVENT)
     );
+
+    @Test
+    void readsTheShippedConfig() {
+        assertDoesNotThrow(() -> DistConfigs.read(SeersDiscord.MOD_ID, ModConfig.CONFIG, DiscordConfig.CODEC));
+    }
 
     static Stream<Arguments> shouldReadChannelIds() {
         return Stream.of(
