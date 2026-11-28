@@ -8,8 +8,8 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Styled text as each run of text and its style, so tests don't depend on how components are
- * nested.
+ * Styled text as each run of text and its style, so tests don't depend on how its components
+ * are nested.
  */
 public final class TextChunks {
     private TextChunks() {}

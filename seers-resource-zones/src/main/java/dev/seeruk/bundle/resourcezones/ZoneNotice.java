@@ -25,8 +25,9 @@ public final class ZoneNotice {
         }
 
         final var level = player.level();
-        return ResourceZones.contains(level.getServer(), level.dimension(), player.chunkPosition())
-            ? Optional.of(notice)
-            : Optional.empty();
+        if (!ResourceZones.contains(level.getServer(), level.dimension(), player.chunkPosition())) {
+            return Optional.empty();
+        }
+        return Optional.of(notice);
     }
 }

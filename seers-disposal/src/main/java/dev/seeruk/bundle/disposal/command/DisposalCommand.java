@@ -15,7 +15,7 @@ import net.minecraft.world.SimpleMenuProvider;
 import static dev.seeruk.bundle.core.command.CommandReplies.fail;
 
 /**
- * {@code /disposal}: opens a disposal inventory for the calling player
+ * {@code /disposal}: opens a disposal inventory for the calling player.
  */
 public final class DisposalCommand {
     private static final Component TITLE = Component.literal("Disposal");

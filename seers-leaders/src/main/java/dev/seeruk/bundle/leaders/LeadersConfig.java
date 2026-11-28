@@ -35,21 +35,22 @@ public record LeadersConfig(
     List<Period> periods,
     List<Category> categories
 ) {
-    private static final Codec<String> ID_CODEC = Codec.STRING.validate(id -> id.matches("[a-z0-9_-]+")
-        ? DataResult.success(id)
-        : DataResult.error(() -> "IDs can only use a-z, 0-9, _ and -: " + id));
+    private static final Codec<String> ID_CODEC = Codec.STRING.validate(id -> {
+        if (!id.matches("[a-z0-9_-]+")) {
+            return DataResult.error(() -> "IDs can only use a-z, 0-9, _, and -: " + id);
+        }
+        return DataResult.success(id);
+    });
 
     public static final Codec<LeadersConfig> CODEC = RecordCodecBuilder.<LeadersConfig>create(instance -> instance.group(
         Codec.intRange(1, 86_400).fieldOf("refresh_seconds").forGetter(LeadersConfig::refreshSeconds),
         TimeCodecs.ZONE.optionalFieldOf("timezone", ZoneId.systemDefault()).forGetter(LeadersConfig::timezone),
         Announcement.CODEC.fieldOf("announcement").forGetter(LeadersConfig::announcement),
         PeriodAnnouncement.CODEC.fieldOf("period_announcement").forGetter(LeadersConfig::periodAnnouncement),
-        Period.CODEC.listOf().validate(periods -> uniqueIds(periods, Period::id)).fieldOf("periods").forGetter(
-            LeadersConfig::periods),
-        Category.CODEC.listOf().validate(categories -> uniqueIds(
-            categories,
-            Category::id
-        )).fieldOf("categories").forGetter(LeadersConfig::categories)
+        Period.CODEC.listOf().validate(periods -> uniqueIds(periods, Period::id))
+            .fieldOf("periods").forGetter(LeadersConfig::periods),
+        Category.CODEC.listOf().validate(categories -> uniqueIds(categories, Category::id))
+            .fieldOf("categories").forGetter(LeadersConfig::categories)
     ).apply(instance, LeadersConfig::new)).validate(LeadersConfig::knownPeriods);
 
     public Optional<Category> category(String id) {

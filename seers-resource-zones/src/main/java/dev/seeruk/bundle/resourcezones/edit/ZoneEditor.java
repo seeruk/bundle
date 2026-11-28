@@ -10,8 +10,8 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * A service for players' edits to resource zones (see {@link ZoneEdit}). Edits are only kept in
- * memory, until they're committed or discarded, or the player leaves.
+ * Keeps players' edits to resource zones (see {@link ZoneEdit}), only in memory, until they're
+ * committed or discarded, or the player leaves.
  *
  * <p>Edits are kept by UUID, so they survive respawning (which makes a new player).
  */

@@ -11,11 +11,10 @@ import net.minecraft.world.scores.criteria.ObjectiveCriteria;
 
 import static dev.seeruk.bundle.core.testing.StatScores.score;
 
-/**
- * The scoreboard is shared by every test on the server, so each test uses its own objective and
- * removes it again afterwards.
- */
 public class ScoreboardStatGameTest {
+    // The scoreboard is shared by every test on the server, so each test uses its own objective
+    // and removes it again afterwards.
+
     private static final String MOD_ID = "seers-core-gametest";
 
     /**

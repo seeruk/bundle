@@ -60,8 +60,8 @@ public final class PlayerNames {
     }
 
     /**
-     * The player's username if they're online, or the last one the server saw if not.
-     * Only the server's own records are checked.
+     * The player's username if they're online, or the last one the server saw if not. Only the
+     * server's own records are checked.
      */
     public static Optional<String> username(MinecraftServer server, UUID id) {
         return Optional.ofNullable(server.getPlayerList().getPlayer(id))

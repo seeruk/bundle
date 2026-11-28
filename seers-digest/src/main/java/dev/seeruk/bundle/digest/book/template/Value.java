@@ -20,8 +20,8 @@ public sealed interface Value {
     }
 
     /**
-     * A number, shown in a unit (e.g. a distance in blocks) to some decimal places, with thousands
-     * separators.
+     * A number, shown in a unit (e.g. a distance in blocks) to some decimal places, with commas
+     * between thousands.
      *
      * @param raw      The number as the stat counts it, e.g. centimetres for a distance.
      * @param display  The unit it's shown in, which says what kind of stat it is.

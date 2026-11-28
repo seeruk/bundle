@@ -23,11 +23,10 @@ import static dev.seeruk.bundle.propswap.PropSwapFixtures.POS;
 import static dev.seeruk.bundle.propswap.PropSwapFixtures.player;
 import static dev.seeruk.bundle.propswap.PropSwapFixtures.use;
 
-/**
- * Only checks each swap works in a real level with its default tool, the swaps' own tests cover
- * their behaviour.
- */
 public class SwapsGameTest {
+    // Only checks each swap works in a real level with its default tool, as the swaps' own tests
+    // cover their behaviour.
+
     @GameTest
     public void swapsLogAxisWithAxe(GameTestHelper helper) {
         assertSwapped(

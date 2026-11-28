@@ -17,8 +17,8 @@ import java.util.Locale;
 import java.util.Optional;
 
 /**
- * A moment that comes round again, e.g. every Sunday at 18:00, or the last day of every month at
- * midnight.
+ * A moment that comes round again, e.g. every Sunday at 18:00, or at midnight on the last day of
+ * each month.
  *
  * @param every How often it comes round.
  * @param day   Which day it's on: for {@link Every#WEEK}, a {@link DayOfWeek} number (1 is Monday);
@@ -132,13 +132,12 @@ public record Schedule(Every every, int day, LocalTime at) {
     }
 
     private Written written() {
-        return new Written(
-            every, switch (every) {
+        final Optional<Either<Integer, String>> on = switch (every) {
             case DAY -> Optional.empty();
             case WEEK -> Optional.of(Either.right(DayOfWeek.of(day).name().toLowerCase(Locale.ROOT)));
             case MONTH -> Optional.of(day == LAST_DAY ? Either.right("last") : Either.left(day));
-        }, at
-        );
+        };
+        return new Written(every, on, at);
     }
 
     private static Optional<DayOfWeek> dayOfWeek(String on) {

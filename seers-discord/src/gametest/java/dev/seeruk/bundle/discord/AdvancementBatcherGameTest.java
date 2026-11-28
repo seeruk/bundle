@@ -51,7 +51,7 @@ public class AdvancementBatcherGameTest {
     }
 
     @GameTest
-    public void moreAdvancementsThanFitInOneMessageAreSummarised(GameTestHelper helper) {
+    public void moreAdvancementsThanFitInOneMessageAreSummarized(GameTestHelper helper) {
         final var player = player(helper);
         final var batcher = new AdvancementBatcher();
         final var count = Message.MAX_EMBED_COUNT + 1;
@@ -69,7 +69,7 @@ public class AdvancementBatcherGameTest {
     }
 
     @GameTest
-    public void advancementsWithTooMuchTextForOneMessageAreSummarised(GameTestHelper helper) {
+    public void advancementsWithTooMuchTextForOneMessageAreSummarized(GameTestHelper helper) {
         final var player = player(helper);
         final var batcher = new AdvancementBatcher();
 

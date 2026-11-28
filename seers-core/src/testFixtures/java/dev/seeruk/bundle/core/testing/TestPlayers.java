@@ -61,7 +61,7 @@ public final class TestPlayers {
      * Like {@link #player(GameTestHelper)}, with a given UUID and name, e.g. so something can be
      * set up for the player before they join, or so they can rejoin with what was saved when they
      * left. The name should be unique, so the player doesn't share scores or name lookups with
-     * another.
+     * anyone else.
      */
     public static ServerPlayer player(GameTestHelper helper, NameAndId nameAndId) {
         final var cookie = CommonListenerCookie.createInitial(new GameProfile(nameAndId.id(), nameAndId.name()), false);

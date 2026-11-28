@@ -11,13 +11,10 @@ import net.minecraft.world.item.component.ItemLore;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /**
- * LoreEditor is a service that ties together various disparate pieces of lore-editing related
- * functionality into the core business logic of this mod, in terms of editing lore on items.
- *
- * <p>This ties together pulling lore from an {@code ItemStack}, editing lines of lore, and firing
- * events at appropriate points.
+ * Edits items' lore, firing {@link ItemLoreEvents#CHANGED} whenever it changes.
  */
 public final class LoreEditor {
     public static final int MAX_LINES = 10;
@@ -27,18 +24,10 @@ public final class LoreEditor {
     private LoreEditor() {}
 
     /**
-     * Retrieve the lines of lore from an item stack.
-     *
-     * @param stack The item stack to retrieve lore from.
-     * @return The lines of lore from the item stack, or an empty list if there was no lore.
+     * The item's lines of lore, or an empty list if it has none.
      */
     public static List<Component> lines(ItemStack stack) {
-        final var lore = stack.get(DataComponents.LORE);
-        if (lore == null || lore.lines().isEmpty()) {
-            return List.of();
-        }
-
-        return lore.lines();
+        return Optional.ofNullable(stack.get(DataComponents.LORE)).map(ItemLore::lines).orElse(List.of());
     }
 
     /**
@@ -75,7 +64,7 @@ public final class LoreEditor {
     }
 
     /**
-     * Removes all the lore, and the raw input stored on the input.
+     * Removes all the lore, and the text it was written as (see {@link LoreInput}).
      */
     public static LoreEditResult remove(Player player, ItemStack stack) {
         final var result = edit(player, stack, new LoreEditResult.Edited(lines(stack), List.of()));

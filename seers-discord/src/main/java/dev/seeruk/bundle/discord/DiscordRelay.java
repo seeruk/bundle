@@ -38,9 +38,9 @@ public final class DiscordRelay {
     private DiscordRelay() {}
 
     /**
-     * @param message The message as it was sent, after any formatting.
-     * @param chat    The kind of message (only chat and emotes are relayed), and who sent it.
-     * @param sender  The player who sent it.
+     * @param message  The message as it was sent, after any formatting.
+     * @param chat     The kind of message (only chat and emotes are relayed), and who sent it.
+     * @param sender   The player who sent it.
      * @param settings How chat is written in Discord.
      */
     public static Optional<WebhookMessage> message(
@@ -369,7 +369,7 @@ public final class DiscordRelay {
     }
 
     /**
-     * Returns a message for a general player event (i.e. a "simple" event).
+     * Returns the message for an event that's sent as an embed on its own, e.g. a player joining.
      *
      * @param event  How the event looks.
      * @param player The player it's about, whose face is shown, or null if it's not about a player.
@@ -389,8 +389,7 @@ public final class DiscordRelay {
             event.colour(),
             player == null ? null : player.getUUID(),
             withPlayerValues(player, values)
-        )
-            .map(embed -> WebhookMessage.embed(embed.build()));
+        ).map(embed -> WebhookMessage.embed(embed.build()));
     }
 
     /**
@@ -424,8 +423,7 @@ public final class DiscordRelay {
     }
 
     /**
-     * Returns the values, with those for the placeholders every player event has, if there's a
-     * player.
+     * Returns the values, plus the player's own (see {@link #playerValues}), if there is one.
      */
     private static Map<String, String> withPlayerValues(ServerPlayer player, Map<String, String> values) {
         final var all = new HashMap<>(values);

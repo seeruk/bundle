@@ -4,10 +4,9 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 /**
- * Configuration for the available Discord slash commands provided by this mod, and whether their
- * replies are visible to everyone or not.
+ * Which of the bot's slash commands are turned on, and who sees their replies.
  *
- * @param publicReplies Whether the bots slash command replies are visible to everyone.
+ * @param publicReplies Whether the bot's slash command replies are visible to everyone.
  * @param players       {@code /players} (and {@code /playerlist}), which shows who's online.
  * @param status        {@code /status}, which shows the status of the server.
  */

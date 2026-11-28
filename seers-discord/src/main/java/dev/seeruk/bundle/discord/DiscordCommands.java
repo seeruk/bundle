@@ -38,7 +38,7 @@ public final class DiscordCommands {
     private DiscordCommands() {}
 
     /**
-     * Returns a list of commands containing only those that are enabled.
+     * Returns the commands that are turned on.
      */
     static List<CommandData> enabled(CommandsConfig config) {
         final var commands = new ArrayList<CommandData>();
@@ -113,8 +113,8 @@ public final class DiscordCommands {
     }
 
     /**
-     * Returns the current status of the server (i.e. an indication of its health, and high-level
-     * basic information.
+     * Returns how the server's doing: how long it's been up, its players, its version, and how fast
+     * it's ticking.
      *
      * @param players  How many players are online.
      * @param max      How many players can be online.

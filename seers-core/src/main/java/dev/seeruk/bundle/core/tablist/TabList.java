@@ -84,9 +84,10 @@ public final class TabList {
      */
     public static Component name(ServerPlayer player, Component original) {
         // Vanilla leaves the name to the client, which styles it for the player's team like this
-        final var base = original != null
-            ? original
-            : PlayerTeam.formatNameForTeam(player.getTeam(), Component.literal(player.getGameProfile().name()));
+        final var base = Objects.requireNonNullElseGet(
+            original,
+            () -> PlayerTeam.formatNameForTeam(player.getTeam(), Component.literal(player.getGameProfile().name()))
+        );
 
         final var name = NAME.invoker().name(player, base);
         return name == base ? original : name;
@@ -100,7 +101,7 @@ public final class TabList {
     }
 
     /**
-     * Sends everyone the current tab list names and positions of any players that are
+     * Sends everyone the current tab list names and positions of any of the players who are
      * online (e.g. after their team changed).
      */
     public static void refreshByName(MinecraftServer server, Collection<String> names) {

@@ -311,8 +311,7 @@ public final class DiscordBot {
     }
 
     /**
-     * Replaces a stale webhook reference with a new one. How can one become stale? If the webhook
-     * has been deleted in Discord, but we still have a reference to it here.
+     * Replaces the bot's webhook with a new one, after it's been deleted in Discord.
      *
      * <p>Messages sent while it's being replaced wait in {@link #pending}, and are sent once it's
      * been successfully replaced.
@@ -401,9 +400,8 @@ public final class DiscordBot {
     }
 
     /**
-     * Compares the given JDA instance with the bot's current one, returning true if they match.
-     * The instance is modified when stopping and starting the server, so this can detect that a
-     * change is occurring.
+     * Whether the connection is still the bot's current one, which it isn't once the server's
+     * stopped, or the bot's started again.
      */
     private static boolean isCurrent(JDA connected) {
         synchronized (LOCK) {

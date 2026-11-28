@@ -32,13 +32,13 @@ public class SeersPropSwap implements ModInitializer {
     @Override
     public void onInitialize() {
         LockedBlocks.init();
-        PropSwapNetworking.init();
+        PropSwapNetworking.registerPayloads();
 
         CommandRegistrationCallback.EVENT.register((dispatcher, buildContext, selection) ->
             PropSwapCommand.register(dispatcher));
 
         UseBlockCallback.EVENT.addPhaseOrdering(Event.DEFAULT_PHASE, LATE_PHASE);
-        UseBlockCallback.EVENT.register(LATE_PHASE, PropSwapInteraction::interact);
+        UseBlockCallback.EVENT.register(LATE_PHASE, PropSwapInteraction::swap);
 
         ServerPlayConnectionEvents.DISCONNECT.register((listener, server) -> PropSwapMode.forget(listener.getPlayer()));
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> PropSwapMode.clear());

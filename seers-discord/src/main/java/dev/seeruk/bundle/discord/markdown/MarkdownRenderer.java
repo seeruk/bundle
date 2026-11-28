@@ -9,8 +9,7 @@ import java.util.Optional;
 import java.util.regex.Pattern;
 
 /**
- * Takes Minecraft Components and converts them to Discord Markdown, based on the styling
- * of the Components.
+ * Writes the game's styled text as Discord's Markdown, as far as Discord can show its styles.
  */
 public final class MarkdownRenderer {
     // Characters Discord's Markdown can treat specially. Discord shows any punctuation with a
@@ -22,8 +21,8 @@ public final class MarkdownRenderer {
 
     private static final Pattern LINK = Pattern.compile("https?://\\S+");
 
-    // Keeps markers from neighbouring runs of text apart, so for example, bold then italic isn't
-    // read as one run of asterisks...
+    // Keeps markers from neighbouring runs of text apart (e.g. so bold then italic isn't read as
+    // one run of asterisks)
     private static final String SEPARATOR = "\u200B"; // It's a zero-width space
 
     private MarkdownRenderer() {}
@@ -51,8 +50,8 @@ public final class MarkdownRenderer {
     }
 
     /**
-     * The given component returned as a string with styles we can convert to Discord's Markdown
-     * converted, and everything else escaped. Discord can't show colours, so they're left out.
+     * The text as Discord's Markdown, with the styles Discord can show (e.g. bold) as markers, and
+     * everything else escaped. Discord can't show colours, so they're left out.
      */
     public static String render(Component text) {
         final var markdown = new StringBuilder();
@@ -91,8 +90,8 @@ public final class MarkdownRenderer {
     private record Run(String text, String markers) {}
 
     /**
-     * The text, split into runs with the same Markdown style, neighbouring pieces with the same
-     * Markdown styles are joined together.
+     * The text, split into runs with the same Markdown style, so neighbouring pieces with the same
+     * style are one run.
      */
     private static List<Run> runs(Component text) {
         final var runs = new ArrayList<Run>();
@@ -101,9 +100,7 @@ public final class MarkdownRenderer {
                 if (!content.isEmpty()) {
                     final var markers = markers(style);
                     if (!runs.isEmpty() && runs.getLast().markers().equals(markers)) {
-                        // If the markers are the same as the last run, join them together. We do
-                        // this by removing it, and appending the new content to it and adding the
-                        // result.
+                        // The same markers as the last run, so it's joined onto it
                         runs.add(new Run(runs.removeLast().text() + content, markers));
                     } else {
                         runs.add(new Run(content, markers));

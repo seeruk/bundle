@@ -69,8 +69,7 @@ public final class ItemTextStats {
     }
 
     /**
-     * Adds the length of the new name to the player's score, and one to the number of items they've
-     * renamed.
+     * Adds the new name's length to the player's characters, and one to their items renamed.
      */
     public static void recordNameWritten(
         Player player,

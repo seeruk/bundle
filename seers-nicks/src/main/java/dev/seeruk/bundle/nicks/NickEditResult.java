@@ -5,8 +5,7 @@ import net.minecraft.network.chat.Component;
 import java.util.Optional;
 
 /**
- * NickEditResult is a result type used to represent the outcome of attempting to edit a player's
- * nickname.
+ * The outcome of trying to edit a player's nickname.
  */
 public sealed interface NickEditResult {
     // Success cases

@@ -28,7 +28,7 @@ public final class ZoneCsv {
     }
 
     /**
-     * For the given folder and dimension, returns the path to the zone file.
+     * The path of the dimension's zone file, in the folder.
      */
     public static String path(String folder, ResourceKey<Level> dimension) {
         final var id = dimension.identifier();

@@ -13,7 +13,7 @@ import net.minecraft.world.entity.player.Player;
 public final class PropSwapNetworking {
     private PropSwapNetworking() {}
 
-    public static void init() {
+    public static void registerPayloads() {
         PayloadTypeRegistry.clientboundPlay()
             .register(PropSwapModePayload.TYPE, PropSwapModePayload.CODEC);
     }
@@ -22,10 +22,9 @@ public final class PropSwapNetworking {
      * Sends the player's current mode to their client, if it has the client part installed.
      */
     public static void sync(Player player) {
-        if (player instanceof ServerPlayer serverPlayer) {
-            if (ServerPlayNetworking.canSend(serverPlayer, PropSwapModePayload.TYPE)) {
-                ServerPlayNetworking.send(serverPlayer, new PropSwapModePayload(PropSwapMode.isEnabled(player)));
-            }
+        if (player instanceof ServerPlayer serverPlayer
+            && ServerPlayNetworking.canSend(serverPlayer, PropSwapModePayload.TYPE)) {
+            ServerPlayNetworking.send(serverPlayer, new PropSwapModePayload(PropSwapMode.isEnabled(player)));
         }
     }
 }

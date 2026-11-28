@@ -4,8 +4,7 @@ import com.mojang.serialization.Codec;
 import net.minecraft.util.StringRepresentable;
 
 /**
- * Enumerates possible particle intensities, including their spacing, and how often they're
- * refreshed.
+ * How dense a player's zone particles are: how far apart they are, and how often they're sent.
  */
 public enum ParticleIntensity implements StringRepresentable {
     OFF("off", 0, 0),

@@ -52,7 +52,8 @@ public final class Periods {
     }
 
     /**
-     * Forgets periods that aren't in the config, so their snapshots can be deleted, if present.
+     * Forgets periods that aren't in the config any more, so their snapshots can be deleted, and
+     * warns about each one.
      */
     public static void forgetRemoved(MinecraftServer server, LeadersConfig config) {
         final var ids = config.periods().stream().map(Period::id).toList();

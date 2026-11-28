@@ -12,9 +12,7 @@ import net.minecraft.world.item.ItemStack;
 import java.util.Optional;
 
 /**
- * NameEditor is a service that orchestrates changes to item names. Modifications to names are much
- * simpler than modifications to item lore, and as such don't need to reach out to separate
- * utilities.
+ * Edits items' custom names, firing {@link ItemNameEvents#CHANGED} whenever they change.
  */
 public final class NameEditor {
     private NameEditor() {}

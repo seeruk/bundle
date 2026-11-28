@@ -132,8 +132,8 @@ public final class AllPlayerStats {
     }
 
     /**
-     * Add scoreboard scores to the given map, so they can be used alongside player stats.
-     * Scoreboard scores are prefixed with {@link #SCOREBOARD_PREFIX}.
+     * Adds scoreboard scores to the given map, so they can be used alongside player stats. Scores
+     * are prefixed with {@link #SCOREBOARD_PREFIX}.
      */
     private static void addScores(MinecraftServer server, Map<UUID, Map<String, Integer>> values) {
         final var idsByName = new HashMap<String, UUID>();

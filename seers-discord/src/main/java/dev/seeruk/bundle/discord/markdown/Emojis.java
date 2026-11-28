@@ -10,17 +10,15 @@ import java.util.EnumSet;
  * Utilities for showing emojis from Discord in game.
  */
 public final class Emojis {
-    // Emojis are sometimes represented as a Unicode symbol and an invisible character, this is the
-    // variation selector, Minecraft can't show these coloured symbols, but can show the basic
-    // Unicode versions, so we strip this off.
+    // Some emoji are a symbol followed by this invisible variation selector, which asks for the
+    // coloured version. Minecraft can't show that, but can show the plain symbol, so it's removed.
     private static final String EMOJI_VARIATION_SELECTOR = "\uFE0F";
 
     private Emojis() {}
 
     /**
-     * Takes the input string and replaces all emojis within the text with either their basic
-     * Unicode version (for those supported by Minecraft's font), or their Discord name otherwise,
-     * like {@code :smile:}.
+     * The text with each emoji swapped for its plain Unicode symbol, if Minecraft's font has it, or
+     * its Discord name if not, e.g. {@code :smile:}.
      */
     public static String named(String text) {
         return EmojiManager.replaceAllEmojis(text, Emojis::name, EnumSet.of(EmojiType.UNICODE));

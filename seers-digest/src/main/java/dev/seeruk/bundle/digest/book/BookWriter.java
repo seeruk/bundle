@@ -37,8 +37,7 @@ public final class BookWriter {
 
     /**
      * Writes the issue's book: its cover, and each section that has something to say. Each entry
-     * is written in one of its formats that reads well, and the same issue always picks the same
-     * formats.
+     * is written in one of its formats that reads well, which is always the same for an issue.
      *
      * @param issue  The issue the book is about.
      * @param config Each group's unit, the schedule, and the time zone.

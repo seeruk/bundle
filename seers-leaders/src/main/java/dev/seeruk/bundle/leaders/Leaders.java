@@ -159,8 +159,7 @@ public final class Leaders {
     }
 
     /**
-     * Forgets the final results of categories that aren't in the config, e.g. on start-up, as
-     * that's the only time the config can change.
+     * Forgets the final results of categories that aren't in the config any more.
      */
     public static void forgetRemovedResults(MinecraftServer server, LeadersConfig config) {
         final var ids = config.categories().stream().map(Category::id).toList();

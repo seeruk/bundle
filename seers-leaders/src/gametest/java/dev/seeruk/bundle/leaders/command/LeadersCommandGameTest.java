@@ -18,10 +18,9 @@ import static dev.seeruk.bundle.core.testing.TestCommands.executeAsAdmin;
 import static dev.seeruk.bundle.leaders.LeadersFixtures.BLOCK;
 import static dev.seeruk.bundle.leaders.LeadersFixtures.playerFacingBlock;
 
-/**
- * The command uses the server's config, so these use its default {@code miner} category.
- */
 public class LeadersCommandGameTest {
+    // The command uses the server's config, so these use its default `miner` category.
+
     private static List<Mannequin> mannequinsOnBlock(GameTestHelper helper) {
         return helper.getLevel().getEntitiesOfClass(Mannequin.class, new AABB(helper.absolutePos(BLOCK.above())));
     }

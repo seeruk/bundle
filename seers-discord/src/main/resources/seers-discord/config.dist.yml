@@ -89,8 +89,7 @@ discord:
     # Only sent if Seer's Leaders is installed, when a category's leader is overtaken, as it's
     # announced in game (so not for the first to score, or categories that don't announce changes).
     # ${display_name} and ${username} are the new leader, ${previous_display_name} is who led it
-    # before, and ${category} is the category's title. New leaders found at the same time are sent
-    # together.
+    # before, and ${category} is the category's title. New leaders found at once are sent together.
     leaders_changed:
       enabled: true
       format: "${display_name} is now the top ${category}!"

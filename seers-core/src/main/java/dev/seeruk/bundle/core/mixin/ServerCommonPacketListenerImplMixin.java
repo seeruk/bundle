@@ -13,8 +13,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Since Vanilla doesn't pass player info along with Dialog custom actions
- * ({@code minecraft:custom}), this mixin enables us to pass it along to {@link CustomActions}.
+ * Passes Dialog custom actions ({@code minecraft:custom}) to {@link CustomActions}, with the
+ * player who sent them, as Vanilla doesn't pass the player along.
  *
  * <p>It also passes every packet sent to a player to {@link ActionBarMessages}, so they know when
  * something else uses the action bar.

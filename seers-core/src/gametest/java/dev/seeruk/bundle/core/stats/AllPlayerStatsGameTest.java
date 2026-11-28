@@ -19,10 +19,9 @@ import java.util.UUID;
 import static dev.seeruk.bundle.core.testing.StatScores.addObjective;
 import static dev.seeruk.bundle.core.testing.TestPlayers.player;
 
-/**
- * Offline players are written as stats files with a random UUID, and removed again afterwards.
- */
 public class AllPlayerStatsGameTest {
+    // Offline players are written as stats files with a random UUID, and removed again afterwards.
+
     private static final String JUMP = "minecraft.custom:minecraft.jump";
 
     private static Path statsFile(MinecraftServer server, UUID id) throws IOException {

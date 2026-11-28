@@ -77,8 +77,8 @@ public final class LeadersFixtures implements ModInitializer {
     }
 
     /**
-     * A config with one category, ranked by the given objective's scores. Its mannequins hold a
-     * stick.
+     * A config with one category, ranked by the given objective's scores, with mannequins that hold
+     * a stick.
      */
     public static LeadersConfig config(String category, Objective objective) {
         return config(category(category, objective, true));

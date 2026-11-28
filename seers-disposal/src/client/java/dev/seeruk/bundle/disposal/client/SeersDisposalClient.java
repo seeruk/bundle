@@ -12,10 +12,10 @@ import static dev.seeruk.bundle.disposal.SeersDisposal.LOGGER;
 import static dev.seeruk.bundle.disposal.SeersDisposal.id;
 
 /**
- * An optional client mod for Seer's Disposal. Simply provides a key binding that runs the server's
+ * An optional client mod for Seer's Disposal, with a key binding that runs the server's
  * {@code /seers-disposal:disposal} command, so players don't always have to type it.
  *
- * <p>The key is unbound by default, just to avoid clashing with other mods potentially.
+ * <p>The key is unbound by default, so it can't clash with other mods.
  *
  * <p>The client mod is harmless on servers that don't have Disposal, as it only sends the command
  * if the server actually has it. This mod is not required to play on servers with Disposal.
@@ -31,13 +31,13 @@ public class SeersDisposalClient implements ClientModInitializer {
         KeyMapping.Category.INVENTORY
     );
 
-    private static void onEndClientTick(Minecraft minecraft) {
+    private static void openIfPressed(Minecraft minecraft) {
         while (OPEN.consumeClick()) {
-            doOpen(minecraft);
+            open(minecraft);
         }
     }
 
-    private static void doOpen(Minecraft minecraft) {
+    private static void open(Minecraft minecraft) {
         final var player = minecraft.player;
         final var connection = minecraft.getConnection();
         if (player == null || connection == null) {
@@ -59,7 +59,7 @@ public class SeersDisposalClient implements ClientModInitializer {
     public void onInitializeClient() {
         KeyMappingHelper.registerKeyMapping(OPEN);
 
-        ClientTickEvents.END_CLIENT_TICK.register(SeersDisposalClient::onEndClientTick);
+        ClientTickEvents.END_CLIENT_TICK.register(SeersDisposalClient::openIfPressed);
 
         LOGGER.info("Initialized client");
     }

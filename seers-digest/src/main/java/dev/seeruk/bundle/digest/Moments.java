@@ -165,9 +165,7 @@ public final class Moments {
             return Optional.empty();
         }
 
-        final var entity = statName.substring(KILLED_BY.length());
-        final var dot = entity.indexOf('.');
-        return Optional.of(dot < 0 ? entity : entity.substring(0, dot) + ":" + entity.substring(dot + 1));
+        return Optional.of(statName.substring(KILLED_BY.length()).replaceFirst("\\.", ":"));
     }
 
     // Every advancement the game announces that any player has earned, from their saved files
@@ -203,8 +201,10 @@ public final class Moments {
 
     // Whether it's an advancement the game announces, as only those are recorded
     private static boolean announced(MinecraftServer server, String id) {
-        final var parsed = Identifier.tryParse(id);
-        final var advancement = parsed == null ? null : server.getAdvancements().get(parsed);
-        return advancement != null && advancement.value().display().map(DisplayInfo::announceToChat).orElse(false);
+        return Optional.ofNullable(Identifier.tryParse(id))
+            .map(parsed -> server.getAdvancements().get(parsed))
+            .flatMap(advancement -> advancement.value().display())
+            .map(DisplayInfo::announceToChat)
+            .orElse(false);
     }
 }

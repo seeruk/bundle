@@ -96,11 +96,7 @@ public final class ChatTags {
     }
 
     /**
-     * Create a tag with the given name, that resolves to a {@link DynamicTextNode} using our
-     * {@link #KEY}. This is later resolved by {@link #resolve(ServerPlayer, String)} to fill in the
-     * resulting text dynamically.
-     *
-     * @param name The name of the tag to create
+     * A tag that's filled in by its name, through {@link #KEY}, for the player who wrote it.
      */
     private static TextTag tag(String name) {
         return TextTag.self(name, "other", true, args -> DynamicTextNode.of(name, KEY));
@@ -132,8 +128,8 @@ public final class ChatTags {
     }
 
     /**
-     * Dimensions are surprisingly not named in Vanilla, so other dimensions' names are "generated"
-     * based on their ID, e.g. {@code example:mining_world} is "Mining World".
+     * The dimension's name, e.g. "The Nether". Vanilla doesn't name dimensions, so ones other than
+     * its own are named from their ID, e.g. {@code example:mining_world} is "Mining World".
      */
     private static String dimensionName(ResourceKey<Level> dimension) {
         return DIMENSION_NAMES.getOrDefault(

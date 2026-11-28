@@ -9,11 +9,11 @@ import java.util.stream.Stream;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 public class AfkCommandTest {
-    static Stream<Arguments> shouldRecogniseAfkCommand() {
+    static Stream<Arguments> shouldRecognizeAfkCommand() {
         return Stream.of(
-            Arguments.of("Recognises the command", "afk", true),
-            Arguments.of("Recognises the namespaced command", "seers-afk:afk", true),
-            Arguments.of("Recognises the command with extra text after it", "afk brb", true),
+            Arguments.of("Recognizes the command", "afk", true),
+            Arguments.of("Recognizes the namespaced command", "seers-afk:afk", true),
+            Arguments.of("Recognizes the command with extra text after it", "afk brb", true),
             Arguments.of("Ignores other commands", "afkk", false),
             Arguments.of("Ignores other commands mentioning AFK", "msg Seer afk", false),
             Arguments.of("Ignores another mod's command with the same name", "other:afk", false)
@@ -22,7 +22,7 @@ public class AfkCommandTest {
 
     @ParameterizedTest(name = "{0}")
     @MethodSource
-    void shouldRecogniseAfkCommand(final String description, final String command, final boolean expected) {
+    void shouldRecognizeAfkCommand(final String description, final String command, final boolean expected) {
         assertEquals(expected, AfkCommand.isAfkCommand(command));
     }
 }

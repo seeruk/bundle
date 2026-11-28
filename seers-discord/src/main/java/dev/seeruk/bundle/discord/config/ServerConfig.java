@@ -26,9 +26,10 @@ public record ServerConfig(String name, String avatar) {
             ));
         }
 
-        return WebhookNames.hasReservedWord(name)
-            ? DataResult.error(() -> "Discord doesn't allow \"Discord\" or \"Clyde\" in the server's name: " + name)
-            : DataResult.success(name);
+        if (WebhookNames.hasReservedWord(name)) {
+            return DataResult.error(() -> "Discord doesn't allow \"Discord\" or \"Clyde\" in the server's name: " + name);
+        }
+        return DataResult.success(name);
     });
 
     private static final Codec<String> AVATAR_CODEC = Codec.STRING.validate(avatar -> {

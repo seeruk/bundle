@@ -15,21 +15,25 @@ import java.time.LocalTime;
  * @param to   When it ends, which isn't part of it.
  */
 public record NightHours(LocalTime from, LocalTime to) {
-    // Hours from and to the same time would never contain anything
     public static final Codec<NightHours> CODEC = RecordCodecBuilder.<NightHours>create(instance -> instance.group(
         TimeCodecs.LOCAL_TIME.fieldOf("from").forGetter(NightHours::from),
         TimeCodecs.LOCAL_TIME.fieldOf("to").forGetter(NightHours::to)
-    ).apply(instance, NightHours::new)).validate(hours -> hours.from().equals(hours.to())
-        ? DataResult.error(() -> "Night hours can't start and end at the same time: " + hours.from())
-        : DataResult.success(hours));
+    ).apply(instance, NightHours::new)).validate(hours -> {
+        // Hours from and to the same time would never contain anything
+        if (hours.from().equals(hours.to())) {
+            return DataResult.error(() -> "Night hours can't start and end at the same time: " + hours.from());
+        }
+        return DataResult.success(hours);
+    });
 
     /**
      * Whether the time is during the night.
      */
     public boolean contains(LocalTime time) {
         // Hours that go past midnight are everything from `from` until midnight, then until `to`
-        return from.isAfter(to)
-            ? !time.isBefore(from) || time.isBefore(to)
-            : !time.isBefore(from) && time.isBefore(to);
+        if (from.isAfter(to)) {
+            return !time.isBefore(from) || time.isBefore(to);
+        }
+        return !time.isBefore(from) && time.isBefore(to);
     }
 }

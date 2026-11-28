@@ -9,8 +9,8 @@ import net.minecraft.server.level.ServerPlayer;
  */
 public final class AfkEvents {
     /**
-     * Fired when a player goes AFK, or comes back, by any means. Not fired when an AFK player
-     * disconnects.
+     * Fired when a player goes AFK, or comes back, by any means. An AFK player disconnecting
+     * doesn't count as coming back.
      */
     public static final Event<StatusChanged> STATUS_CHANGED = EventFactory.createArrayBacked(
         StatusChanged.class,

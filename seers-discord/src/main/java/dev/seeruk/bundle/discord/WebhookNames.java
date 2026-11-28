@@ -5,7 +5,7 @@ import dev.seeruk.bundle.text.TextComponents;
 import java.util.regex.Pattern;
 
 /**
- * Utilities to check rules about Discord Webhook names.
+ * Utilities for keeping webhook names within Discord's rules.
  */
 public final class WebhookNames {
     public static final int MAX_LENGTH = 80;

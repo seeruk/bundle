@@ -67,8 +67,8 @@ public class ZoneParticlesGameTest {
     }
 
     /**
-     * A player with particles on, standing in the given chunk, which is the only zone chunk near
-     * them.
+     * A player with particles on, standing in the given chunk, which is the only zone chunk
+     * anywhere near them.
      */
     private static ServerPlayer playerInZone(GameTestHelper helper, ChunkPos chunk) {
         final var player = player(helper);

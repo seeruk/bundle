@@ -21,11 +21,10 @@ import static dev.seeruk.bundle.propswap.PropSwapFixtures.POS;
 import static dev.seeruk.bundle.propswap.PropSwapFixtures.player;
 import static dev.seeruk.bundle.propswap.PropSwapFixtures.use;
 
-/**
- * Most of these are about making sure beds can't be duplicated (or lost) by splitting them. The
- * fixture's position is always the foot, with the head north of it.
- */
 public class BedSwapGameTest {
+    // Most of these are about making sure beds can't be duplicated (or lost) by splitting them.
+    // The fixture's position is always the foot, with the head north of it.
+
     private static final Item RED_BED = Items.BED.pick(DyeColor.RED);
     private static final Item BLUE_BED = Items.BED.pick(DyeColor.BLUE);
     private static final BlockPos HEAD = POS.north();

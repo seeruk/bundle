@@ -7,8 +7,8 @@ import net.minecraft.world.item.component.CustomData;
 import java.util.Optional;
 
 /**
- * Represents the raw lore input as custom data on an item, preserving all aspects of the raw input,
- * including formatting tags, so it can be edited again as it was written.
+ * The text an item's lore was written as, kept in its custom data with any formatting tags, so it
+ * can be edited again as it was written.
  */
 public final class LoreInput {
     private static final String KEY = SeersItemText.id("lore_input").toString();
@@ -16,8 +16,7 @@ public final class LoreInput {
     private LoreInput() {}
 
     /**
-     * Returns the raw lore input stored on the given item stack, but checks that it still matches
-     * the current lore. If not, it returns an empty optional.
+     * The text the item's lore was written as, if it still matches the item's lore.
      */
     public static Optional<String> get(ItemStack stack) {
         return stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getString(KEY)

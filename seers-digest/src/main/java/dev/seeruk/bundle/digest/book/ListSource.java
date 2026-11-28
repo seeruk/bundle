@@ -43,9 +43,10 @@ public record ListSource(Kind kind, Optional<String> group) {
     }
 
     private Written written() {
-        return kind == Kind.RANKING
-            ? new Written(Optional.empty(), group)
-            : new Written(Optional.of(kind), Optional.empty());
+        if (kind == Kind.RANKING) {
+            return new Written(Optional.empty(), group);
+        }
+        return new Written(Optional.of(kind), Optional.empty());
     }
 
     public enum Kind {

@@ -105,8 +105,7 @@ public final class ZoneOutline {
     }
 
     /**
-     * The point on the edge's side of the chunk, the given distance along it from its west or north
-     * end.
+     * The point the given distance along the edge's side of the chunk, from its west or north end.
      */
     private static Vec3 point(Edge edge, double along, double y) {
         final var minX = edge.chunk().getMinBlockX();

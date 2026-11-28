@@ -17,6 +17,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 abstract class LevelChunkMixin {
     @Inject(method = "setBlockState", at = @At("HEAD"))
     private void propswap$clearReplacedLock(BlockPos pos, BlockState state, int flags, CallbackInfoReturnable<BlockState> cir) {
-        LockedBlocks.blockChanging((LevelChunk) (Object) this, pos, state);
+        LockedBlocks.clearReplacedLock((LevelChunk) (Object) this, pos, state);
     }
 }

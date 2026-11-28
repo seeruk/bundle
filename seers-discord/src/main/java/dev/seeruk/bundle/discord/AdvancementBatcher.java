@@ -10,8 +10,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Gathers advancements and allows them to be sent together all at once in a single Discord message
- * (so they don't overwhelm the JDA queue).
+ * Gathers players' advancements, so each player's are sent to Discord in one message, rather than
+ * overwhelming JDA's queue.
  */
 final class AdvancementBatcher {
     // Each player's completed advancements' embeds, in the order they were completed

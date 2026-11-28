@@ -1,8 +1,7 @@
 package dev.seeruk.bundle.discord.markdown;
 
 /**
- * Additional Discord Markdown elements which aren't provided by SimpleAST, (see
- * {@link MarkdownParser}).
+ * Discord's Markdown elements that SimpleAST doesn't have (see {@link MarkdownParser}).
  */
 sealed interface MarkdownElement {
     // The contents of code blocks are not parsed, they come through as-is.

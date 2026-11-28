@@ -41,13 +41,10 @@ public record WebhookMessage(String username, String avatarUrl, String content, 
         var length = 0; // Length of the current message's text.
 
         for (final var embed : embeds) {
-            // Check if we've hit the max embed count / message length with the current list of
-            // embeds we're aiming to send.
+            // Whether this embed would go over the most embeds, or characters, a message can have
             final var full = current.size() == Message.MAX_EMBED_COUNT
                 || length + embed.getLength() > MessageEmbed.EMBED_MAX_LENGTH_BOT;
 
-            // If we've hit the max embed count / message length (before adding the current embed),
-            // add the current list of embeds to the messages we're going to send.
             if (full && !current.isEmpty()) {
                 messages.add(embeds(current));
                 current = new ArrayList<>();

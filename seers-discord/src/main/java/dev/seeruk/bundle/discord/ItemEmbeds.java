@@ -25,7 +25,7 @@ import java.util.SequencedSet;
 import java.util.stream.Collectors;
 
 /**
- * Utilities for creating Discord embeds for the items linked in a messages (i.e. within a component
+ * Utilities for creating Discord embeds for the items linked in a message (i.e. within a component
  * tree), showing the same information found in their in-game tooltips (and a bit more).
  */
 public final class ItemEmbeds {

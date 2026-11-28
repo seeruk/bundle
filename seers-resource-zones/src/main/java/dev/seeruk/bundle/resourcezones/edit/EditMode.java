@@ -3,7 +3,7 @@ package dev.seeruk.bundle.resourcezones.edit;
 import net.minecraft.util.StringRepresentable;
 
 /**
- * Enumerates the possible different edit modes available for editing resource zones.
+ * What an edit to resource zones does to the chunks a player flies over.
  */
 public enum EditMode implements StringRepresentable {
     ADD("adding"),

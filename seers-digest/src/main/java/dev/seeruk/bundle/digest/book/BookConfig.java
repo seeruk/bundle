@@ -23,8 +23,8 @@ import java.util.stream.Stream;
 /**
  * How each issue's book looks and what it says, from {@code book.yml}.
  *
- * @param title      The book's name, shown on the item. At most 32 characters, as in Vanilla.
- * @param author     Who the book is by, shown in its tooltip.
+ * @param title      The book's name. At most 32 characters, as in Vanilla.
+ * @param author     Who the book is by.
  * @param dateFormat How {@code issue.from} and {@code issue.to} are shown, as a
  *                   {@link DateTimeFormatter} pattern.
  * @param cover      The cover page.
@@ -46,9 +46,12 @@ public record BookConfig(
 
     private static final int MAX_TITLE_LENGTH = 32;
 
-    private static final Codec<String> TITLE_CODEC = Codec.STRING.validate(title -> title.length() <= MAX_TITLE_LENGTH
-        ? DataResult.success(title)
-        : DataResult.error(() -> "Book titles can be at most " + MAX_TITLE_LENGTH + " characters: " + title));
+    private static final Codec<String> TITLE_CODEC = Codec.STRING.validate(title -> {
+        if (title.length() > MAX_TITLE_LENGTH) {
+            return DataResult.error(() -> "Book titles can be at most " + MAX_TITLE_LENGTH + " characters: " + title);
+        }
+        return DataResult.success(title);
+    });
 
     private static final Codec<String> DATE_FORMAT_CODEC = Codec.STRING.validate(pattern -> {
         try {
@@ -130,7 +133,7 @@ public record BookConfig(
      * @param title The contents page's title.
      * @param entry Each section's entry, with {@code ${section}} for its title and {@code ${page}}
      *              for the page it starts on.
-     * @param hover Shown when an entry is hovered, with {@code ${page}}.
+     * @param hover An entry's tooltip, with {@code ${page}}.
      */
     public record Contents(TextTemplate title, TextTemplate entry, TextTemplate hover) {
         public static final Codec<Contents> CODEC = RecordCodecBuilder.create(instance -> instance.group(
@@ -146,9 +149,12 @@ public record BookConfig(
      */
     public record Variations(List<TextTemplate> templates) {
         public static final Codec<Variations> CODEC = TextTemplate.CODEC.listOf()
-            .validate(templates -> templates.isEmpty()
-                ? DataResult.error(() -> "An entry needs at least one format")
-                : DataResult.success(templates))
+            .validate(templates -> {
+                if (templates.isEmpty()) {
+                    return DataResult.error(() -> "An entry needs at least one format");
+                }
+                return DataResult.success(templates);
+            })
             .xmap(Variations::new, Variations::templates);
     }
 
@@ -294,10 +300,12 @@ public record BookConfig(
             Variations.CODEC.optionalFieldOf("intro").forGetter(Listed::intro),
             ListEntry.CODEC.fieldOf("entry").forGetter(Listed::entry),
             Variations.CODEC.optionalFieldOf("more").forGetter(Listed::more)
-        ).apply(instance, Listed::new)).validate(listed ->
-            listed.entry.byGroup.isEmpty() || listed.source.kind() == ListSource.Kind.LEADERS
-                ? DataResult.success(listed)
-                : DataResult.error(() -> "Only the leaders list can be written for each group: " + listed.id));
+        ).apply(instance, Listed::new)).validate(listed -> {
+            if (!listed.entry.byGroup.isEmpty() && listed.source.kind() != ListSource.Kind.LEADERS) {
+                return DataResult.error(() -> "Only the leaders list can be written for each group: " + listed.id);
+            }
+            return DataResult.success(listed);
+        });
 
         // The groups this section names
         private Stream<String> groups() {

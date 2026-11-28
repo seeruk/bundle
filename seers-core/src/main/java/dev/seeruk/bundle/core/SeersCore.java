@@ -21,7 +21,9 @@ public class SeersCore implements ModInitializer {
 
     @Override
     public void onInitialize() {
-        TickStats.register();
+        ServerLifecycleEvents.SERVER_STARTED.register(server -> TickStats.reset());
+        ServerTickEvents.START_SERVER_TICK.register(server -> TickStats.recordTickStart(System.nanoTime()));
+        ServerTickEvents.END_SERVER_TICK.register(server -> TickStats.recordTickEnd(System.nanoTime()));
 
         ServerTickEvents.END_SERVER_TICK.register(ActionBarMessages::updateAll);
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> ActionBarMessages.forget(handler.player));

@@ -35,8 +35,8 @@ public final class TestTimes {
 
     /**
      * 19:00 on a day no other test uses, an hour after that day's {@link #DAILY} period started.
-     * Snapshots are shared by every period that starts at the same moment, so tests can't share
-     * days.
+     * Snapshots are shared by every period that starts at the same moment, so no two tests can use
+     * the same day.
      */
     public static ZonedDateTime uniqueDay() {
         final var day = LocalDate.of(2000, 1, 1).plusDays(DAYS.getAndIncrement() * DAYS_APART);

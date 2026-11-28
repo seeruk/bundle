@@ -124,8 +124,7 @@ public final class LeaderMannequins {
     }
 
     /**
-     * Keeps the entity up to date with who's in its seat, showing them now, if it's a leader
-     * mannequin.
+     * If the entity's a leader mannequin, keeps it up to date with who's in its seat, from now on.
      */
     public static void track(Entity entity, LeadersConfig config) {
         if (entity instanceof Mannequin mannequin && mannequin.hasAttached(SEAT)) {

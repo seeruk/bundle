@@ -87,7 +87,7 @@ final class DiscordListener extends ListenerAdapter {
     }
 
     /**
-     * Represents a function that can answer a command interaction.
+     * Answers the bot's slash commands.
      */
     @FunctionalInterface
     interface CommandHandler {

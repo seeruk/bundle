@@ -10,9 +10,9 @@ import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 
 /**
- * Server-wide data that's saved with the world alongside Vanilla's saved data. The data is stored
- * in the overworld's data storage. Data here is always accessible (i.e. is not reliant on a player
- * being online, for example).
+ * Server-wide data that's saved with the world, in the overworld's data storage alongside
+ * Vanilla's saved data. Unlike {@link PlayerStorage}, it can always be read, whether or not
+ * anyone's online.
  *
  * <p>Any value should be immutable (e.g. a record, or an immutable map), and changed with
  * {@link #set} or {@link #update}, so it's always saved when it changes.
@@ -61,7 +61,7 @@ public final class WorldStorage<T> {
     }
 
     /**
-     * Whether there are changes that haven't been saved yet. Mostly useful for tests...
+     * Whether there are changes that haven't been saved yet.
      */
     public boolean isDirty(MinecraftServer server) {
         return holder(server).isDirty();

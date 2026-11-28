@@ -30,8 +30,7 @@ public record Nickname(String input, boolean trusted) {
 
     /**
      * @param name      The formatted nickname.
-     * @param trusted   Whether an admin is setting it, who can use other players' usernames and
-     *                  nicknames.
+     * @param trusted   Whether an admin is setting it, who can use anyone's username or nickname.
      * @param usernames Whether some text is another player's username.
      * @param nicknames Whether some text is another player's nickname.
      */

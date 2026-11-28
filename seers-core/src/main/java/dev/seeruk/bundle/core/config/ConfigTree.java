@@ -57,7 +57,7 @@ final class ConfigTree {
 
     /**
      * Lists every setting in {@code overrides} that's not in {@code defaults}, as dotted paths
-     * (e.g. {@code afk.timout}).
+     * (e.g. {@code afk.timeout}).
      */
     static List<String> unknownKeys(Map<?, ?> defaults, Map<?, ?> overrides) {
         final var unknown = new ArrayList<String>();

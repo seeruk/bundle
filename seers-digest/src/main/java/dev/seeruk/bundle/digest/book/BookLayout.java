@@ -56,7 +56,7 @@ public final class BookLayout {
      * @param continued Added to a title on each page its section carries on to, in the title's
      *                  style, e.g. " (cont.)".
      * @param entry     A contents entry, given a section's title and the page it starts on.
-     * @param goTo      Shown when a contents entry is hovered, given the page it goes to.
+     * @param goTo      A contents entry's tooltip, given the page it goes to.
      */
     public record Wording(
         Component contents,
@@ -258,8 +258,7 @@ public final class BookLayout {
     }
 
     // The style of the text's last part, so text added after it looks the same. Templates style
-    // the text inside a title rather than the title itself, so the title's own style is often
-    // empty.
+    // the text inside a title rather than the title itself, so a title's own style is often empty
     private static Style lastStyle(Component text) {
         final var last = new Style[] {Style.EMPTY};
         text.visit(

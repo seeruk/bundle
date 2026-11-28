@@ -169,8 +169,8 @@ public class WallSwapTest {
     }
 
     /**
-     * A wall with the given post and sides, in north, east, south, west order. Missing sides are
-     * none.
+     * A wall with the given post and sides, in north, east, south, west order, where any missing
+     * sides are none.
      */
     private static BlockState wall(boolean post, WallSide... sides) {
         final var directions = new Direction[]{Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};

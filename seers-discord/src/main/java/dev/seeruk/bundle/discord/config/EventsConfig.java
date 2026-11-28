@@ -6,7 +6,7 @@ import dev.seeruk.bundle.discord.DiscordTemplate;
 import net.minecraft.network.chat.TextColor;
 
 /**
- * Configuration for the events from the game that are sent to Discord, and how they look there.
+ * Which events from the game are sent to Discord, and how they look there.
  *
  * <p>The first line of each event's embed is the {@code format}. Discord doesn't show formatting
  * in the title, so it's plain text with support for some placeholders. Player events can use
@@ -113,8 +113,7 @@ public record EventsConfig(
      * @param format          The line at the top of the embed.
      * @param continuedFormat The line at the top of any further embeds, when there are more winners
      *                        than fit in one.
-     * @param lineFormat      Each winner's line in the embed's main text, which can use Discord's
-     *                        formatting.
+     * @param lineFormat      Each winner's line in the embed's main text, in Discord's Markdown.
      * @param colour          The embed's colour.
      */
     public record LeadersPeriodFormat(

@@ -38,7 +38,7 @@ public final class CustomActions {
      *
      * @param player  The player who sent the action.
      * @param id      The action's ID.
-     * @param payload The action's payload, which may not be a compound...
+     * @param payload The action's payload, which may not be a compound tag.
      */
     public static void handle(ServerPlayer player, Identifier id, Object payload) {
         final var handler = HANDLERS.get(id);

@@ -11,9 +11,9 @@ import net.minecraft.world.scores.criteria.ObjectiveCriteria;
  * works for everyone without a client mod. A real Vanilla statistic isn't an option, as Fabric
  * syncs that registry to clients.
  *
- * @param modId         the mod's ID, e.g. {@code seers-disposal}
- * @param objectiveName the objective's name, e.g. {@code items_disposed}
- * @param displayName   the objective's display name, e.g. {@code Items Disposed}
+ * @param modId         The mod's ID, e.g. {@code seers-disposal}.
+ * @param objectiveName The objective's name, e.g. {@code items_disposed}.
+ * @param displayName   The objective's display name, e.g. {@code Items Disposed}.
  */
 public record ScoreboardStat(String modId, String objectiveName, String displayName) {
     /**

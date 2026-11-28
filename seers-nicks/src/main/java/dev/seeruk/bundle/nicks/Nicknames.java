@@ -93,7 +93,7 @@ public final class Nicknames {
         );
         FORMATTED.put(player.id(), new Formatted(formatted));
 
-        return changed(server, player, result);
+        return notifyChanged(server, player, result);
     }
 
     public static NickEditResult reset(MinecraftServer server, NameAndId player) {
@@ -111,7 +111,7 @@ public final class Nicknames {
         );
         FORMATTED.remove(player.id());
 
-        return changed(server, player, new NickEditResult.Edited(original, Optional.empty()));
+        return notifyChanged(server, player, new NickEditResult.Edited(original, Optional.empty()));
     }
 
     /**
@@ -119,8 +119,7 @@ public final class Nicknames {
      * was set before the server knew about them. Nicknames set by admins are left alone.
      */
     public static void releaseUsername(MinecraftServer server, NameAndId joined) {
-        // Get the stored nicknames, filter to user-set nicknames that aren't the player's own, then
-        // grab the map for that, and check if its plain text is equal to the joined players name.
+        // Nicknames other players set themselves that read as the joined player's username
         final var clashing = STORAGE.get(server).entrySet().stream()
             .filter(entry -> !entry.getKey().equals(joined.id()) && !entry.getValue().trusted())
             .map(Map.Entry::getKey)
@@ -147,7 +146,7 @@ public final class Nicknames {
         return server.services().nameToIdCache().get(id).orElseGet(() -> new NameAndId(id, id.toString()));
     }
 
-    private static NickEditResult.Edited changed(MinecraftServer server, NameAndId player, NickEditResult.Edited result) {
+    private static NickEditResult.Edited notifyChanged(MinecraftServer server, NameAndId player, NickEditResult.Edited result) {
         NicksTabList.refresh(server, player.id());
         NicksEvents.CHANGED.invoker().onNickChanged(server, player, result.original(), result.edited());
 

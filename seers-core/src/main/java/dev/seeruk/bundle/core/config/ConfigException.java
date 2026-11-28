@@ -1,8 +1,8 @@
 package dev.seeruk.bundle.core.config;
 
 /**
- * Thrown if there's an issue with a mod's config, for example, it's not valid.
- * Likely to be thrown during server startup.
+ * Thrown if a mod's config has a problem (e.g. it's not valid), which usually stops the server
+ * from starting.
  */
 public class ConfigException extends RuntimeException {
     public ConfigException(String message) {

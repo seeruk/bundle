@@ -1,8 +1,5 @@
 package dev.seeruk.bundle.core.tick;
 
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-
 import java.time.Duration;
 
 /**
@@ -39,16 +36,32 @@ public final class TickStats {
     private TickStats() {}
 
     /**
-     * Starts measuring ticks. Should only be called once. It may already be registered by loading
-     * this mod.
+     * Starts every average again from nothing.
      */
-    public static void register() {
-        ServerLifecycleEvents.SERVER_STARTED.register(server -> {
-            averages = averages();
-            lastTickEnd = 0;
-        });
-        ServerTickEvents.START_SERVER_TICK.register(server -> tickStart = System.nanoTime());
-        ServerTickEvents.END_SERVER_TICK.register(server -> ended(System.nanoTime()));
+    public static void reset() {
+        averages = averages();
+        lastTickEnd = 0;
+    }
+
+    /**
+     * Notes when a tick started, so how long it took can be recorded when it ends.
+     */
+    public static void recordTickStart(long now) {
+        tickStart = now;
+    }
+
+    /**
+     * Records the tick that's just ended in every average, unless it's the first, or the server
+     * was paused before it.
+     */
+    public static void recordTickEnd(long now) {
+        final var interval = now - lastTickEnd;
+        if (lastTickEnd != 0 && interval < PAUSE_NANOS) {
+            for (final var average : averages) {
+                average.record(now - tickStart, interval);
+            }
+        }
+        lastTickEnd = now;
     }
 
     /**
@@ -65,16 +78,6 @@ public final class TickStats {
      */
     public static double millisecondsPerTick(Window window) {
         return averages[window.ordinal()].millisecondsPerTick();
-    }
-
-    private static void ended(long now) {
-        final var interval = now - lastTickEnd;
-        if (lastTickEnd != 0 && interval < PAUSE_NANOS) {
-            for (final var average : averages) {
-                average.record(now - tickStart, interval);
-            }
-        }
-        lastTickEnd = now;
     }
 
     private static TickAverages[] averages() {

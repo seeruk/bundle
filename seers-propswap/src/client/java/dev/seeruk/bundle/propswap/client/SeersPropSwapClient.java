@@ -18,7 +18,7 @@ import net.minecraft.world.phys.BlockHitResult;
  * Vanilla's own tool actions (stripping logs, scraping copper, etc.) on blocks PropSwap will
  * change, so they don't flicker. The click still goes to the server, which does the PropSwap.
  *
- * <p>It's only ever on when the server says so, nothing changes on servers without PropSwap.
+ * <p>It's only ever on when the server says so, so nothing changes on servers without PropSwap.
  */
 public class SeersPropSwapClient implements ClientModInitializer {
     private static volatile boolean enabled = false;
@@ -34,7 +34,7 @@ public class SeersPropSwapClient implements ClientModInitializer {
         ClientPlayConnectionEvents.JOIN.register((listener, sender, client) -> enabled = false);
         ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> enabled = false);
 
-        UseBlockCallback.EVENT.register(SeersPropSwap.LATE_PHASE, SeersPropSwapClient::interact);
+        UseBlockCallback.EVENT.register(SeersPropSwap.LATE_PHASE, SeersPropSwapClient::leaveToServer);
     }
 
     public static boolean isEnabled() {
@@ -45,14 +45,15 @@ public class SeersPropSwapClient implements ClientModInitializer {
      * Returning {@code SUCCESS} on the client sends the click to the server without the client
      * handling it itself, stopping unintended client-side actions like flickering / sounds.
      */
-    private static InteractionResult interact(Player player, Level level, InteractionHand hand, BlockHitResult hit) {
+    private static InteractionResult leaveToServer(Player player, Level level, InteractionHand hand, BlockHitResult hit) {
         if (!level.isClientSide() || !enabled || player.isSpectator()) {
             return InteractionResult.PASS;
         }
 
         final var state = level.getBlockState(hit.getBlockPos());
-        return PropSwapTargets.allowed(player, player.getItemInHand(hand), state, hit)
-            ? InteractionResult.SUCCESS
-            : InteractionResult.PASS;
+        if (!PropSwapTargets.allowed(player, player.getItemInHand(hand), state, hit)) {
+            return InteractionResult.PASS;
+        }
+        return InteractionResult.SUCCESS;
     }
 }

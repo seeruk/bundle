@@ -46,7 +46,7 @@ public final class ZonePresence {
             return;
         }
 
-        final var inZone = check(player);
+        final var inZone = isInZoneNow(player);
         final var wasInZone = IN_ZONE.put(player.getUUID(), inZone);
         if (wasInZone == null || wasInZone == inZone) {
             return;
@@ -63,7 +63,7 @@ public final class ZonePresence {
     public static void recheckQuietly(MinecraftServer server, ResourceKey<Level> dimension) {
         for (final var player : server.getPlayerList().getPlayers()) {
             if (player.level().dimension() == dimension) {
-                IN_ZONE.computeIfPresent(player.getUUID(), (uuid, wasInZone) -> check(player));
+                IN_ZONE.computeIfPresent(player.getUUID(), (uuid, wasInZone) -> isInZoneNow(player));
             }
         }
     }
@@ -79,7 +79,7 @@ public final class ZonePresence {
         IN_ZONE.clear();
     }
 
-    private static boolean check(ServerPlayer player) {
+    private static boolean isInZoneNow(ServerPlayer player) {
         final var level = player.level();
         return ResourceZones.contains(level.getServer(), level.dimension(), player.chunkPosition());
     }

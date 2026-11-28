@@ -75,7 +75,7 @@ final class MarkdownParser {
      * Returns the message parsed into a tree of nodes.
      *
      * @throws ParseException If no rule matches part of the message, which the text rule (last)
-     *                        should make impossible...
+     *                        should make impossible.
      */
     static List<Node<Object>> parse(String markdown) {
         return parser().parse(markdown);

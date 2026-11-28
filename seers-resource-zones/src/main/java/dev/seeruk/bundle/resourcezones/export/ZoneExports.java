@@ -27,7 +27,7 @@ public final class ZoneExports {
     }
 
     /**
-     * For the given folder and dimension, writes the dimension's zone file.
+     * Writes the dimension's zone file to the folder, logging a warning if it can't.
      */
     public static void export(MinecraftServer server, String folder, ResourceKey<Level> dimension) {
         final var path = ZoneCsv.path(folder, dimension);

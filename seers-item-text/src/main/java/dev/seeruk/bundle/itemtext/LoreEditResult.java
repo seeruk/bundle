@@ -5,8 +5,7 @@ import net.minecraft.network.chat.Component;
 import java.util.List;
 
 /**
- * LoreEditResult is a result type used to represent the outcome of attempting to edit the lore of
- * an item.
+ * The outcome of trying to edit an item's lore.
  */
 public sealed interface LoreEditResult {
     // Success cases

@@ -9,15 +9,18 @@ import dev.seeruk.bundle.text.TextTemplate;
 /**
  * @param botToken  The bot's token, which it logs in with.
  * @param channelId The ID of the channel the bot should bridge chat with.
- * @param discord   Configuration for everything related to Discord output (i.e. viewed in Discord)
- * @param game      Configuration for everything related to game output (i.e. viewed in game)
+ * @param discord   How everything shown in Discord looks.
+ * @param game      How everything shown in game looks.
  */
 public record DiscordConfig(String botToken, String channelId, DiscordSettings discord, GameSettings game) {
     // Discord IDs are numbers, which YAML reads as numbers unless they're quoted, so either is fine
     private static final Codec<String> ID_CODEC = Codec.withAlternative(Codec.STRING, Codec.LONG, String::valueOf)
-        .validate(id -> id.isEmpty() || isId(id)
-            ? DataResult.success(id)
-            : DataResult.error(() -> "Not a Discord ID (copy it from Discord): " + id));
+        .validate(id -> {
+            if (!id.isEmpty() && !isId(id)) {
+                return DataResult.error(() -> "Not a Discord ID (copy it from Discord): " + id);
+            }
+            return DataResult.success(id);
+        });
 
     public static final Codec<DiscordConfig> CODEC = RecordCodecBuilder.create(instance -> instance.group(
         Codec.STRING.fieldOf("bot_token").forGetter(DiscordConfig::botToken),
@@ -27,10 +30,9 @@ public record DiscordConfig(String botToken, String channelId, DiscordSettings d
     ).apply(instance, DiscordConfig::new));
 
     /**
-     * Configuration for how everything landing in Discord looks, including the server's own name
-     * and icon, along with formats for player events and messages.The chat formats can use
-     * {@code ${display_name}} for the player's name, as it's shown in chat, and {@code ${message}}
-     * for their message.
+     * How everything shown in Discord looks, from the server's own name and icon, to players'
+     * messages and events. The chat formats can use {@code ${display_name}} for the player's name,
+     * as it's shown in chat, and {@code ${message}} for their message.
      *
      * @param server   How the server looks in Discord, where events are sent as it.
      * @param chat     How chat messages are written.

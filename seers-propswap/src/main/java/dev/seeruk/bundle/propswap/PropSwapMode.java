@@ -30,7 +30,7 @@ public final class PropSwapMode {
     }
 
     /**
-     * Toggle the current enabled state, and returns the new state.
+     * Toggles PropSwap for the player, returning whether it's now enabled.
      */
     public static boolean toggle(Player player) {
         if (isEnabled(player)) {
@@ -89,7 +89,7 @@ public final class PropSwapMode {
 
         disable(player);
 
-        final var minutes = IDLE_TICKS / (60 * 20);
+        final var minutes = IDLE_TICKS / (60 * SharedConstants.TICKS_PER_SECOND);
         player.sendSystemMessage(Component.literal("PropSwap disabled after " + minutes + " minutes without use"));
     }
 

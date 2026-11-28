@@ -23,8 +23,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import static dev.seeruk.bundle.resourcezones.SeersResourceZones.MOD_ID;
 
 /**
- * A service for detecting resource zone resets (see {@link ResetHistory}), and moving players out
- * of chunks that were reset while they were away.
+ * Detects resource zone resets (see {@link ResetHistory}), and moves players out of chunks that
+ * were reset while they were away.
  *
  * <p>Zones are only reset while the server's stopped, so resets are found as the server starts,
  * before any chunks are loaded (which would regenerate them), by checking which generated chunks
@@ -58,12 +58,11 @@ public final class ZoneResets {
         final var server = level.getServer();
         final var dimension = level.dimension();
         final var pos = chunk.getPos();
-        if (ResourceZones.contains(server, dimension, pos) && !HISTORY.get(server).generated().contains(
-            dimension,
-            pos
-        )) {
-            HISTORY.update(server, history -> history.withGenerated(dimension, pos));
+        if (!ResourceZones.contains(server, dimension, pos) || HISTORY.get(server).generated().contains(dimension, pos)) {
+            return;
         }
+
+        HISTORY.update(server, history -> history.withGenerated(dimension, pos));
     }
 
     /**
@@ -113,8 +112,8 @@ public final class ZoneResets {
     }
 
     /**
-     * Records a reset of the given chunks, firing {@link ResourceZoneEvents#RESET}, if there are
-     * any.
+     * Records a reset of the given chunks, if there are any, and fires
+     * {@link ResourceZoneEvents#RESET}.
      */
     public static void recordReset(MinecraftServer server, Map<ResourceKey<Level>, Set<ChunkPos>> chunks) {
         if (chunks.values().stream().allMatch(Set::isEmpty)) {

@@ -44,7 +44,7 @@ public final class GameRelay {
      * Returns the message as it's shown in game chat, or nothing if there's nothing in it the game
      * can show (e.g. it's only an embed).
      *
-     * @param message The message from Discord.
+     * @param message  The message from Discord.
      * @param settings How chat from Discord is shown in game.
      */
     public static Optional<Component> message(DiscordMessage message, DiscordConfig.GameSettings settings) {

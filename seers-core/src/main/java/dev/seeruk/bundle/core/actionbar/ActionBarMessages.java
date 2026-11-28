@@ -31,7 +31,8 @@ public final class ActionBarMessages {
     static final int REFRESH_TICKS = 40;
     static final int BACK_OFF_TICKS = 80;
 
-    // Mods register their messages on initialization, from there this is read-only (not enforced)
+    // Mods register their messages while they initialize, and it's only read after that (though
+    // that isn't enforced)
     private static final Map<Identifier, Message> MESSAGES = new LinkedHashMap<>();
 
     // Packets can be sent from other threads (e.g. by other mods)
@@ -49,8 +50,8 @@ public final class ActionBarMessages {
     }
 
     /**
-     * Registers a message, which must happen while mods initialize.
-     * Messages take turns in the order they're registered.
+     * Registers a message, which must happen while mods initialize. Messages take turns in the
+     * order they're registered.
      */
     public static void register(Identifier id, Message message) {
         MESSAGES.put(id, message);
@@ -70,8 +71,8 @@ public final class ActionBarMessages {
     }
 
     /**
-     * Shows the player whichever message is due, if any, or clears the one showing if it no longer
-     * applies.
+     * Shows the player whichever message is due, if any, or clears their action bar once none of
+     * these apply.
      *
      * @return Whether anything was sent.
      */

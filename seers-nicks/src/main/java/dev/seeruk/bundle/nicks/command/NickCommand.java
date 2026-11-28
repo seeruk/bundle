@@ -25,8 +25,7 @@ import static dev.seeruk.bundle.core.command.CommandReplies.fail;
 import static dev.seeruk.bundle.core.command.CommandReplies.succeed;
 
 /**
- * {@code /nick}: commands for players to change their own nickname, and for admins to change
- * anyone's.
+ * {@code /nick}: commands for players to change their own nickname, and admins anyone's.
  */
 public final class NickCommand {
     static final String NAME = "nick";

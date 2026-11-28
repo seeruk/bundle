@@ -18,7 +18,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Turns Discord's Markdown into styled text for the game, as well as the game can show it...
+ * Turns Discord's Markdown into styled text for the game, as far as the game can show it.
  * Anything else is shown as it was written. Tags that could be parsed in-game (e.g. {@code <red>})
  * are not parsed here, and are also shown as they were written.
  *
@@ -104,8 +104,7 @@ public final class ComponentRenderer {
             case MarkdownElement.CodeBlock _, MarkdownElement.Code _ -> content.withStyle(ChatFormatting.GRAY);
             case MarkdownElement.Quote _, MarkdownElement.SmallText _ -> content.withStyle(ChatFormatting.GRAY);
             case MarkdownElement.Heading _ -> content.withStyle(ChatFormatting.BOLD);
-            // Spoilers don't use TextColours.HOVERABLE because that'd stand out a lot for a
-            // spoiler, we just use dark grey to keep it subtle.
+            // Dark grey, as `TextColours.HOVERABLE` would stand out too much for a spoiler
             case MarkdownElement.Spoiler _ -> Component.literal("[spoiler]").withStyle(spoiler -> spoiler
                 .withColor(ChatFormatting.DARK_GRAY)
                 .withHoverEvent(new HoverEvent.ShowText(content)));

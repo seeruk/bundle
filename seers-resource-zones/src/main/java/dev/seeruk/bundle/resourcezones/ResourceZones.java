@@ -13,7 +13,7 @@ import java.util.function.UnaryOperator;
 import static dev.seeruk.bundle.resourcezones.SeersResourceZones.MOD_ID;
 
 /**
- * A service for interacting with resource zones and their chunks, in world storage.
+ * Reads and changes which chunks are in resource zones, which are kept in world storage.
  */
 public final class ResourceZones {
     private static final WorldStorage<ZoneChunks> STORAGE = WorldStorage.create(

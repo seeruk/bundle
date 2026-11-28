@@ -106,7 +106,7 @@ public final class LockedBlocks {
      * forgets any lock cleared there earlier this tick, so a new block can't be mistaken for a
      * locked one.
      */
-    public static void blockChanging(LevelChunk chunk, BlockPos pos, BlockState state) {
+    public static void clearReplacedLock(LevelChunk chunk, BlockPos pos, BlockState state) {
         if (chunk.getLevel().isClientSide()) {
             return;
         }

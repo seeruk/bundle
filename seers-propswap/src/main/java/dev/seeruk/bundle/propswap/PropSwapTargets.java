@@ -7,7 +7,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * Shared logic for server and client used to determine whether PropSwap should act on a block.
+ * Whether PropSwap should act on a block, worked out the same way on the server and the client.
  */
 public final class PropSwapTargets {
     private PropSwapTargets() {}

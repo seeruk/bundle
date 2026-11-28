@@ -5,8 +5,7 @@ import net.minecraft.network.chat.Component;
 import java.util.Optional;
 
 /**
- * NameEditResult is a result type used to represent the outcome of attempting to edit the name of
- * an item.
+ * The outcome of trying to edit an item's custom name.
  */
 public sealed interface NameEditResult {
     // Success cases

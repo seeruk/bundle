@@ -35,7 +35,7 @@ public final class ItemNameCommand {
         NamespacedCommands.register(
             dispatcher, SeersItemText.MOD_ID, NAME, name -> Commands.literal(name)
                 .then(Commands.literal("set")
-                    .then(Commands.argument("name", nameArg())
+                    .then(Commands.argument("name", StringArgumentType.greedyString())
                         .executes(CommandExecutors.logged(ItemNameCommand::set))))
                 .then(Commands.literal("reset")
                     .executes(CommandExecutors.logged(ItemNameCommand::reset)))
@@ -49,10 +49,6 @@ public final class ItemNameCommand {
 
     private static int reset(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         return edit(context, NameEditor::reset);
-    }
-
-    private static StringArgumentType nameArg() {
-        return StringArgumentType.greedyString();
     }
 
     private static int edit(
