@@ -47,12 +47,23 @@ public record Issue(
     ).apply(instance, Issue::new));
 
     /**
+     * The stat group's results, or {@link GroupResult#EMPTY} if it has none, e.g. if it was added
+     * after the issue was published.
+     */
+    public GroupResult group(String id) {
+        return groups.getOrDefault(id, GroupResult.EMPTY);
+    }
+
+    /**
      * A stat group's results for the issue.
      *
      * @param total   Everyone's totals added together.
      * @param players Everyone who scored, highest first.
      */
     public record GroupResult(long total, List<PlayerTotal> players) {
+        /** The results of a group nobody scored in. */
+        public static final GroupResult EMPTY = new GroupResult(0, List.of());
+
         public static final Codec<GroupResult> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.LONG.fieldOf("total").forGetter(GroupResult::total),
             PlayerTotal.CODEC.listOf().fieldOf("players").forGetter(GroupResult::players)
