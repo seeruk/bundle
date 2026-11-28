@@ -36,6 +36,9 @@ public record Schedule(Every every, int day, LocalTime at) {
      * The fields on their own, so they can sit alongside others, e.g. in a period's config.
      */
     public static final MapCodec<Schedule> MAP_CODEC = RecordCodecBuilder.<Written>mapCodec(instance -> instance.group(
+        // `on` is read as a number or a string with `Codec.either`, as it can be e.g. 1, "sunday",
+        // or "last". The fields are read as they're written, then `flatXmap` converts that to a
+        // `Schedule` and back, with `read` refusing an `on` that doesn't suit `every`.
         Every.CODEC.fieldOf("every").forGetter(Written::every),
         Codec.either(Codec.INT, Codec.STRING).optionalFieldOf("on").forGetter(Written::on),
         TimeCodecs.LOCAL_TIME.fieldOf("at").forGetter(Written::at)
@@ -90,9 +93,10 @@ public record Schedule(Every every, int day, LocalTime at) {
 
         // The day might be a scheduled day, but before its time, in which case it hadn't come round
         // yet, so it's the scheduled day before it
-        return latest.isAfter(time)
-            ? ZonedDateTime.of(scheduledDayOnOrBefore(day.minusDays(1)), at, time.getZone()).toInstant()
-            : latest.toInstant();
+        if (latest.isAfter(time)) {
+            return ZonedDateTime.of(scheduledDayOnOrBefore(day.minusDays(1)), at, time.getZone()).toInstant();
+        }
+        return latest.toInstant();
     }
 
     // The most recent day it comes round on, on or before the date

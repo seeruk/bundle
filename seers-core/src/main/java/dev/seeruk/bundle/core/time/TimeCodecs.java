@@ -3,8 +3,10 @@ package dev.seeruk.bundle.core.time;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 
+import java.time.DateTimeException;
 import java.time.Instant;
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
 
 /**
@@ -37,6 +39,20 @@ public final class TimeCodecs {
             }
         },
         LocalTime::toString
+    );
+
+    /**
+     * A time zone, written as its ID, e.g. {@code Europe/London} or {@code UTC}.
+     */
+    public static final Codec<ZoneId> ZONE = Codec.STRING.comapFlatMap(
+        zone -> {
+            try {
+                return DataResult.success(ZoneId.of(zone));
+            } catch (DateTimeException e) {
+                return DataResult.error(() -> "Not a time zone: " + zone);
+            }
+        },
+        ZoneId::getId
     );
 
     private TimeCodecs() {}

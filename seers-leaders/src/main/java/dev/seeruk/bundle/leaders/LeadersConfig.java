@@ -6,12 +6,12 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.seeruk.bundle.core.stats.StatSelection;
 import dev.seeruk.bundle.core.stats.StatUnit;
 import dev.seeruk.bundle.core.time.Schedule;
+import dev.seeruk.bundle.core.time.TimeCodecs;
 import dev.seeruk.bundle.text.TextTemplate;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 
-import java.time.DateTimeException;
 import java.time.ZoneId;
 import java.util.HashSet;
 import java.util.List;
@@ -39,20 +39,9 @@ public record LeadersConfig(
         ? DataResult.success(id)
         : DataResult.error(() -> "IDs can only use a-z, 0-9, _ and -: " + id));
 
-    private static final Codec<ZoneId> ZONE_CODEC = Codec.STRING.comapFlatMap(
-        zone -> {
-            try {
-                return DataResult.success(ZoneId.of(zone));
-            } catch (DateTimeException e) {
-                return DataResult.error(() -> "Not a time zone: " + zone);
-            }
-        },
-        ZoneId::getId
-    );
-
     public static final Codec<LeadersConfig> CODEC = RecordCodecBuilder.<LeadersConfig>create(instance -> instance.group(
         Codec.intRange(1, 86_400).fieldOf("refresh_seconds").forGetter(LeadersConfig::refreshSeconds),
-        ZONE_CODEC.optionalFieldOf("timezone", ZoneId.systemDefault()).forGetter(LeadersConfig::timezone),
+        TimeCodecs.ZONE.optionalFieldOf("timezone", ZoneId.systemDefault()).forGetter(LeadersConfig::timezone),
         Announcement.CODEC.fieldOf("announcement").forGetter(LeadersConfig::announcement),
         PeriodAnnouncement.CODEC.fieldOf("period_announcement").forGetter(LeadersConfig::periodAnnouncement),
         Period.CODEC.listOf().validate(periods -> uniqueIds(periods, Period::id)).fieldOf("periods").forGetter(
