@@ -21,14 +21,21 @@ public record AdvancementInfo(Component title, AdvancementType frame, int depth)
      * The advancement with the ID, if it exists and has a display.
      */
     public static Optional<AdvancementInfo> of(MinecraftServer server, String id) {
+        final var parsed = Identifier.tryParse(id);
+        if (parsed == null) {
+            return Optional.empty();
+        }
         final var advancements = server.getAdvancements();
-        return Optional.ofNullable(Identifier.tryParse(id))
-            .map(advancements::get)
-            .flatMap(holder -> holder.value().display().map(display -> new AdvancementInfo(
-                display.title().copy().withStyle(style -> style.withHoverEvent(new HoverEvent.ShowText(display.description()))),
-                display.type(),
-                Optional.ofNullable(advancements.tree().get(holder)).map(AdvancementInfo::depth).orElse(0)
-            )));
+        final var holder = advancements.get(parsed);
+        if (holder == null || holder.value().display().isEmpty()) {
+            return Optional.empty();
+        }
+
+        final var display = holder.value().display().get();
+        final var title = display.title().copy()
+            .withStyle(style -> style.withHoverEvent(new HoverEvent.ShowText(display.description())));
+        final var node = advancements.tree().get(holder);
+        return Optional.of(new AdvancementInfo(title, display.type(), node == null ? 0 : depth(node)));
     }
 
     // How many advancements are above the node in its tree

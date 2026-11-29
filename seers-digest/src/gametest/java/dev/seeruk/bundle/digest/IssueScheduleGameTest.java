@@ -166,7 +166,7 @@ public class IssueScheduleGameTest {
 
             helper.assertTrue(issue.activePlayers().contains(existing.getUUID()), "Existing player should be active");
             helper.assertTrue(issue.newPlayers().contains(joined.getUUID()), "Player who joined should be new");
-            helper.assertTrue(!issue.newPlayers().contains(existing.getUUID()), "Existing player shouldn't be new");
+            helper.assertFalse(issue.newPlayers().contains(existing.getUUID()), "Existing player shouldn't be new");
         } finally {
             server.getScoreboard().removeObjective(objective);
         }

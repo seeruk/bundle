@@ -25,8 +25,8 @@ public final class DigestEvents {
     @FunctionalInterface
     public interface Published {
         /**
-         * @param server The server it was published on
-         * @param issue  The issue
+         * @param server The server it was published on.
+         * @param issue  The issue.
          */
         void onPublished(MinecraftServer server, Issue issue);
     }

@@ -45,8 +45,7 @@ public record Issue(
         Codec.unboundedMap(Codec.STRING, GroupResult.CODEC).fieldOf("groups").forGetter(Issue::groups),
         UUIDUtil.STRING_CODEC.listOf().fieldOf("active_players").forGetter(Issue::activePlayers),
         UUIDUtil.STRING_CODEC.listOf().fieldOf("new_players").forGetter(Issue::newPlayers),
-        // Optional, so issues saved before moments were kept can still be read
-        Moments.CODEC.optionalFieldOf("moments", Moments.EMPTY).forGetter(Issue::moments)
+        Moments.CODEC.fieldOf("moments").forGetter(Issue::moments)
     ).apply(instance, Issue::new));
 
     /**

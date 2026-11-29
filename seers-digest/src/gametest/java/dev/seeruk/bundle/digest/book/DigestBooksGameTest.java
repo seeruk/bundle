@@ -18,7 +18,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.IntStream;
 
-import static dev.seeruk.bundle.core.testing.StatScores.addObjective;
 import static dev.seeruk.bundle.core.testing.TestPlayers.player;
 import static dev.seeruk.bundle.digest.DigestFixtures.book;
 import static dev.seeruk.bundle.digest.DigestFixtures.config;
@@ -44,30 +43,24 @@ public class DigestBooksGameTest {
     @GameTest
     public void bookHasTheIssuesTitleAndTheConfiguredAuthorAndCover(GameTestHelper helper) {
         final var server = helper.getLevel().getServer();
-        final var objective = addObjective(server, "digest_books_cover");
+        final var issue = issue(helper, player(helper));
+        final var content = DigestBooks.create(server, config(), book(), issue)
+            .get(DataComponents.WRITTEN_BOOK_CONTENT);
 
-        try {
-            final var issue = issue(helper, player(helper));
-            final var content = DigestBooks.create(server, config(objective), book(), issue)
-                .get(DataComponents.WRITTEN_BOOK_CONTENT);
-
-            helper.assertValueEqual(content.title().raw(), "Test Digest #" + issue.number(), "title");
-            helper.assertValueEqual(content.generation(), 2, "generation, as a copy of a copy");
-            helper.assertValueEqual(content.author(), "Tests", "author");
-            // The cover is wrapped to fit the page, dropping the spaces it's wrapped at
-            helper.assertValueEqual(
-                content.pages().getFirst().raw().getString().replace("\n", " "),
-                "Test Digest Daily #%d: 21 to 22 Nov 2026".formatted(issue.number()),
-                "cover"
-            );
-            helper.assertValueEqual(
-                content.pages().get(1).raw().getString().split("\n")[0],
-                "Contents",
-                "contents"
-            );
-        } finally {
-            server.getScoreboard().removeObjective(objective);
-        }
+        helper.assertValueEqual(content.title().raw(), "Test Digest #" + issue.number(), "title");
+        helper.assertValueEqual(content.generation(), 2, "generation, as a copy of a copy");
+        helper.assertValueEqual(content.author(), "Tests", "author");
+        // The cover is wrapped to fit the page, dropping the spaces it's wrapped at
+        helper.assertValueEqual(
+            content.pages().getFirst().raw().getString().replace("\n", " "),
+            "Test Digest Daily #%d: 21 to 22 Nov 2026".formatted(issue.number()),
+            "cover"
+        );
+        helper.assertValueEqual(
+            content.pages().get(1).raw().getString().split("\n")[0],
+            "Contents",
+            "contents"
+        );
 
         helper.succeed();
     }
@@ -75,34 +68,28 @@ public class DigestBooksGameTest {
     @GameTest
     public void bookComparesWithTheIssueBeforeIt(GameTestHelper helper) {
         final var server = helper.getLevel().getServer();
-        final var objective = addObjective(server, "digest_books_previous");
+        final var player = player(helper);
+        final var previous = issue(helper, player);
+        Archive.add(server, new Issue(
+            previous.number(),
+            STARTED,
+            ENDED,
+            Map.of(),
+            List.of(player.getUUID(), player(helper).getUUID(), player(helper).getUUID()),
+            List.of(),
+            Issue.Moments.EMPTY
+        ));
+        // Pages are wrapped to fit, dropping the spaces they're wrapped at
+        final var text = DigestBooks.create(server, config(), book(), issue(helper, player))
+            .get(DataComponents.WRITTEN_BOOK_CONTENT)
+            .pages().stream()
+            .map(page -> page.raw().getString().replace("\n", " "))
+            .toList();
 
-        try {
-            final var player = player(helper);
-            final var previous = issue(helper, player);
-            Archive.add(server, new Issue(
-                previous.number(),
-                STARTED,
-                ENDED,
-                Map.of(),
-                List.of(player.getUUID(), player(helper).getUUID(), player(helper).getUUID()),
-                List.of(),
-                Issue.Moments.EMPTY
-            ));
-            // Pages are wrapped to fit, dropping the spaces they're wrapped at
-            final var text = DigestBooks.create(server, config(objective), book(), issue(helper, player))
-                .get(DataComponents.WRITTEN_BOOK_CONTENT)
-                .pages().stream()
-                .map(page -> page.raw().getString().replace("\n", " "))
-                .toList();
-
-            helper.assertTrue(
-                text.stream().anyMatch(page -> page.contains("3 players played last time")),
-                "The book doesn't show the last issue's players: " + text
-            );
-        } finally {
-            server.getScoreboard().removeObjective(objective);
-        }
+        helper.assertTrue(
+            text.stream().anyMatch(page -> page.contains("3 players played last time")),
+            "The book doesn't show the last issue's players: " + text
+        );
 
         helper.succeed();
     }
@@ -110,31 +97,26 @@ public class DigestBooksGameTest {
     @GameTest
     public void bookShowsPlayersByTheirNames(GameTestHelper helper) {
         final var server = helper.getLevel().getServer();
-        final var objective = addObjective(server, "digest_books_names");
         final var player = player(helper);
 
-        try {
-            final var base = issue(helper, player);
-            final var issue = new Issue(
-                base.number(),
-                base.started(),
-                base.ended(),
-                base.groups(),
-                base.activePlayers(),
-                List.of(player.getUUID()),
-                base.moments()
-            );
-            final var names = DigestBooks.create(server, config(objective), book(), issue)
-                .get(DataComponents.WRITTEN_BOOK_CONTENT)
-                .pages().stream()
-                .flatMap(page -> TextChunks.chunks(page.raw()).stream())
-                .filter(chunk -> chunk.text().equals(player.getGameProfile().name()))
-                .toList();
+        final var base = issue(helper, player);
+        final var issue = new Issue(
+            base.number(),
+            base.started(),
+            base.ended(),
+            base.groups(),
+            base.activePlayers(),
+            List.of(player.getUUID()),
+            base.moments()
+        );
+        final var names = DigestBooks.create(server, config(), book(), issue)
+            .get(DataComponents.WRITTEN_BOOK_CONTENT)
+            .pages().stream()
+            .flatMap(page -> TextChunks.chunks(page.raw()).stream())
+            .filter(chunk -> chunk.text().equals(player.getGameProfile().name()))
+            .toList();
 
-            helper.assertTrue(!names.isEmpty(), "New player wasn't welcomed by name");
-        } finally {
-            server.getScoreboard().removeObjective(objective);
-        }
+        helper.assertFalse(names.isEmpty(), "New player wasn't welcomed by name");
 
         helper.succeed();
     }
@@ -142,31 +124,26 @@ public class DigestBooksGameTest {
     @GameTest
     public void bookShowsAdvancementsByTheirTitles(GameTestHelper helper) {
         final var server = helper.getLevel().getServer();
-        final var objective = addObjective(server, "digest_books_advancements");
         final var player = player(helper);
 
-        try {
-            final var base = issue(helper, player);
-            final var earned = new Issue.Earned(player.getUUID(), "minecraft:story/mine_stone", STARTED);
-            final var issue = new Issue(
-                base.number(),
-                base.started(),
-                base.ended(),
-                base.groups(),
-                base.activePlayers(),
-                base.newPlayers(),
-                new Issue.Moments(List.of(), List.of(earned), List.of())
-            );
-            final var text = DigestBooks.create(server, config(objective), book(), issue)
-                .get(DataComponents.WRITTEN_BOOK_CONTENT)
-                .pages().stream()
-                .map(page -> page.raw().getString())
-                .toList();
+        final var base = issue(helper, player);
+        final var earned = new Issue.Earned(player.getUUID(), "minecraft:story/mine_stone", STARTED);
+        final var issue = new Issue(
+            base.number(),
+            base.started(),
+            base.ended(),
+            base.groups(),
+            base.activePlayers(),
+            base.newPlayers(),
+            new Issue.Moments(List.of(), List.of(earned), List.of())
+        );
+        final var text = DigestBooks.create(server, config(), book(), issue)
+            .get(DataComponents.WRITTEN_BOOK_CONTENT)
+            .pages().stream()
+            .map(page -> page.raw().getString())
+            .toList();
 
-            helper.assertTrue(text.stream().anyMatch(page -> page.contains("Stone Age")), "Advancement's title wasn't in the book: " + text);
-        } finally {
-            server.getScoreboard().removeObjective(objective);
-        }
+        helper.assertTrue(text.stream().anyMatch(page -> page.contains("Stone Age")), "Advancement's title wasn't in the book: " + text);
 
         helper.succeed();
     }
@@ -174,7 +151,6 @@ public class DigestBooksGameTest {
     @GameTest
     public void bookDarkensColoursTooLightForThePage(GameTestHelper helper) {
         final var server = helper.getLevel().getServer();
-        final var objective = addObjective(server, "digest_books_colours");
         final var team = server.getScoreboard().addPlayerTeam("digest_books_yellow");
         final var player = player(helper);
         team.setColor(Optional.of(TeamColor.YELLOW));
@@ -191,7 +167,7 @@ public class DigestBooksGameTest {
                 List.of(player.getUUID()),
                 base.moments()
             );
-            final var colours = DigestBooks.create(server, config(objective), book(), issue)
+            final var colours = DigestBooks.create(server, config(), book(), issue)
                 .get(DataComponents.WRITTEN_BOOK_CONTENT)
                 .pages().stream()
                 .flatMap(page -> TextChunks.chunks(page.raw()).stream())
@@ -199,7 +175,7 @@ public class DigestBooksGameTest {
                 .map(chunk -> chunk.style().getColor())
                 .toList();
 
-            helper.assertTrue(!colours.isEmpty(), "Player's name wasn't in the book");
+            helper.assertFalse(colours.isEmpty(), "Player's name wasn't in the book");
             helper.assertTrue(colours.stream().allMatch(Objects::nonNull), "Player's name lost its team colour");
             helper.assertTrue(
                 colours.stream().noneMatch(TextColor.fromLegacyFormat(ChatFormatting.YELLOW)::equals),
@@ -207,7 +183,6 @@ public class DigestBooksGameTest {
             );
         } finally {
             server.getScoreboard().removePlayerTeam(team);
-            server.getScoreboard().removeObjective(objective);
         }
 
         helper.succeed();
@@ -216,40 +191,35 @@ public class DigestBooksGameTest {
     @GameTest
     public void bookLeavesOutSectionsThatDoNotFit(GameTestHelper helper) {
         final var server = helper.getLevel().getServer();
-        final var objective = addObjective(server, "digest_books_long");
         final var player = player(helper);
 
-        try {
-            // Deaths of different causes, so each has its own entry, far more than fit in 100 pages
-            final var deaths = IntStream.range(0, 2000)
-                .mapToObj(index -> new Issue.Death(
-                    player.getUUID(),
-                    "test:cause_" + index,
-                    Optional.empty(),
-                    Optional.empty(),
-                    new Issue.DeathMessage("death.attack.fall", List.of(new Issue.DeathMessage.Arg.Player(player.getUUID()))),
-                    STARTED
-                ))
-                .toList();
-            final var base = issue(helper, player);
-            final var issue = new Issue(
-                base.number(),
-                base.started(),
-                base.ended(),
-                base.groups(),
-                base.activePlayers(),
-                base.newPlayers(),
-                new Issue.Moments(deaths, List.of(), List.of())
-            );
-            final var content = DigestBooks.create(server, config(objective), book(), issue).get(DataComponents.WRITTEN_BOOK_CONTENT);
+        // Deaths of different causes, so each has its own entry, far more than fit in 100 pages
+        final var deaths = IntStream.range(0, 2000)
+            .mapToObj(index -> new Issue.Death(
+                player.getUUID(),
+                "test:cause_" + index,
+                Optional.empty(),
+                Optional.empty(),
+                new Issue.DeathMessage("death.attack.fall", List.of(new Issue.DeathMessage.Arg.Player(player.getUUID()))),
+                STARTED
+            ))
+            .toList();
+        final var base = issue(helper, player);
+        final var issue = new Issue(
+            base.number(),
+            base.started(),
+            base.ended(),
+            base.groups(),
+            base.activePlayers(),
+            base.newPlayers(),
+            new Issue.Moments(deaths, List.of(), List.of())
+        );
+        final var content = DigestBooks.create(server, config(), book(), issue).get(DataComponents.WRITTEN_BOOK_CONTENT);
 
-            final var contents = content.pages().get(1).raw().getString();
-            helper.assertTrue(content.pages().size() <= BookLayout.MAX_PAGES, "Book has " + content.pages().size() + " pages");
-            helper.assertTrue(contents.contains("Headlines"), "Headlines were left out: " + contents);
-            helper.assertTrue(!contents.contains("Deaths"), "Deaths weren't left out: " + contents);
-        } finally {
-            server.getScoreboard().removeObjective(objective);
-        }
+        final var contents = content.pages().get(1).raw().getString();
+        helper.assertTrue(content.pages().size() <= BookLayout.MAX_PAGES, "Book has " + content.pages().size() + " pages");
+        helper.assertTrue(contents.contains("Headlines"), "Headlines were left out: " + contents);
+        helper.assertFalse(contents.contains("Deaths"), "Deaths weren't left out: " + contents);
 
         helper.succeed();
     }

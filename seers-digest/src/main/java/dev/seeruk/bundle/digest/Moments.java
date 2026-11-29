@@ -51,7 +51,7 @@ public final class Moments {
 
     private static final String KILLED_BY = "minecraft.killed_by:";
 
-    // Everything that's ever happened on the server, as First.what keys, kept forever, so only the
+    // Everything that's ever happened on the server, as `First.what` keys, kept forever, so only the
     // first time each happens is a first. Seeded once with what happened before Digest was added.
     private static final WorldStorage<Seen> SEEN = WorldStorage.create(
         MOD_ID, "firsts", Seen.CODEC, () -> new Seen(false, Set.of())
@@ -59,7 +59,7 @@ public final class Moments {
 
     /**
      * @param seeded Whether what happened before Digest was added has been added to it.
-     * @param keys   Everything that's happened, as First.what keys.
+     * @param keys   Everything that's happened, as {@code First.what} keys.
      */
     private record Seen(boolean seeded, Set<String> keys) {
         private static final Codec<Seen> CODEC = RecordCodecBuilder.create(instance -> instance.group(
@@ -162,7 +162,7 @@ public final class Moments {
     }
 
     /**
-     * Everything players have already done that could be a first, as First.what keys.
+     * Everything players have already done that could be a first, as {@code First.what} keys.
      */
     static Set<String> existing(MinecraftServer server) {
         final var keys = new HashSet<String>();
@@ -186,9 +186,9 @@ public final class Moments {
         PENDING.set(server, Issue.Moments.EMPTY);
     }
 
-    // Records a moment, provided the same way it's added to the pending moments, with a first for
-    // the first of its keys (broadest first) that's never happened before, so one moment makes one
-    // first at most. From then on, all of its keys have happened.
+    // Records a moment, which `add` adds to the pending moments, with a first for the first of its
+    // keys (broadest first) that's never happened before, so a moment makes one first at most. All
+    // of its keys have happened from then on.
     private static void record(ServerPlayer player, Instant at, List<String> keys, UnaryOperator<Issue.Moments> add) {
         final var server = player.level().getServer();
         final var seen = SEEN.get(server).keys();

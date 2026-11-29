@@ -205,6 +205,34 @@ public class MomentsGameTest {
     }
 
     @GameTest
+    public void seedingOnlyHappensOnce(GameTestHelper helper) throws IOException {
+        final var server = helper.getLevel().getServer();
+        final var player = player(helper);
+        final var endermite = EntityTypes.ENDERMITE.create(helper.getLevel(), EntitySpawnReason.COMMAND);
+        // An offline player killed by an endermite, saved after the world was seeded on start-up
+        final var stats = server.getWorldPath(LevelResource.PLAYER_STATS_DIR).resolve(UUID.randomUUID() + ".json");
+
+        try {
+            Files.createDirectories(stats.getParent());
+            Files.writeString(
+                stats, """
+                    {"stats": {"minecraft:killed_by": {"minecraft:endermite": 1}}, "DataVersion": %d}
+                    """.formatted(SharedConstants.getCurrentVersion().dataVersion().version())
+            );
+
+            Moments.seed(server);
+            // Nobody else in these tests is killed by an endermite
+            kill(helper, player, helper.getLevel().damageSources().mobAttack(endermite));
+        } finally {
+            Files.deleteIfExists(stats);
+        }
+
+        // Seeding again didn't note the saved death, so this one is still a first
+        helper.assertValueEqual(firstsOf(Moments.pending(server), player), List.of("killer:minecraft:endermite"), "firsts");
+        helper.succeed();
+    }
+
+    @GameTest
     public void existingMomentsAreReadFromPlayersSavedFiles(GameTestHelper helper) throws IOException {
         final var server = helper.getLevel().getServer();
         // An offline player who played before Digest was added
@@ -237,13 +265,13 @@ public class MomentsGameTest {
                 existing.contains("advancement:minecraft:nether/find_fortress"),
                 "Earned advancement should have happened"
             );
-            helper.assertTrue(
-                !existing.contains("advancement:minecraft:nether/explore_nether"),
+            helper.assertFalse(
+                existing.contains("advancement:minecraft:nether/explore_nether"),
                 "Unfinished advancement shouldn't have happened"
             );
             // Recipes are advancements the game doesn't announce, so they're never firsts
-            helper.assertTrue(
-                !existing.contains("advancement:minecraft:recipes/decorations/crafting_table"),
+            helper.assertFalse(
+                existing.contains("advancement:minecraft:recipes/decorations/crafting_table"),
                 "Unannounced advancement shouldn't count"
             );
             helper.assertTrue(existing.contains("killer:minecraft:enderman"), "Killer from stats should have happened");

@@ -23,15 +23,15 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class BookLayoutTest {
+    // Pages are laid out 13 lines tall, and 19 a's wide (most letters are 6 pixels wide, and pages
+    // are 114)
+
     private static final BookLayout.Wording WORDING = new BookLayout.Wording(
         Component.literal("Contents").withStyle(ChatFormatting.BOLD),
         " (cont.)",
         (title, page) -> Component.empty().append(title).append(" - " + page),
         page -> Component.literal("Go to page " + page)
     );
-
-    // Pages are laid out 13 lines tall, and 19 a's wide (most letters are 6 pixels wide, and pages
-    // are 114)
 
     @BeforeAll
     static void bootstrap() {

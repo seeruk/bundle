@@ -61,7 +61,11 @@ public class BookWriterTest {
     }
 
     private static Issue issue() {
-        return issue(1, Map.of(), List.of(), Issue.Moments.EMPTY);
+        return issue(1);
+    }
+
+    private static Issue issue(int number) {
+        return issue(number, Map.of(), List.of(), Issue.Moments.EMPTY);
     }
 
     // Advancements as the server has them, by ID
@@ -174,7 +178,7 @@ public class BookWriterTest {
     }
 
     @Test
-    void leavesOnlyCoverPlaceholdersThatDoNotReadWellAsWritten() {
+    void leavesCoverPlaceholdersThatDoNotReadWellAsWritten() {
         final var book = book("${title} #${issue.numbr}", "[]");
 
         assertEquals("Seer's Digest #${issue.numbr}", write(issue(), book).cover().getString());
@@ -211,15 +215,18 @@ public class BookWriterTest {
     void picksTheSameFormatEveryTimeForTheSameIssue() {
         final var book = book(fixed("[\"One\", \"Two\", \"Three\"]"));
 
-        assertEquals(entries(write(issue(), book)), entries(write(issue(), book)));
+        // Across many issues, so it can't pass by chance
+        final var first = IntStream.rangeClosed(1, 50).mapToObj(number -> entries(write(issue(number), book))).toList();
+        final var second = IntStream.rangeClosed(1, 50).mapToObj(number -> entries(write(issue(number), book))).toList();
+
+        assertEquals(first, second);
     }
 
     @Test
     void picksFromEveryFormatThatReadsWell() {
         final var book = book(fixed("[\"One\", \"Two\", \"Three\", \"${nobody}\"]"));
         final var picked = new HashSet<String>();
-        IntStream.rangeClosed(1, 50).forEach(number ->
-            picked.addAll(entries(write(issue(number, Map.of(), List.of(), Issue.Moments.EMPTY), book))));
+        IntStream.rangeClosed(1, 50).forEach(number -> picked.addAll(entries(write(issue(number), book))));
 
         assertEquals(new HashSet<>(List.of("One", "Two", "Three")), picked);
     }

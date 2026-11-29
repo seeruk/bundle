@@ -11,12 +11,19 @@ import dev.seeruk.bundle.digest.api.Issue;
 import dev.seeruk.bundle.digest.book.BookConfig;
 import dev.seeruk.bundle.text.TextTemplate;
 import net.fabricmc.api.ModInitializer;
+import net.minecraft.commands.arguments.EntityAnchorArgument;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.scores.Objective;
 
 import java.time.LocalTime;
 import java.time.ZoneOffset;
 import java.util.List;
 
+import static dev.seeruk.bundle.core.testing.TestPlayers.player;
 import static dev.seeruk.bundle.core.testing.TestTimes.DAILY;
 
 /**
@@ -27,6 +34,9 @@ import static dev.seeruk.bundle.core.testing.TestTimes.DAILY;
  * test uses its own period and objective, and only checks its own players.
  */
 public final class DigestFixtures implements ModInitializer {
+    /** Where {@link #playerFacingLectern} puts its lectern, in the test's structure. */
+    public static final BlockPos LECTERN = new BlockPos(2, 1, 2);
+
     private static final EventLog<Issue> PUBLISHED = new EventLog<>();
 
     @Override
@@ -75,6 +85,19 @@ public final class DigestFixtures implements ModInitializer {
             new Announcement(announce, TextTemplate.parse("${title} #${number} is out")),
             copiesPerPlayer
         );
+    }
+
+    /**
+     * A player standing two blocks in front of a lectern at {@link #LECTERN}, looking at it.
+     */
+    public static ServerPlayer playerFacingLectern(GameTestHelper helper) {
+        helper.setBlock(LECTERN, Blocks.LECTERN);
+
+        final var player = player(helper);
+        final var standing = helper.absoluteVec(new Vec3(2.5, 1, 4.5));
+        player.snapTo(standing.x, standing.y, standing.z);
+        player.lookAt(EntityAnchorArgument.Anchor.EYES, Vec3.atCenterOf(helper.absolutePos(LECTERN)));
+        return player;
     }
 
     /**

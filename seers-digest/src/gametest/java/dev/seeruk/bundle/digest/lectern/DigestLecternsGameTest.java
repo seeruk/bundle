@@ -3,8 +3,6 @@ package dev.seeruk.bundle.digest.lectern;
 import dev.seeruk.bundle.digest.Archive;
 import dev.seeruk.bundle.digest.api.Issue;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
-import net.minecraft.commands.arguments.EntityAnchorArgument;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -14,7 +12,6 @@ import net.minecraft.world.inventory.LecternMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.WrittenBookContent;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.LecternBlockEntity;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -23,28 +20,17 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
-import static dev.seeruk.bundle.core.testing.TestPlayers.player;
+import static dev.seeruk.bundle.digest.DigestFixtures.LECTERN;
 import static dev.seeruk.bundle.digest.DigestFixtures.book;
 import static dev.seeruk.bundle.digest.DigestFixtures.config;
 import static dev.seeruk.bundle.digest.DigestFixtures.distribution;
+import static dev.seeruk.bundle.digest.DigestFixtures.playerFacingLectern;
 
 public class DigestLecternsGameTest {
     // The archive is shared by every test, so each test publishes its own issue, and only opens
     // lecterns straight after, before another test can publish one
 
-    private static final BlockPos LECTERN = new BlockPos(2, 1, 2);
     private static final Instant AT = Instant.parse("2026-11-22T18:00:00Z");
-
-    // A player standing two blocks in front of a lectern, looking at it
-    private static ServerPlayer playerFacingLectern(GameTestHelper helper) {
-        helper.setBlock(LECTERN, Blocks.LECTERN);
-
-        final var player = player(helper);
-        final var standing = helper.absoluteVec(new Vec3(2.5, 1, 4.5));
-        player.snapTo(standing.x, standing.y, standing.z);
-        player.lookAt(EntityAnchorArgument.Anchor.EYES, Vec3.atCenterOf(helper.absolutePos(LECTERN)));
-        return player;
-    }
 
     private static LecternBlockEntity lectern(GameTestHelper helper) {
         return helper.getBlockEntity(LECTERN, LecternBlockEntity.class);

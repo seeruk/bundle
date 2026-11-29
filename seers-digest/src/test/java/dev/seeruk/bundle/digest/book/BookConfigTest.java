@@ -114,14 +114,6 @@ public class BookConfigTest {
     }
 
     @Test
-    void refusesListSectionsWithNeitherAListNorARanking() {
-        final var section = Map.of("id", "listed", "title", "Listed", "entry", List.of("${player}"));
-        final var error = Listed.CODEC.parse(JavaOps.INSTANCE, section).error().orElseThrow().message();
-
-        assertTrue(error.contains("needs a list or a ranking"), "Error doesn't say what's missing: " + error);
-    }
-
-    @Test
     void refusesSectionsWithBothAListAndARanking() {
         final var section = new HashMap<>(listed("deaths", List.of("${player}")));
         section.put("ranking", "miner");

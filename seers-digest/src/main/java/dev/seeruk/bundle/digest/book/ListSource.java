@@ -35,6 +35,8 @@ public record ListSource(Kind kind, Optional<String> group) {
         if (written.list().isPresent() && written.ranking().isPresent()) {
             return DataResult.error(() -> "A section can't have both a list and a ranking");
         }
+        // Only sections with a `list` or `ranking` are read as listed, but a `list` that isn't a
+        // list (e.g. `list: everything`) still gets here, as nothing, while its error is reported
         if (written.list().isEmpty() && written.ranking().isEmpty()) {
             return DataResult.error(() -> "A list section needs a list or a ranking");
         }
@@ -84,14 +86,14 @@ public record ListSource(Kind kind, Optional<String> group) {
         private static final Codec<Kind> LIST_CODEC = Codec.STRING.comapFlatMap(Kind::parse, Kind::written);
 
         private static DataResult<Kind> parse(String written) {
-            return Arrays.stream(values())
-                .filter(kind -> kind != RANKING && kind.written().equals(written))
-                .findFirst()
-                .map(DataResult::success)
-                .orElseGet(() -> DataResult.error(() -> "Not a list: " + written + ". The lists are " + Arrays.stream(values())
-                    .filter(kind -> kind != RANKING)
-                    .map(Kind::written)
-                    .collect(Collectors.joining(", "))));
+            final var lists = Arrays.stream(values()).filter(kind -> kind != RANKING).toList();
+            final var found = lists.stream().filter(kind -> kind.written().equals(written)).findFirst();
+            if (found.isPresent()) {
+                return DataResult.success(found.get());
+            }
+
+            final var names = lists.stream().map(Kind::written).collect(Collectors.joining(", "));
+            return DataResult.error(() -> "Not a list: " + written + ". The lists are " + names);
         }
 
         private String written() {
