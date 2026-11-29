@@ -6,6 +6,7 @@ import dev.seeruk.bundle.core.api.PlayerEvents;
 import dev.seeruk.bundle.core.tablist.TabList;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
@@ -35,8 +36,8 @@ abstract class ServerPlayerMixin {
             target = "Lnet/minecraft/world/damagesource/CombatTracker;getDeathMessage()Lnet/minecraft/network/chat/Component;"
         )
     )
-    private Component core$deathMessage(Component message) {
-        PlayerEvents.DEATH_MESSAGE.invoker().onDeathMessage((ServerPlayer) (Object) this, message);
+    private Component core$deathMessage(Component message, DamageSource source) {
+        PlayerEvents.DEATH_MESSAGE.invoker().onDeathMessage((ServerPlayer) (Object) this, source, message);
         return message;
     }
 }

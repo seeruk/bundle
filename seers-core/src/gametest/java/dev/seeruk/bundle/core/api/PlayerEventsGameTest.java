@@ -26,7 +26,7 @@ public class PlayerEventsGameTest implements ModInitializer {
     public void onInitialize() {
         PlayerEvents.ADVANCEMENT_MESSAGE.register((player, advancement, message) ->
             ANNOUNCED.record(new Announced(player, advancement, message)));
-        PlayerEvents.DEATH_MESSAGE.register((player, message) -> DIED.record(new Died(player, message)));
+        PlayerEvents.DEATH_MESSAGE.register((player, source, message) -> DIED.record(new Died(player, message)));
     }
 
     @GameTest

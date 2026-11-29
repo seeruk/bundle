@@ -6,6 +6,7 @@ import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.PlayerAdvancements;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
 
 /**
  * Events for things that happen to players, which Vanilla and Fabric don't have events for.
@@ -31,9 +32,9 @@ public final class PlayerEvents {
      */
     public static final Event<DeathMessage> DEATH_MESSAGE = EventFactory.createArrayBacked(
         DeathMessage.class,
-        (listeners) -> (player, message) -> {
+        (listeners) -> (player, source, message) -> {
             for (DeathMessage listener : listeners) {
-                listener.onDeathMessage(player, message);
+                listener.onDeathMessage(player, source, message);
             }
         }
     );
@@ -54,8 +55,9 @@ public final class PlayerEvents {
     public interface DeathMessage {
         /**
          * @param player  The player who died.
+         * @param source  The damage that killed them.
          * @param message Their death message, e.g. "Seer was slain by Zombie".
          */
-        void onDeathMessage(ServerPlayer player, Component message);
+        void onDeathMessage(ServerPlayer player, DamageSource source, Component message);
     }
 }
