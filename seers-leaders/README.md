@@ -92,7 +92,7 @@ defaults you want to keep.
 | `title`                | The category name as it appears to players, as `${category}`.                                      |
 | `period`               | Only counts stats from the given period, if set (optional).                                        |
 | `stats`                | The stats added up for each player (see [Stat Patterns](#stat-patterns)).                          |
-| `unit`                 | How the total is shown: `count`, `distance` (blocks), or `time` (hours).                           |
+| `unit`                 | How the total is shown: `count`, `distance` (blocks), or `duration` (hours).                       |
 | `name`                 | A mannequin's name, with `${player}`, `${value}`, `${rank}`, and `${category}`.                    |
 | `description`          | Shown under a mannequin's name, with the same placeholders.                                        |
 | `empty_name`           | A mannequin's name when nobody holds its rank, with `${rank}` and `${category}`.                   |

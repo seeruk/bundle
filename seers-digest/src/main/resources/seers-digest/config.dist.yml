@@ -29,7 +29,7 @@ night_hours:
 #   id: Names it in the book's templates (see book.dist.yml). Only a-z, 0-9, and _, but not issue
 #     or default.
 #   unit: How its totals are shown: count (as they are, the default), distance (centimetres, shown
-#     in blocks), or time (ticks, shown in hours).
+#     in blocks), or duration (ticks, shown in hours).
 #   stats: The stats added up for each player. Vanilla stats use their scoreboard criterion names
 #     (e.g. minecraft.mined:minecraft.stone), and scoreboard objectives are scoreboard:<objective>
 #     (e.g. scoreboard:seers_chat.messages_sent). A * matches anything (e.g. minecraft.mined:* is
@@ -37,7 +37,7 @@ night_hours:
 #     only counted once, however many patterns match it.
 groups:
 - id: played
-  unit: time
+  unit: duration
   stats:
   - "minecraft.custom:minecraft.play_time"
 
@@ -85,7 +85,7 @@ groups:
 
 # These are counted by Digest itself, in scoreboard objectives.
 - id: night_owl
-  unit: time
+  unit: duration
   stats:
   - "scoreboard:seers_digest.night_ticks"
 

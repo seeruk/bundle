@@ -24,11 +24,11 @@ public class FiltersTest {
         Map.entry("big", Amount.count(1_234_567)),
         Map.entry("zero", Amount.count(0)),
         Map.entry("distance", Amount.of(250_000, StatUnit.DISTANCE)),
-        Map.entry("hour", Amount.of(72_000, StatUnit.TIME)),
-        Map.entry("long", Amount.of(72_000 * 30, StatUnit.TIME)),
-        Map.entry("longer", Amount.of(72_000 * 30 + 36_000, StatUnit.TIME)),
-        Map.entry("almost", Amount.of(72_000 + 2_000, StatUnit.TIME)),
-        Map.entry("moment", Amount.of(2_000, StatUnit.TIME)),
+        Map.entry("hour", Amount.of(72_000, StatUnit.DURATION)),
+        Map.entry("long", Amount.of(72_000 * 30, StatUnit.DURATION)),
+        Map.entry("longer", Amount.of(72_000 * 30 + 36_000, StatUnit.DURATION)),
+        Map.entry("almost", Amount.of(72_000 + 2_000, StatUnit.DURATION)),
+        Map.entry("moment", Amount.of(2_000, StatUnit.DURATION)),
         Map.entry("name", Value.Text.of("Seer"))
     ));
 

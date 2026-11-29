@@ -15,9 +15,9 @@ public class StatUnitTest {
             Arguments.of("Separates thousands", StatUnit.COUNT, 1_234_567L, "1,234,567"),
             Arguments.of("Shows distance in blocks", StatUnit.DISTANCE, 128_400L, "1,284"),
             Arguments.of("Rounds distance down to whole blocks", StatUnit.DISTANCE, 199L, "1"),
-            Arguments.of("Shows time in hours", StatUnit.TIME, 72_000L, "1.0"),
-            Arguments.of("Shows time to one decimal place", StatUnit.TIME, 252_000L, "3.5"),
-            Arguments.of("Separates thousands of hours", StatUnit.TIME, 72_000_000L, "1,000.0")
+            Arguments.of("Shows durations in hours", StatUnit.DURATION, 72_000L, "1.0"),
+            Arguments.of("Shows durations to one decimal place", StatUnit.DURATION, 252_000L, "3.5"),
+            Arguments.of("Separates thousands of hours", StatUnit.DURATION, 72_000_000L, "1,000.0")
         );
     }
 

@@ -43,7 +43,7 @@ public class BookWriterTest {
         new NightHours(LocalTime.MIDNIGHT, LocalTime.of(6, 0)),
         List.of(
             new StatGroup("miner", StatSelection.of(List.of("mined")), StatUnit.COUNT),
-            new StatGroup("night_owl", StatSelection.of(List.of("night")), StatUnit.TIME),
+            new StatGroup("night_owl", StatSelection.of(List.of("night")), StatUnit.DURATION),
             new StatGroup("angler", StatSelection.of(List.of("fish")), StatUnit.COUNT)
         )
     );

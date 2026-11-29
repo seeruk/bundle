@@ -36,7 +36,7 @@ public sealed interface Value {
             final var display = switch (unit) {
                 case COUNT -> Display.AS_IS;
                 case DISTANCE -> Display.BLOCKS;
-                case TIME -> Display.HOURS;
+                case DURATION -> Display.HOURS;
             };
             return new Amount(raw, display, display.decimals);
         }
@@ -84,9 +84,9 @@ public sealed interface Value {
         AS_IS(StatUnit.COUNT, 1, 0),
         BLOCKS(StatUnit.DISTANCE, 100, 0),
         KM(StatUnit.DISTANCE, 100_000, 1),
-        MINUTES(StatUnit.TIME, SharedConstants.TICKS_PER_SECOND * 60, 0),
-        HOURS(StatUnit.TIME, SharedConstants.TICKS_PER_SECOND * 60 * 60, 1),
-        DAYS(StatUnit.TIME, SharedConstants.TICKS_PER_SECOND * 60 * 60 * 24, 1);
+        MINUTES(StatUnit.DURATION, SharedConstants.TICKS_PER_SECOND * 60, 0),
+        HOURS(StatUnit.DURATION, SharedConstants.TICKS_PER_SECOND * 60 * 60, 1),
+        DAYS(StatUnit.DURATION, SharedConstants.TICKS_PER_SECOND * 60 * 60 * 24, 1);
 
         final StatUnit unit;
         // How many of the stat's raw units make one of these

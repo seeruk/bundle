@@ -14,8 +14,8 @@ public enum StatUnit implements StringRepresentable {
     COUNT("count"),
     /** Distance stats are in centimetres, shown in blocks. */
     DISTANCE("distance"),
-    /** Time stats are in ticks, shown in hours to one decimal place. */
-    TIME("time");
+    /** Durations are in ticks, shown in hours to one decimal place. */
+    DURATION("duration");
 
     public static final Codec<StatUnit> CODEC = StringRepresentable.fromEnum(StatUnit::values);
 
@@ -31,7 +31,7 @@ public enum StatUnit implements StringRepresentable {
         return switch (this) {
             case COUNT -> String.format(Locale.ROOT, "%,d", value);
             case DISTANCE -> String.format(Locale.ROOT, "%,d", value / 100);
-            case TIME -> String.format(Locale.ROOT, "%,.1f", value / TICKS_PER_HOUR);
+            case DURATION -> String.format(Locale.ROOT, "%,.1f", value / TICKS_PER_HOUR);
         };
     }
 

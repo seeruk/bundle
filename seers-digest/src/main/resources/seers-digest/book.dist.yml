@@ -31,7 +31,7 @@
 #     ${issue.deaths|at_least:1|plural:time}" is left out if nobody died.
 #   round:<places>: shown to that many decimal places.
 #   blocks or km: a distance shown in blocks or kilometres.
-#   minutes, hours, or days: a time shown in that unit.
+#   minutes, hours, or days: a duration shown in that unit.
 #
 # Most things can be written in several formats, as a list. One is picked for each issue from those
 # that read well, and the same one is picked every time the issue's book is made. A format doesn't
