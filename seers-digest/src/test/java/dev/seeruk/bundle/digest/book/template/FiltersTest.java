@@ -115,4 +115,30 @@ public class FiltersTest {
     void shouldFill(final String description, final String placeholder, final Optional<String> expected) {
         assertEquals(expected, VARIABLES.fill(placeholder).map(Component::getString));
     }
+
+    static Stream<Arguments> shouldFindProblems() {
+        return Stream.of(
+            Arguments.of("Finds unknown values", "nobody", Optional.of("there's nothing called nobody")),
+            Arguments.of("Finds unknown filters", "three|loudly", Optional.of("there's no filter called loudly")),
+            Arguments.of("Finds filters on text", "name|plural:name", Optional.of("plural needs a number, not text")),
+            Arguments.of("Finds units that don't fit", "distance|hours", Optional.of("hours needs a duration, not a distance")),
+            Arguments.of("Finds missing words", "three|plural", Optional.of("plural needs a word, e.g. plural:player")),
+            Arguments.of("Finds unknown comparisons", "distance|per:sun", Optional.of("there's no comparison called sun")),
+            Arguments.of(
+                "Finds comparisons of other units",
+                "hour|per:pool_length",
+                Optional.of("per:pool_length needs a distance, not a duration")
+            ),
+            Arguments.of("Finds changes of ratios", "distance|per:pool_length|change", Optional.of("change needs a stat, not a ratio")),
+            Arguments.of("Passes over filters that don't read well", "zero|at_least:1|plural:player", Optional.empty()),
+            Arguments.of("Checks filters after those that don't read well", "zero|at_least:1|km", Optional.of("km needs a distance, not a count")),
+            Arguments.of("Finds nothing wrong with changes without a last issue", "three|change|percent", Optional.empty())
+        );
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource
+    void shouldFindProblems(final String description, final String placeholder, final Optional<String> expected) {
+        assertEquals(expected, VARIABLES.problem(placeholder));
+    }
 }

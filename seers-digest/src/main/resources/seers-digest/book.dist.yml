@@ -47,6 +47,9 @@
 #     word for that, e.g. direction:up:down:level.
 #   change, direction, and percent (other than after per) don't read well in the first issue.
 #
+# Placeholders are checked when the server starts, so one that can never be shown (e.g. km on a
+# count, or ${killer} in a section that doesn't have it) stops it starting, saying where it is.
+#
 # Most things can be written in several formats, as a list. One is picked for each issue from those
 # that read well, and the same one is picked every time the issue's book is made. A format doesn't
 # read well if one of its placeholders has no value (e.g. there's no leader), or shows a number

@@ -78,4 +78,29 @@ public final class Variables {
             case Amount amount -> amount.readsWell() ? Optional.of(Component.literal(amount.shown())) : Optional.empty();
         });
     }
+
+    /**
+     * Why the placeholder can never be shown, if it can't: it names no value, or has a filter that
+     * can't be used on it. A filter that doesn't read well for these values is passed over, so
+     * the filters after it are still checked.
+     */
+    public Optional<String> problem(String placeholder) {
+        final var parts = placeholder.split("\\|", -1);
+        final var name = parts[0].strip();
+        var value = values.get(name);
+        if (value == null) {
+            return Optional.of("there's nothing called " + name);
+        }
+
+        for (var index = 1; index < parts.length; index++) {
+            switch (filters.apply(value, parts[index])) {
+                case Filters.Result.Applied applied -> value = applied.value();
+                case Filters.Result.Unreadable unreadable -> {}
+                case Filters.Result.Refused refused -> {
+                    return Optional.of(refused.reason());
+                }
+            }
+        }
+        return Optional.empty();
+    }
 }

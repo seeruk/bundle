@@ -5,6 +5,7 @@ import dev.seeruk.bundle.core.config.ConfigException;
 import dev.seeruk.bundle.core.config.ModConfig;
 import dev.seeruk.bundle.core.stats.AllPlayerStats;
 import dev.seeruk.bundle.digest.api.DigestEvents;
+import dev.seeruk.bundle.digest.book.BookChecks;
 import dev.seeruk.bundle.digest.book.BookConfig;
 import dev.seeruk.bundle.digest.book.DigestBooks;
 import dev.seeruk.bundle.digest.command.DigestCommand;
@@ -40,6 +41,12 @@ public class SeersDigest implements ModInitializer {
                     ModConfig.USER_FILE,
                     String.join(", ", unknownGroups)
                 )
+            );
+        }
+        final var problems = BookChecks.problems(book, config);
+        if (!problems.isEmpty()) {
+            throw new ConfigException(
+                "%s.yml has placeholders that can't be shown:\n%s".formatted(BookConfig.FILE, String.join("\n", problems))
             );
         }
         final var clock = Clock.system(config.timezone());
