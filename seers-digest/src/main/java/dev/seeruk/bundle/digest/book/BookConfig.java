@@ -23,7 +23,7 @@ import java.util.stream.Stream;
 /**
  * How each issue's book looks and what it says, from {@code book.yml}.
  *
- * @param title      The book's name. At most 32 characters, as in Vanilla.
+ * @param title      The book's name. At most 25 characters.
  * @param author     Who the book is by.
  * @param dateFormat How {@code issue.from} and {@code issue.to} are shown, as a
  *                   {@link DateTimeFormatter} pattern.
@@ -44,7 +44,8 @@ public record BookConfig(
     /** The name of the book's config file, i.e. {@code book.yml}. */
     public static final String FILE = "book";
 
-    private static final int MAX_TITLE_LENGTH = 32;
+    // Vanilla allows 32, less " #99999" for the issue's number in copies' titles
+    private static final int MAX_TITLE_LENGTH = 25;
 
     private static final Codec<String> TITLE_CODEC = Codec.STRING.validate(title -> {
         if (title.length() > MAX_TITLE_LENGTH) {

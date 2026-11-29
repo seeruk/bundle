@@ -5,9 +5,11 @@ import dev.seeruk.bundle.core.stats.StatSelection;
 import dev.seeruk.bundle.core.stats.StatUnit;
 import dev.seeruk.bundle.core.testing.EventLog;
 import dev.seeruk.bundle.digest.DigestConfig.StatGroup;
+import dev.seeruk.bundle.digest.DistributionConfig.Announcement;
 import dev.seeruk.bundle.digest.api.DigestEvents;
 import dev.seeruk.bundle.digest.api.Issue;
 import dev.seeruk.bundle.digest.book.BookConfig;
+import dev.seeruk.bundle.text.TextTemplate;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.world.scores.Objective;
 
@@ -44,20 +46,42 @@ public final class DigestFixtures implements ModInitializer {
      * one group, called {@code test}, adding up the given objective's scores.
      */
     public static DigestConfig config(Objective objective) {
+        return config(List.of(new StatGroup("test", StatSelection.of(List.of("scoreboard:" + objective.getName())), StatUnit.COUNT)));
+    }
+
+    /**
+     * Like {@link #config(Objective)}, but with no groups, for tests that don't need any stats.
+     */
+    public static DigestConfig config() {
+        return config(List.of());
+    }
+
+    private static DigestConfig config(List<StatGroup> groups) {
         return new DigestConfig(
             ZoneOffset.UTC,
             DAILY,
             new NightHours(LocalTime.MIDNIGHT, LocalTime.of(6, 0)),
-            List.of(new StatGroup("test", StatSelection.of(List.of("scoreboard:" + objective.getName())), StatUnit.COUNT)),
+            groups,
             List.of()
         );
     }
 
     /**
-     * A book whose cover is its title, period, number, and dates on one line, with a Headlines
-     * section saying how many played this issue and the last, a Deaths section with each death's message, an Advancements section with an entry
-     * per advancement, and a Welcome section with an entry per new player, none of them with a
-     * page limit.
+     * A distribution config where each player can take the given number of copies from lecterns,
+     * announcing issues as "<title> #<number> is out" if {@code announce} is true.
+     */
+    public static DistributionConfig distribution(int copiesPerPlayer, boolean announce) {
+        return new DistributionConfig(
+            new Announcement(announce, TextTemplate.parse("${title} #${number} is out")),
+            copiesPerPlayer
+        );
+    }
+
+    /**
+     * A book titled "Test Digest", whose cover is its title, period, number, and dates on one
+     * line, with a Headlines section saying how many played this issue and the last, a Deaths
+     * section with each death's message, an Advancements section with an entry per advancement,
+     * and a Welcome section with an entry per new player, none of them with a page limit.
      */
     public static BookConfig book() {
         return TestConfigs.parse("""

@@ -1,0 +1,18 @@
+# Seer's Digest distribution: how issues get to players. To change a setting, copy it into
+# distribution.yml in this folder. Anything that's not in distribution.yml uses the default from
+# this file.
+#
+# Issues can only be retrieved from Digest lecterns, which admins make with /digest lectern add
+# while looking at a lectern. Anyone can read the latest issue there, and take copies of it.
+
+# Sent to everyone online when an issue's published. ${title} is the book's title (see
+# book.dist.yml), and ${number} is the issue's number. It can use any of Text Placeholder API's
+# formatting (see https://placeholders.pb4.eu/user/text-format/). It's worth saying where the
+# lecterns are.
+announcement:
+  enabled: true
+  format: "<gold>Issue #${number} of ${title} is available now!</gold>"
+
+# How many copies of the latest issue each player can take from Digest lecterns, or 0 for as many as
+# they like. Reading the issue at a lectern is always free.
+copies_per_player: 1

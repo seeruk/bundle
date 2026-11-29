@@ -59,7 +59,8 @@
 # Each format below has an example of what it could say, without its formatting, and with " / "
 # where it starts a new line.
 
-# The book's name, shown on the item. At most 32 characters.
+# The book's name. At most 25 characters, as copies are titled with it and the issue's number,
+# e.g. "Seer's Digest #12", and Vanilla allows 32.
 title: "Seer's Digest"
 
 # Who the book is by, shown in its tooltip and on the cover.

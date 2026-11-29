@@ -188,9 +188,9 @@ public class BookConfigTest {
     }
 
     @Test
-    void refusesBookTitlesLongerThanVanillaAllows() {
-        assertTrue(parse(Map.of("title", "a".repeat(32))).isSuccess());
-        assertTrue(parse(Map.of("title", "a".repeat(33))).isError());
+    void refusesBookTitlesWithoutRoomForTheIssueNumber() {
+        assertTrue(parse(Map.of("title", "a".repeat(25))).isSuccess());
+        assertTrue(parse(Map.of("title", "a".repeat(26))).isError());
     }
 
     @Test

@@ -42,7 +42,7 @@ public class DigestBooksGameTest {
     }
 
     @GameTest
-    public void bookHasTheConfiguredTitleAuthorAndCover(GameTestHelper helper) {
+    public void bookHasTheIssuesTitleAndTheConfiguredAuthorAndCover(GameTestHelper helper) {
         final var server = helper.getLevel().getServer();
         final var objective = addObjective(server, "digest_books_cover");
 
@@ -51,7 +51,8 @@ public class DigestBooksGameTest {
             final var content = DigestBooks.create(server, config(objective), book(), issue)
                 .get(DataComponents.WRITTEN_BOOK_CONTENT);
 
-            helper.assertValueEqual(content.title().raw(), "Test Digest", "title");
+            helper.assertValueEqual(content.title().raw(), "Test Digest #" + issue.number(), "title");
+            helper.assertValueEqual(content.generation(), 2, "generation, as a copy of a copy");
             helper.assertValueEqual(content.author(), "Tests", "author");
             // The cover is wrapped to fit the page, dropping the spaces it's wrapped at
             helper.assertValueEqual(

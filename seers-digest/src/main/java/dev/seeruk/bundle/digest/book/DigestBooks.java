@@ -5,11 +5,14 @@ import dev.seeruk.bundle.digest.DigestConfig;
 import dev.seeruk.bundle.digest.api.Issue;
 import dev.seeruk.bundle.text.ReadableColours;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.Filterable;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.WrittenBookContent;
+
+import java.util.List;
 
 import static dev.seeruk.bundle.digest.SeersDigest.LOGGER;
 
@@ -17,22 +20,38 @@ import static dev.seeruk.bundle.digest.SeersDigest.LOGGER;
  * Issues' books, made each time they're needed, so changing how books look changes old issues too.
  */
 public final class DigestBooks {
+    // Vanilla's generation for a copy of a copy, which can't be copied again
+    private static final int COPY_OF_COPY = 2;
+
     private DigestBooks() {}
 
     /**
      * A written book of the issue, compared with the one before it in the archive, with players
-     * and advancements shown as they are now, and colours too light for the page darkened.
+     * and advancements shown as they are now, and colours too light for the page darkened. It's
+     * titled with the issue's number, e.g. "Seer's Digest #12", and is a copy of a copy, so it
+     * can't be copied again.
      */
     public static ItemStack create(MinecraftServer server, DigestConfig config, BookConfig book, Issue issue) {
+        final var pages = layOut(server, config, book, issue).pages().stream()
+            .map(page -> ReadableColours.onLight(ReadableColours.BOOK_PAGE, page))
+            .toList();
+        return written(book.title() + " #" + issue.number(), book.author(), pages);
+    }
+
+    /**
+     * A written book with the book's title and author, but no pages.
+     */
+    public static ItemStack blank(BookConfig book) {
+        return written(book.title(), book.author(), List.of());
+    }
+
+    private static ItemStack written(String title, String author, List<Component> pages) {
         final var stack = new ItemStack(Items.WRITTEN_BOOK);
         stack.set(DataComponents.WRITTEN_BOOK_CONTENT, new WrittenBookContent(
-            Filterable.passThrough(book.title()),
-            book.author(),
-            0,
-            layOut(server, config, book, issue).pages().stream()
-                .map(page -> ReadableColours.onLight(ReadableColours.BOOK_PAGE, page))
-                .map(Filterable::passThrough)
-                .toList(),
+            Filterable.passThrough(title),
+            author,
+            COPY_OF_COPY,
+            pages.stream().map(Filterable::passThrough).toList(),
             true
         ));
         return stack;

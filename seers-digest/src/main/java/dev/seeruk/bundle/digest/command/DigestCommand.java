@@ -14,6 +14,9 @@ import dev.seeruk.bundle.digest.api.Issue;
 import dev.seeruk.bundle.digest.book.BookConfig;
 import dev.seeruk.bundle.digest.book.DigestBooks;
 import dev.seeruk.bundle.digest.book.IssueDates;
+import dev.seeruk.bundle.digest.lectern.DigestLecterns;
+import dev.seeruk.bundle.digest.lectern.MarkResult;
+import dev.seeruk.bundle.digest.lectern.UnmarkResult;
 import dev.seeruk.bundle.text.TextParsers;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -30,7 +33,7 @@ import static dev.seeruk.bundle.core.command.CommandReplies.succeed;
 import static dev.seeruk.bundle.core.command.CommandReplies.succeedAndBroadcast;
 
 /**
- * {@code /digest}: managing the digest's issues.
+ * {@code /digest}: managing the digest's issues and lecterns.
  */
 public final class DigestCommand {
     static final String NAME = "digest";
@@ -61,6 +64,11 @@ public final class DigestCommand {
                             book,
                             Optional.of(IntegerArgumentType.getInteger(context, "number"))
                         )))))
+                .then(Commands.literal("lectern")
+                    .then(Commands.literal("add")
+                        .executes(CommandExecutors.logged(context -> markLectern(context, book))))
+                    .then(Commands.literal("remove")
+                        .executes(CommandExecutors.logged(DigestCommand::unmarkLectern))))
         );
     }
 
@@ -109,6 +117,39 @@ public final class DigestCommand {
         return succeed(
             source, TextParsers.parseAsTrusted("<green>Gave you issue #%d</green>".formatted(issue.get().number()))
         );
+    }
+
+    private static int markLectern(CommandContext<CommandSourceStack> context, BookConfig book)
+        throws CommandSyntaxException {
+        final var source = context.getSource();
+
+        return switch (DigestLecterns.mark(source.getPlayerOrException(), book)) {
+            case MarkResult.Marked _ -> succeed(
+                source, TextParsers.parseAsTrusted("<green>The lectern now shows the latest issue</green>")
+            );
+            case MarkResult.NotLookingAtLectern _ -> fail(
+                source, TextParsers.parseAsTrusted("<red>Look at the lectern to show issues on</red>")
+            );
+            case MarkResult.AlreadyMarked _ -> fail(
+                source, TextParsers.parseAsTrusted("<red>The lectern already shows the latest issue</red>")
+            );
+            case MarkResult.HasBook _ -> fail(
+                source, TextParsers.parseAsTrusted("<red>Take the book off the lectern first</red>")
+            );
+        };
+    }
+
+    private static int unmarkLectern(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        final var source = context.getSource();
+
+        return switch (DigestLecterns.unmark(source.getPlayerOrException())) {
+            case UnmarkResult.Unmarked _ -> succeed(
+                source, TextParsers.parseAsTrusted("<green>The lectern no longer shows issues</green>")
+            );
+            case UnmarkResult.NotLookingAtDigestLectern _ -> fail(
+                source, TextParsers.parseAsTrusted("<red>Look at the lectern that shows issues</red>")
+            );
+        };
     }
 
     private static int list(CommandContext<CommandSourceStack> context, Clock clock) {
