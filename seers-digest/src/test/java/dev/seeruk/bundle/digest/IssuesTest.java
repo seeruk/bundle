@@ -112,9 +112,9 @@ public class IssuesTest {
     @Test
     void keepsTheMoments() {
         final var moments = new Issue.Moments(
-            List.of(new Issue.Death(FIRST, "minecraft:fall", Optional.empty(), ENDED)),
+            List.of(new Issue.Death(FIRST, "minecraft:fall", Optional.empty(), Optional.empty(), new Issue.DeathMessage("death.attack.fall", List.of(new Issue.DeathMessage.Arg.Player(FIRST))), ENDED)),
             List.of(),
-            List.of(new Issue.First(FIRST, "death:minecraft:fall", ENDED))
+            List.of(new Issue.First(FIRST, "cause_of_death:minecraft:fall", ENDED))
         );
 
         assertEquals(moments, build(Map.of(FIRST, Map.of("jumps", 1)), Set.of(FIRST), moments).orElseThrow().moments());

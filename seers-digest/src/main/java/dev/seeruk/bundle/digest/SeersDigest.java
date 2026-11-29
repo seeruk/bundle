@@ -11,12 +11,10 @@ import dev.seeruk.bundle.digest.command.DigestCommand;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents;
-import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.SharedConstants;
 import net.minecraft.resources.Identifier;
-import net.minecraft.server.level.ServerPlayer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -73,11 +71,8 @@ public class SeersDigest implements ModInitializer {
             Moments.recordAdvancement(player, advancement, clock));
         ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, origin, destination) ->
             DigestStats.recordDimensionChange(player, destination.dimension()));
-        ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
-            if (entity instanceof ServerPlayer player) {
-                Moments.recordDeath(player, source, clock);
-            }
-        });
+        PlayerEvents.DEATH_MESSAGE.register((player, source, message) ->
+            Moments.recordDeath(player, source, message, clock));
 
         LOGGER.info("Initialized");
     }

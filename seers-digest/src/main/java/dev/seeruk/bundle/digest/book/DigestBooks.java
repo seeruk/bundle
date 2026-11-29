@@ -1,6 +1,5 @@
 package dev.seeruk.bundle.digest.book;
 
-import dev.seeruk.bundle.core.names.PlayerNames;
 import dev.seeruk.bundle.digest.DigestConfig;
 import dev.seeruk.bundle.digest.api.Issue;
 import dev.seeruk.bundle.text.ReadableColours;
@@ -20,8 +19,8 @@ public final class DigestBooks {
     private DigestBooks() {}
 
     /**
-     * A written book of the issue, with players shown by the names they have now, and colours too
-     * light for the page darkened.
+     * A written book of the issue, with players and advancements shown as they are now, and
+     * colours too light for the page darkened.
      */
     public static ItemStack create(MinecraftServer server, DigestConfig config, BookConfig book, Issue issue) {
         final var stack = new ItemStack(Items.WRITTEN_BOOK);
@@ -54,6 +53,6 @@ public final class DigestBooks {
     }
 
     private static BookLayout.LaidOut layOut(MinecraftServer server, DigestConfig config, BookConfig book, Issue issue) {
-        return BookLayout.layOut(BookWriter.write(issue, config, book, id -> PlayerNames.displayName(server, id)));
+        return BookLayout.layOut(BookWriter.write(issue, config, book, Lookups.of(server)));
     }
 }

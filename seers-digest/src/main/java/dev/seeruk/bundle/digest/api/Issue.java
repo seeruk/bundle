@@ -1,9 +1,12 @@
 package dev.seeruk.bundle.digest.api;
 
+import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.seeruk.bundle.core.time.TimeCodecs;
 import net.minecraft.core.UUIDUtil;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -84,7 +87,7 @@ public record Issue(
     /**
      * Things that happened, rather than stats that went up, oldest first.
      *
-     * @param deaths       Every player death.
+     * @param deaths       Every player death the game showed a message for.
      * @param advancements Every advancement the game announced.
      * @param firsts       Everything that happened for the first time on the server.
      */
@@ -130,19 +133,65 @@ public record Issue(
     /**
      * A player dying.
      *
-     * @param player Who died.
-     * @param cause  The damage type's ID, e.g. {@code minecraft:fall}.
-     * @param killer The ID of the type of entity credited with killing them, if any, e.g.
-     *               {@code minecraft:warden}, as in Vanilla's death messages.
-     * @param at     When they died.
+     * @param player       Who died.
+     * @param cause        The damage type's ID, e.g. {@code minecraft:fall}.
+     * @param killer       The ID of the type of entity credited with killing them, if any, e.g.
+     *                     {@code minecraft:warden}, as in Vanilla's death messages.
+     * @param killerPlayer The player credited with killing them, if it was a player.
+     * @param message      Their death message.
+     * @param at           When they died.
      */
-    public record Death(UUID player, String cause, Optional<String> killer, Instant at) {
+    public record Death(
+        UUID player,
+        String cause,
+        Optional<String> killer,
+        Optional<UUID> killerPlayer,
+        DeathMessage message,
+        Instant at
+    ) {
         public static final Codec<Death> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             UUIDUtil.STRING_CODEC.fieldOf("player").forGetter(Death::player),
             Codec.STRING.fieldOf("cause").forGetter(Death::cause),
             Codec.STRING.optionalFieldOf("killer").forGetter(Death::killer),
+            UUIDUtil.STRING_CODEC.optionalFieldOf("killer_player").forGetter(Death::killerPlayer),
+            DeathMessage.CODEC.fieldOf("message").forGetter(Death::message),
             TimeCodecs.INSTANT.fieldOf("at").forGetter(Death::at)
         ).apply(instance, Death::new));
+    }
+
+    /**
+     * A death message, as Vanilla's translation key and arguments, with players kept by UUID.
+     *
+     * @param key  The translation key, e.g. {@code death.attack.mob}, or {@code %s} for a message
+     *             that isn't translated, with the message as its one argument.
+     * @param args What's filled in to it, in order.
+     */
+    public record DeathMessage(String key, List<Arg> args) {
+        public static final Codec<DeathMessage> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+            Codec.STRING.fieldOf("key").forGetter(DeathMessage::key),
+            Arg.CODEC.listOf().fieldOf("args").forGetter(DeathMessage::args)
+        ).apply(instance, DeathMessage::new));
+
+        /**
+         * One of a death message's arguments: a player, or anything else, as it was.
+         */
+        public sealed interface Arg {
+            // Written as `{"player": <uuid>}` or `{"text": <component>}`
+            Codec<Arg> CODEC = Codec.either(
+                UUIDUtil.STRING_CODEC.fieldOf("player").codec(),
+                ComponentSerialization.CODEC.fieldOf("text").codec()
+            ).xmap(
+                either -> either.map(Player::new, Text::new),
+                arg -> switch (arg) {
+                    case Player player -> Either.left(player.player());
+                    case Text text -> Either.right(text.text());
+                }
+            );
+
+            record Player(UUID player) implements Arg {}
+
+            record Text(Component text) implements Arg {}
+        }
     }
 
     /**
@@ -165,8 +214,10 @@ public record Issue(
      *
      * @param player Who it happened to.
      * @param what   What happened: {@code advancement:<id>} for earning an advancement,
-     *               {@code death:<damage type>} for dying of a cause, or
-     *               {@code killer:<entity type>} for being killed by a kind of entity.
+     *               {@code killer:<entity type>} for being killed by a kind of entity,
+     *               {@code killer_cause:<damage type>/<entity type>} for being killed by a kind of
+     *               entity by a cause, or {@code cause_of_death:<damage type>} for dying of a
+     *               cause with no killer.
      * @param at     When it happened.
      */
     public record First(UUID player, String what, Instant at) {

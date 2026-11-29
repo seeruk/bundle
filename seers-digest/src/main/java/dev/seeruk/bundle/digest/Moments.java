@@ -6,13 +6,17 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.seeruk.bundle.core.stats.AllPlayerStats;
 import dev.seeruk.bundle.core.storage.WorldStorage;
 import dev.seeruk.bundle.digest.api.Issue;
+import dev.seeruk.bundle.digest.api.Issue.DeathMessage.Arg;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.DisplayInfo;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.storage.LevelResource;
 
 import java.io.IOException;
@@ -20,13 +24,15 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
-import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 
@@ -71,23 +77,61 @@ public final class Moments {
     private Moments() {}
 
     /**
-     * Records a player's death, and any firsts it makes: the first death of its cause, and the
-     * first death to its kind of killer.
+     * Records a player's death, with its death message, and the first it makes, if any. A death
+     * with a killer is the first death to its kind of killer, or if that's happened before, the
+     * first time that kind of killer killed by its cause. A death with no killer is the first death
+     * of its cause.
      */
-    public static void recordDeath(ServerPlayer player, DamageSource source, Clock clock) {
+    public static void recordDeath(ServerPlayer player, DamageSource source, Component message, Clock clock) {
         final var at = clock.instant();
         final var cause = source.typeHolder().unwrapKey().map(key -> key.identifier().toString()).orElse("unknown");
         // Whoever Vanilla credits, as in its killed_by stats and death messages, so a player
         // knocked off a cliff by a skeleton was killed by the skeleton
-        final var killer = Optional.ofNullable(player.getKillCredit())
-            .map(entity -> BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString());
-        final var death = new Issue.Death(player.getUUID(), cause, killer, at);
+        final var credited = Optional.ofNullable(player.getKillCredit());
+        final var killer = credited.map(entity -> BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString());
+        final var killerPlayer = credited.filter(Player.class::isInstance).map(Player.class::cast);
 
-        final var keys = new ArrayList<String>();
-        keys.add("death:" + cause);
-        killer.ifPresent(found -> keys.add("killer:" + found));
+        final var players = new HashMap<Component, UUID>();
+        players.put(player.getDisplayName(), player.getUUID());
+        killerPlayer.ifPresent(found -> players.put(found.getDisplayName(), found.getUUID()));
+
+        final var death = new Issue.Death(
+            player.getUUID(),
+            cause,
+            killer,
+            killerPlayer.map(Player::getUUID),
+            deathMessage(message, players),
+            at
+        );
+
+        final var keys = killer
+            .map(found -> List.of("killer:" + found, "killer_cause:" + cause + "/" + found))
+            .orElseGet(() -> List.of("cause_of_death:" + cause));
 
         record(player, at, keys, moments -> moments.withDeath(death));
+    }
+
+    /**
+     * The death message as it's kept, with each argument that's one of the players' display names
+     * kept as that player, so it can be shown with their name as it is when it's read.
+     *
+     * @param message The death message, as Vanilla made it.
+     * @param players The players it could name, by their display names.
+     */
+    static Issue.DeathMessage deathMessage(Component message, Map<Component, UUID> players) {
+        if (!(message.getContents() instanceof TranslatableContents translatable)) {
+            return new Issue.DeathMessage("%s", List.of(new Arg.Text(message)));
+        }
+
+        final var args = Arrays.stream(translatable.getArgs()).<Arg>map(arg -> {
+            if (!(arg instanceof Component component)) {
+                return new Arg.Text(Component.literal(String.valueOf(arg)));
+            }
+            return Optional.ofNullable(players.get(component))
+                .<Arg>map(Arg.Player::new)
+                .orElseGet(() -> new Arg.Text(component));
+        }).toList();
+        return new Issue.DeathMessage(translatable.getKey(), args);
     }
 
     /**
@@ -105,8 +149,8 @@ public final class Moments {
      * The first time Digest runs on a world, notes everything players have already done, so none of
      * it counts as a first later: the advancements they've earned, from their advancement files,
      * and the kinds of entity that have killed them, from their stats. Vanilla doesn't keep what
-     * else players died of (e.g. falling), so those can still be firsts once, after Digest is
-     * added to an existing world.
+     * players died of (e.g. falling), so causes, and the causes each killer has killed by, can
+     * still be firsts once, after Digest is added to an existing world.
      */
     public static void seed(MinecraftServer server) {
         final var seen = SEEN.get(server);
@@ -142,18 +186,20 @@ public final class Moments {
         PENDING.set(server, Issue.Moments.EMPTY);
     }
 
-    // Records a moment, given as how it's added to the pending moments, with a first for each of
-    // its keys that's never happened before. From then on, those keys have happened.
+    // Records a moment, provided the same way it's added to the pending moments, with a first for
+    // the first of its keys (broadest first) that's never happened before, so one moment makes one
+    // first at most. From then on, all of its keys have happened.
     private static void record(ServerPlayer player, Instant at, List<String> keys, UnaryOperator<Issue.Moments> add) {
         final var server = player.level().getServer();
         final var seen = SEEN.get(server).keys();
-        final var firsts = keys.stream()
-            .filter(key -> !seen.contains(key))
-            .map(key -> new Issue.First(player.getUUID(), key, at))
-            .toList();
+        final var unseen = keys.stream().filter(key -> !seen.contains(key)).toList();
+        final var firsts = unseen.stream()
+            .findFirst()
+            .map(key -> List.of(new Issue.First(player.getUUID(), key, at)))
+            .orElse(List.of());
 
-        if (!firsts.isEmpty()) {
-            SEEN.update(server, existing -> existing.with(firsts.stream().map(Issue.First::what).toList()));
+        if (!unseen.isEmpty()) {
+            SEEN.update(server, existing -> existing.with(unseen));
         }
         PENDING.update(server, moments -> add.apply(moments).withFirsts(firsts));
     }

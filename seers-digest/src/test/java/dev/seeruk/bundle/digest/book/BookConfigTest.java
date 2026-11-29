@@ -27,7 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class BookConfigTest {
-    private static final Map<String, Object> FIXED = Map.of("id", "headlines", "title", "Headlines", "entries", List.of(List.of("Hi")));
+    private static final Map<String, Object> FIXED = Map.of("id", "headlines", "title", "Headlines", "entries", List.of(Map.of("formats", List.of("Hi"))));
 
     @BeforeAll
     static void bootstrap() {
@@ -80,7 +80,7 @@ public class BookConfigTest {
 
         assertEquals("headlines", section.id());
         assertEquals(0, section.maxPages());
-        assertEquals("Hi", section.entries().getFirst().templates().getFirst().template());
+        assertEquals("Hi", section.entries().getFirst().formats().templates().getFirst().template());
     }
 
     @Test
@@ -137,20 +137,36 @@ public class BookConfigTest {
             parseSection(listed("leaders", entry)).getOrThrow().sections().getFirst()
         );
 
-        assertEquals("${player} mined", listed.entry().forGroup("miner").templates().getFirst().template());
-        assertEquals("${player}", listed.entry().forGroup("angler").templates().getFirst().template());
+        assertEquals("${player} mined", listed.entry().forKey("miner").templates().getFirst().template());
+        assertEquals("${player}", listed.entry().forKey("angler").templates().getFirst().template());
     }
 
     @Test
-    void refusesEntriesWrittenForEachGroupWithoutADefault() {
+    void readsDeathsAdvancementsAndFirstsWrittenForTheirKeys() {
+        final var advancements = listed("advancements", Map.of("challenge", List.of("${players}"), "default", List.of("${players}")));
+        final var firsts = listed("firsts", Map.of("killer", List.of("${killer}"), "default", List.of("${player}")));
+        final var deaths = listed("deaths", Map.of("once", List.of("${message}"), "default", List.of("${message}")));
+
+        assertTrue(parseSection(advancements).isSuccess(), "Advancements by frame weren't read");
+        assertTrue(parseSection(firsts).isSuccess(), "Firsts by kind weren't read");
+        assertTrue(parseSection(deaths).isSuccess(), "Deaths by once weren't read");
+    }
+
+    @Test
+    void refusesKeysTheListsItemsCantHave() {
+        assertTrue(parseSection(listed("advancements", Map.of("miner", List.of("${players}"), "default", List.of("${players}")))).isError());
+    }
+
+    @Test
+    void refusesEntriesWrittenByKeyWithoutADefault() {
         assertTrue(parseSection(listed("leaders", Map.of("miner", List.of("${player}")))).isError());
     }
 
     @Test
-    void refusesEntriesWrittenForEachGroupOutsideLeaders() {
+    void refusesEntriesWrittenByKeyForListsWithNoKeys() {
         final var entry = Map.of("miner", List.of("${player}"), "default", List.of("${player}"));
 
-        assertTrue(parseSection(listed("deaths", entry)).isError());
+        assertTrue(parseSection(listed("new_players", entry)).isError());
     }
 
     @Test
@@ -163,7 +179,7 @@ public class BookConfigTest {
 
     @Test
     void refusesEntriesWithNoFormats() {
-        assertTrue(parseSection(Map.of("id", "empty", "title", "Empty", "entries", List.of(List.of()))).isError());
+        assertTrue(parseSection(Map.of("id", "empty", "title", "Empty", "entries", List.of(Map.of("formats", List.of())))).isError());
     }
 
     @Test

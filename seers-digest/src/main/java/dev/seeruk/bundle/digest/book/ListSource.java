@@ -8,6 +8,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.Arrays;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -50,13 +51,34 @@ public record ListSource(Kind kind, Optional<String> group) {
     }
 
     public enum Kind {
-        DEATHS,
-        ADVANCEMENTS,
-        FIRSTS,
+        /** Each kind of death each player had, keyed by whether it happened once. */
+        DEATHS("once"),
+        /** Each advancement earned, keyed by its frame. */
+        ADVANCEMENTS("task", "goal", "challenge"),
+        /**
+         * Each thing done for the first time on the server, keyed by what it was, as in
+         * {@code Issue.First.what} before its colon.
+         */
+        FIRSTS("advancement", "killer", "killer_cause", "cause_of_death"),
+        /** Each player new this issue. */
         NEW_PLAYERS,
+        /** Each group's leader, keyed by group, which can be any group in {@code config.yml}. */
         LEADERS,
         /** A group's players, written with {@code ranking} rather than as a list. */
         RANKING;
+
+        private final Set<String> keys;
+
+        Kind(String... keys) {
+            this.keys = Set.of(keys);
+        }
+
+        /**
+         * The keys its items can have, other than the leaders list's groups.
+         */
+        public Set<String> keys() {
+            return keys;
+        }
 
         // The lists written with `list`, which are every kind but a ranking
         private static final Codec<Kind> LIST_CODEC = Codec.STRING.comapFlatMap(Kind::parse, Kind::written);

@@ -42,12 +42,12 @@ public final class BookWriter {
      * @param issue  The issue the book is about.
      * @param config Each group's unit, the schedule, and the time zone.
      * @param book   What the book says.
-     * @param names  Gives each player's name.
+     * @param lookup Gives players' names and advancements as they are now.
      */
-    public static WrittenBook write(Issue issue, DigestConfig config, BookConfig book, Function<UUID, Component> names) {
-        final var variables = variables(issue, config, book, names);
+    public static WrittenBook write(Issue issue, DigestConfig config, BookConfig book, Lookups lookup) {
+        final var variables = variables(issue, config, book, lookup.names());
         final var sections = book.sections().stream()
-            .flatMap(section -> write(section, issue, config, variables, names).stream())
+            .flatMap(section -> write(section, issue, config, variables, lookup).stream())
             .toList();
 
         return new WrittenBook(
@@ -74,11 +74,11 @@ public final class BookWriter {
         Issue issue,
         DigestConfig config,
         Variables variables,
-        Function<UUID, Component> names
+        Lookups lookup
     ) {
         return switch (section) {
             case Fixed fixed -> fixedSection(fixed, issue, variables);
-            case Listed listed -> listedSection(listed, issue, variables, ListItems.of(listed.source(), issue, config, names));
+            case Listed listed -> listedSection(listed, issue, variables, ListItems.of(listed.source(), issue, config, lookup));
         };
     }
 
@@ -86,7 +86,7 @@ public final class BookWriter {
     // are left out, and so is the section if none are left.
     private static Optional<BookSection> fixedSection(Fixed fixed, Issue issue, Variables variables) {
         final var entries = IntStream.range(0, fixed.entries().size())
-            .mapToObj(index -> pick(fixed.entries().get(index), variables, issue, fixed.id(), index))
+            .mapToObj(index -> pick(fixed.entries().get(index).formats(), variables, issue, fixed.id(), index))
             .flatMap(Optional::stream)
             .toList();
 
@@ -104,7 +104,7 @@ public final class BookWriter {
         final var itemEntries = IntStream.range(0, shown.size())
             .mapToObj(index -> {
                 final var item = shown.get(index);
-                final var entry = item.group().map(listed.entry()::forGroup).orElse(listed.entry().fallback());
+                final var entry = item.key().map(listed.entry()::forKey).orElse(listed.entry().fallback());
                 return pick(entry, listVariables.with(item.values()), issue, listed.id(), index);
             })
             .flatMap(Optional::stream)

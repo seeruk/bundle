@@ -104,6 +104,38 @@ public class DigestBooksGameTest {
     }
 
     @GameTest
+    public void bookShowsAdvancementsByTheirTitles(GameTestHelper helper) {
+        final var server = helper.getLevel().getServer();
+        final var objective = addObjective(server, "digest_books_advancements");
+        final var player = player(helper);
+
+        try {
+            final var base = issue(helper, player);
+            final var earned = new Issue.Earned(player.getUUID(), "minecraft:story/mine_stone", STARTED);
+            final var issue = new Issue(
+                base.number(),
+                base.started(),
+                base.ended(),
+                base.groups(),
+                base.activePlayers(),
+                base.newPlayers(),
+                new Issue.Moments(List.of(), List.of(earned), List.of())
+            );
+            final var text = DigestBooks.create(server, config(objective), book(), issue)
+                .get(DataComponents.WRITTEN_BOOK_CONTENT)
+                .pages().stream()
+                .map(page -> page.raw().getString())
+                .toList();
+
+            helper.assertTrue(text.stream().anyMatch(page -> page.contains("Stone Age")), "Advancement's title wasn't in the book: " + text);
+        } finally {
+            server.getScoreboard().removeObjective(objective);
+        }
+
+        helper.succeed();
+    }
+
+    @GameTest
     public void bookDarkensColoursTooLightForThePage(GameTestHelper helper) {
         final var server = helper.getLevel().getServer();
         final var objective = addObjective(server, "digest_books_colours");
@@ -152,9 +184,16 @@ public class DigestBooksGameTest {
         final var player = player(helper);
 
         try {
-            // A death each, far more than fit in 100 pages
+            // Deaths of different causes, so each has its own entry, far more than fit in 100 pages
             final var deaths = IntStream.range(0, 2000)
-                .mapToObj(index -> new Issue.Death(player.getUUID(), "minecraft:fall", Optional.empty(), STARTED))
+                .mapToObj(index -> new Issue.Death(
+                    player.getUUID(),
+                    "test:cause_" + index,
+                    Optional.empty(),
+                    Optional.empty(),
+                    new Issue.DeathMessage("death.attack.fall", List.of(new Issue.DeathMessage.Arg.Player(player.getUUID()))),
+                    STARTED
+                ))
                 .toList();
             final var base = issue(helper, player);
             final var issue = new Issue(

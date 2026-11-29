@@ -54,8 +54,9 @@ public final class DigestFixtures implements ModInitializer {
 
     /**
      * A book whose cover is its title, period, number, and dates on one line, with a Headlines
-     * section, a Deaths section with an entry per death, and a Welcome section with an entry per
-     * new player, none of them with a page limit.
+     * section, a Deaths section with each death's message, an Advancements section with an entry
+     * per advancement, and a Welcome section with an entry per new player, none of them with a
+     * page limit.
      */
     public static BookConfig book() {
         return TestConfigs.parse("""
@@ -72,11 +73,15 @@ public final class DigestFixtures implements ModInitializer {
             sections:
             - id: headlines
               title: "Headlines"
-              entries: [["${issue.active|plural:player} played"]]
+              entries: [{formats: ["${issue.active|plural:player} played"]}]
             - id: deaths
               title: "Deaths"
               list: deaths
-              entry: ["${player} died to ${cause}"]
+              entry: ["${message}"]
+            - id: advancements
+              title: "Advancements"
+              list: advancements
+              entry: ["${players} earned ${advancement}"]
             - id: welcome
               title: "Welcome"
               list: new_players

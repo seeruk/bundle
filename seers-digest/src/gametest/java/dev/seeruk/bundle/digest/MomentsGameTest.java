@@ -10,6 +10,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.storage.LevelResource;
 
 import java.io.IOException;
@@ -63,12 +64,47 @@ public class MomentsGameTest {
             List.of(List.of("minecraft:mob_attack", Optional.of("minecraft:zombie"))),
             "deaths"
         );
-        // Nobody else in these tests is killed by a mob, or a zombie
+        // Nobody else in these tests is killed by a zombie. Its cause is new too, but a death is
+        // only one first, and its killer comes first.
+        helper.assertValueEqual(firstsOf(moments, player), List.of("killer:minecraft:zombie"), "firsts");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void deathsAreRecordedWithTheirMessageNamingPlayersByUuid(GameTestHelper helper) {
+        final var player = player(helper);
+        final var killer = player(helper);
+
+        kill(helper, player, helper.getLevel().damageSources().playerAttack(killer));
+        final var deaths = deathsOf(Moments.pending(helper.getLevel().getServer()), player);
+
+        helper.assertValueEqual(deaths.size(), 1, "deaths");
+        helper.assertValueEqual(deaths.getFirst().killerPlayer(), Optional.of(killer.getUUID()), "killer player");
         helper.assertValueEqual(
-            firstsOf(moments, player),
-            List.of("death:minecraft:mob_attack", "killer:minecraft:zombie"),
-            "firsts"
+            deaths.getFirst().message(),
+            new Issue.DeathMessage(
+                "death.attack.player",
+                List.of(new Issue.DeathMessage.Arg.Player(player.getUUID()), new Issue.DeathMessage.Arg.Player(killer.getUUID()))
+            ),
+            "message"
         );
+        helper.succeed();
+    }
+
+    @GameTest
+    public void deathsAreNotRecordedWithDeathMessagesOff(GameTestHelper helper) {
+        final var player = player(helper);
+        final var rules = helper.getLevel().getGameRules();
+        final var server = helper.getLevel().getServer();
+
+        rules.set(GameRules.SHOW_DEATH_MESSAGES, false, server);
+        try {
+            kill(helper, player, helper.getLevel().damageSources().cactus());
+        } finally {
+            rules.set(GameRules.SHOW_DEATH_MESSAGES, true, server);
+        }
+
+        helper.assertValueEqual(deathsOf(Moments.pending(server), player), List.of(), "deaths");
         helper.succeed();
     }
 
@@ -91,6 +127,30 @@ public class MomentsGameTest {
     }
 
     @GameTest
+    public void aDeathWithAnExistingKillerButNewCauseIsAFirst(GameTestHelper helper) {
+        final var first = player(helper);
+        final var second = player(helper);
+        final var third = player(helper);
+        final var spider = EntityTypes.SPIDER.create(helper.getLevel(), EntitySpawnReason.COMMAND);
+
+        // Nobody else in these tests is killed by a spider
+        kill(helper, first, helper.getLevel().damageSources().mobAttack(spider));
+        second.hurtServer(helper.getLevel(), helper.getLevel().damageSources().mobAttack(spider), 1);
+        kill(helper, second, helper.getLevel().damageSources().fall());
+        kill(helper, third, helper.getLevel().damageSources().mobAttack(spider));
+        final var moments = Moments.pending(helper.getLevel().getServer());
+
+        helper.assertValueEqual(firstsOf(moments, first), List.of("killer:minecraft:spider"), "first's firsts");
+        helper.assertValueEqual(
+            firstsOf(moments, second),
+            List.of("killer_cause:minecraft:fall/minecraft:spider"),
+            "second's firsts"
+        );
+        helper.assertValueEqual(firstsOf(moments, third), List.of(), "third's firsts");
+        helper.succeed();
+    }
+
+    @GameTest
     public void onlyTheFirstDeathOfACauseIsAFirst(GameTestHelper helper) {
         final var first = player(helper);
         final var second = player(helper);
@@ -100,7 +160,7 @@ public class MomentsGameTest {
         final var moments = Moments.pending(helper.getLevel().getServer());
 
         helper.assertValueEqual(deathsOf(moments, second).size(), 1, "second's deaths");
-        helper.assertValueEqual(firstsOf(moments, first), List.of("death:minecraft:lava"), "first's firsts");
+        helper.assertValueEqual(firstsOf(moments, first), List.of("cause_of_death:minecraft:lava"), "first's firsts");
         helper.assertValueEqual(firstsOf(moments, second), List.of(), "second's firsts");
         helper.succeed();
     }

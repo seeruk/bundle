@@ -159,20 +159,20 @@ public record BookConfig(
     }
 
     /**
-     * How a list section writes its items. Either every item is written the same way, or (only in
-     * the {@link ListSource.Kind#LEADERS} list) each group's item can have formats of its own,
-     * with {@code default} for the groups that don't have their own.
+     * How a list section writes its items. Either every item is written the same way, or (in lists
+     * with {@link ListSource.Kind#keys()}) items can have formats of their own by key, e.g. by
+     * group in the leaders list, with {@code default} for the keys that don't have their own.
      *
-     * @param fallback The formats for items whose group has none of its own.
-     * @param byGroup  The groups with formats of their own, by group ID. Empty if every item is
-     *                 written the same way.
+     * @param fallback The formats for items whose key has none of its own.
+     * @param byKey    The keys with formats of their own. Empty if every item is written the same
+     *                 way.
      */
-    public record ListEntry(Variations fallback, Map<String, Variations> byGroup) {
-        /** The key for the formats of items whose group has none of its own. */
+    public record ListEntry(Variations fallback, Map<String, Variations> byKey) {
+        /** The key for the formats of items whose key has none of its own. */
         public static final String DEFAULT = "default";
 
-        // Reads an entry written as a list (the same formats for every group), or as a map of group
-        // IDs to lists. `Codec.either` reads whichever shape it is, and `comapFlatMap` converts
+        // Reads an entry written as a list (the same formats for every item), or as a map of keys
+        // to lists. `Codec.either` reads whichever shape it is, and `comapFlatMap` converts
         // that to a `ListEntry` and back: the first function decodes (and can fail), and the second
         // encodes. A map's `default` is split out as the `fallback`, and put back to encode it.
         public static final Codec<ListEntry> CODEC = Codec.either(
@@ -183,33 +183,33 @@ public record BookConfig(
                 variations -> DataResult.success(new ListEntry(variations, Map.of())),
                 ListEntry::splitOutDefault
             ),
-            entry -> entry.byGroup.isEmpty() ? Either.left(entry.fallback) : Either.right(entry.withDefault())
+            entry -> entry.byKey.isEmpty() ? Either.left(entry.fallback) : Either.right(entry.withDefault())
         );
 
-        // The entry for formats written by group, with the `default` split out as the `fallback`
+        // The entry for formats written by key, with the `default` split out as the `fallback`
         private static DataResult<ListEntry> splitOutDefault(Map<String, Variations> written) {
             final var fallback = written.get(DEFAULT);
             if (fallback == null) {
-                return DataResult.error(() -> "An entry written for each group needs a " + DEFAULT);
+                return DataResult.error(() -> "An entry written by key needs a " + DEFAULT);
             }
 
-            final var byGroup = new HashMap<>(written);
-            byGroup.remove(DEFAULT);
-            return DataResult.success(new ListEntry(fallback, Map.copyOf(byGroup)));
+            final var byKey = new HashMap<>(written);
+            byKey.remove(DEFAULT);
+            return DataResult.success(new ListEntry(fallback, Map.copyOf(byKey)));
         }
 
-        // The formats by group as they're written, with the `fallback` put back in as the `default`
+        // The formats by key as they're written, with the `fallback` put back in as the `default`
         private Map<String, Variations> withDefault() {
-            final var written = new HashMap<>(byGroup);
+            final var written = new HashMap<>(byKey);
             written.put(DEFAULT, fallback);
             return written;
         }
 
         /**
-         * The variations for a group's items.
+         * The variations for items with the key.
          */
-        public Variations forGroup(String group) {
-            return byGroup.getOrDefault(group, fallback);
+        public Variations forKey(String key) {
+            return byKey.getOrDefault(key, fallback);
         }
     }
 
@@ -259,14 +259,25 @@ public record BookConfig(
      * @param maxPages The most pages it can take, or 0 for as many as it needs.
      * @param entries  What it says, in order.
      */
-    public record Fixed(String id, TextTemplate title, int maxPages, List<Variations> entries)
+    public record Fixed(String id, TextTemplate title, int maxPages, List<FixedEntry> entries)
         implements Section {
         static final Codec<Fixed> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.STRING.fieldOf("id").forGetter(Fixed::id),
             TextTemplate.CODEC.fieldOf("title").forGetter(Fixed::title),
             Codec.intRange(0, BookLayout.MAX_PAGES).optionalFieldOf("max_pages", 0).forGetter(Fixed::maxPages),
-            Variations.CODEC.listOf().fieldOf("entries").forGetter(Fixed::entries)
+            FixedEntry.CODEC.listOf().fieldOf("entries").forGetter(Fixed::entries)
         ).apply(instance, Fixed::new));
+    }
+
+    /**
+     * One of the things a fixed section says.
+     *
+     * @param formats The ways it can be written.
+     */
+    public record FixedEntry(Variations formats) {
+        static final Codec<FixedEntry> CODEC = Variations.CODEC.fieldOf("formats")
+            .xmap(FixedEntry::new, FixedEntry::formats)
+            .codec();
     }
 
     /**
@@ -300,16 +311,35 @@ public record BookConfig(
             Variations.CODEC.optionalFieldOf("intro").forGetter(Listed::intro),
             ListEntry.CODEC.fieldOf("entry").forGetter(Listed::entry),
             Variations.CODEC.optionalFieldOf("more").forGetter(Listed::more)
-        ).apply(instance, Listed::new)).validate(listed -> {
-            if (!listed.entry.byGroup.isEmpty() && listed.source.kind() != ListSource.Kind.LEADERS) {
-                return DataResult.error(() -> "Only the leaders list can be written for each group: " + listed.id);
+        ).apply(instance, Listed::new)).validate(Listed::checkKeys);
+
+        // Refuses keys the list's items can't have. The leaders list's keys are groups, which are
+        // checked against config.yml's by `unknownGroups`.
+        private static DataResult<Listed> checkKeys(Listed listed) {
+            final var kind = listed.source.kind();
+            final var unknown = listed.entry.byKey.keySet().stream()
+                .filter(key -> kind != ListSource.Kind.LEADERS && !kind.keys().contains(key))
+                .sorted()
+                .toList();
+            if (unknown.isEmpty()) {
+                return DataResult.success(listed);
             }
-            return DataResult.success(listed);
-        });
+            if (kind.keys().isEmpty()) {
+                return DataResult.error(() -> "Section " + listed.id + "'s entry can't be written by key, as its list has no keys");
+            }
+            return DataResult.error(() -> "Section %s's entry has keys its list doesn't: %s. Its keys are %s".formatted(
+                listed.id,
+                String.join(", ", unknown),
+                kind.keys().stream().sorted().collect(Collectors.joining(", "))
+            ));
+        }
 
         // The groups this section names
         private Stream<String> groups() {
-            return Stream.concat(source.group().stream(), entry.byGroup.keySet().stream());
+            if (source.kind() != ListSource.Kind.LEADERS) {
+                return source.group().stream();
+            }
+            return Stream.concat(source.group().stream(), entry.byKey.keySet().stream());
         }
     }
 }

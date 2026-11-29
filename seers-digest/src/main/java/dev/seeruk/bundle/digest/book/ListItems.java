@@ -2,17 +2,26 @@ package dev.seeruk.bundle.digest.book;
 
 import dev.seeruk.bundle.digest.DigestConfig;
 import dev.seeruk.bundle.digest.api.Issue;
+import dev.seeruk.bundle.digest.api.Issue.DeathMessage.Arg;
 import dev.seeruk.bundle.digest.book.template.Value;
 import dev.seeruk.bundle.digest.book.template.Value.Amount;
 import dev.seeruk.bundle.digest.book.template.Value.Text;
+import net.minecraft.advancements.AdvancementType;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.Util;
 
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 /**
@@ -20,38 +29,38 @@ import java.util.stream.IntStream;
  * its entry can show.
  */
 final class ListItems {
+    // Advancements' frames, from the highest ranked
+    private static final List<AdvancementType> FRAME_RANKS = List.of(
+        AdvancementType.CHALLENGE,
+        AdvancementType.GOAL,
+        AdvancementType.TASK
+    );
+
     private ListItems() {}
 
     /**
      * One item of a list.
      *
-     * @param group  The group it's from, for leaders and rankings.
+     * @param key    What kind of item it is, by its list's keys (see
+     *               {@link ListSource.Kind#keys()}): its group for leaders and rankings,
+     *               {@code once} for deaths that happened once, its frame for advancements, and its
+     *               kind for firsts.
      * @param values Its values, by name.
      */
-    record ListItem(Optional<String> group, Map<String, Value> values) {}
+    record ListItem(Optional<String> key, Map<String, Value> values) {}
 
     /**
      * The list's items, in its order.
      */
-    static List<ListItem> of(ListSource source, Issue issue, DigestConfig config, Function<UUID, Component> names) {
+    static List<ListItem> of(ListSource source, Issue issue, DigestConfig config, Lookups lookup) {
         final var moments = issue.moments();
+        final var names = lookup.names();
         return switch (source.kind()) {
-            case DEATHS -> moments.deaths().stream().map(death -> {
-                final var values = player(death.player(), names);
-                values.put("cause", Text.of(death.cause()));
-                death.killer().ifPresent(killer -> values.put("killer", Text.of(killer)));
-                return item(values);
-            }).toList();
-            case ADVANCEMENTS -> moments.advancements().stream().map(earned -> {
-                final var values = player(earned.player(), names);
-                values.put("advancement", Text.of(earned.advancement()));
-                return item(values);
-            }).toList();
-            case FIRSTS -> moments.firsts().stream().map(first -> {
-                final var values = player(first.player(), names);
-                values.put("what", Text.of(first.what()));
-                return item(values);
-            }).toList();
+            case DEATHS -> deaths(moments.deaths(), names);
+            case ADVANCEMENTS -> advancements(moments.advancements(), lookup);
+            case FIRSTS -> moments.firsts().stream()
+                .flatMap(first -> first(first, moments.deaths(), lookup).stream())
+                .toList();
             case NEW_PLAYERS -> issue.newPlayers().stream().map(player -> item(player(player, names))).toList();
             case LEADERS -> config.groups().stream()
                 .flatMap(group -> leader(group, issue, names).stream())
@@ -62,6 +71,133 @@ final class ListItems {
                 .map(group -> ranking(group, issue, names))
                 .orElse(List.of());
         };
+    }
+
+    // One item for each kind of death each player had, i.e. by the same cause and killer, with
+    // how many times they had it, and the first one's message. They're ranked by how many times,
+    // most first, then by which happened first.
+    private static List<ListItem> deaths(List<Issue.Death> deaths, Function<UUID, Component> names) {
+        record Kind(UUID player, String cause, Optional<String> killer, Optional<UUID> killerPlayer) {}
+        final var byKind = deaths.stream().collect(Collectors.groupingBy(
+            death -> new Kind(death.player(), death.cause(), death.killer(), death.killerPlayer()),
+            LinkedHashMap::new,
+            Collectors.toList()
+        ));
+
+        // Stable, so kinds with as many deaths stay in the order they first happened
+        return byKind.values().stream()
+            .sorted(Comparator.comparingInt((List<Issue.Death> kind) -> kind.size()).reversed())
+            .map(kind -> {
+                final var values = death(kind.getFirst(), names);
+                values.put("times", Amount.count(kind.size()));
+                return new ListItem(kind.size() == 1 ? Optional.of("once") : Optional.empty(), values);
+            })
+            .toList();
+    }
+
+    // A death's player, message, and killer, if something killed them
+    private static Map<String, Value> death(Issue.Death death, Function<UUID, Component> names) {
+        final var values = player(death.player(), names);
+        values.put("message", new Text(message(death.message(), names)));
+        killer(death, names).ifPresent(killer -> values.put("killer", new Text(killer)));
+        return values;
+    }
+
+    // The death message, with players' names as they are now
+    private static Component message(Issue.DeathMessage message, Function<UUID, Component> names) {
+        final var args = message.args().stream().map(arg -> switch (arg) {
+            case Arg.Player player -> names.apply(player.player());
+            case Arg.Text text -> text.text();
+        }).toArray();
+        return Component.translatable(message.key(), args);
+    }
+
+    // The player's name if a player killed them, or the name of the kind of entity that did
+    private static Optional<Component> killer(Issue.Death death, Function<UUID, Component> names) {
+        if (death.killerPlayer().isPresent()) {
+            return death.killerPlayer().map(names);
+        }
+        return death.killer()
+            .flatMap(type -> Optional.ofNullable(Identifier.tryParse(type)))
+            .map(type -> Component.translatable(Util.makeDescriptionId("entity", type)));
+    }
+
+    // One item for each advancement earned, with everyone who earned it, in the order they did.
+    // They're ranked by frame, then by depth, deepest first, then by who earned them first.
+    // Advancements that no longer exist are left out, as there's nothing to show for them.
+    private static List<ListItem> advancements(List<Issue.Earned> earned, Lookups lookup) {
+        final var byAdvancement = earned.stream().collect(Collectors.groupingBy(
+            Issue.Earned::advancement,
+            LinkedHashMap::new,
+            Collectors.mapping(Issue.Earned::player, Collectors.toCollection(LinkedHashSet::new))
+        ));
+
+        record Ranked(AdvancementInfo info, Set<UUID> players) {}
+
+        // Stable, so ties stay in the order they were first earned
+        return byAdvancement.entrySet().stream()
+            .flatMap(entry -> lookup.advancements().apply(entry.getKey())
+                .map(info -> new Ranked(info, entry.getValue()))
+                .stream())
+            .sorted(Comparator.comparingInt((Ranked item) -> FRAME_RANKS.indexOf(item.info.frame()))
+                .thenComparing(item -> item.info.depth(), Comparator.reverseOrder()))
+            .map(item -> {
+                final var values = new HashMap<String, Value>();
+                values.put("advancement", new Text(item.info.title()));
+                values.put("players", new Text(joined(item.players.stream().map(lookup.names()).toList())));
+                return new ListItem(Optional.of(item.info.frame().getSerializedName()), values);
+            })
+            .toList();
+    }
+
+    // A first's player, and what it was about: the advancement, or the death it came from. Left
+    // out if that advancement no longer exists, that death can't be found, or `what` has no kind.
+    private static Optional<ListItem> first(Issue.First first, List<Issue.Death> deaths, Lookups lookup) {
+        final var separator = first.what().indexOf(':');
+        if (separator < 0) {
+            return Optional.empty();
+        }
+        final var kind = first.what().substring(0, separator);
+        final var about = first.what().substring(separator + 1);
+
+        final Optional<Map<String, Value>> values = switch (kind) {
+            case "advancement" -> lookup.advancements().apply(about).map(info -> {
+                final var advancement = player(first.player(), lookup.names());
+                advancement.put("advancement", new Text(info.title()));
+                return advancement;
+            });
+            // The death and its first were recorded at the same instant
+            case "killer", "killer_cause", "cause_of_death" -> deaths.stream()
+                .filter(death -> death.player().equals(first.player()) && death.at().equals(first.at()))
+                .findFirst()
+                .map(death -> death(death, lookup.names()));
+            default -> Optional.empty();
+        };
+        return values.map(found -> new ListItem(Optional.of(kind), found));
+    }
+
+    // The names as a list, e.g. "Seer, Alex, and Steve", or "Seer and Alex" for two
+    private static Component joined(List<Component> names) {
+        final var joined = Component.empty();
+        for (var index = 0; index < names.size(); index++) {
+            joined.append(separator(index, names.size()));
+            joined.append(names.get(index));
+        }
+        return joined;
+    }
+
+    // What goes before the name at the index in a list of that many names
+    private static String separator(int index, int count) {
+        if (index == 0) {
+            return "";
+        }
+        if (index < count - 1) {
+            return ", ";
+        }
+        if (count == 2) {
+            return " and ";
+        }
+        return ", and ";
     }
 
     // The group's leader, if anyone scored in it

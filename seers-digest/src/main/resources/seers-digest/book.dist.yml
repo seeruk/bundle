@@ -22,6 +22,13 @@
 #   plural:<word>: the number then the word, plural unless it's 1, e.g. plural:player for
 #     "1 player" or "3 players". For irregular plurals, plural:<word>:<plural>, e.g.
 #     plural:person:people.
+#   agree:<one>:<many>: just a word, the first if the number is 1, or the second if it isn't, so
+#     the words around a number agree with it, e.g. "${issue.deaths|plural:death}
+#     ${issue.deaths|agree:was:were} recorded" for "1 death was recorded" or "3 deaths were
+#     recorded".
+#   at_least:<number> and at_most:<number>: the number as it is, if it's at least (or at most)
+#     that number. If it isn't, the format doesn't read well, e.g. "Players died
+#     ${issue.deaths|at_least:1|plural:time}" is left out if nobody died.
 #   round:<places>: shown to that many decimal places.
 #   blocks or km: a distance shown in blocks or kilometres.
 #   minutes, hours, or days: a time shown in that unit.
@@ -31,6 +38,9 @@
 # read well if one of its placeholders has no value (e.g. there's no leader), or shows a number
 # that's more than 0 as 0 (e.g. 0.0 km). If no format reads well, it's left out, and so is a
 # section with nothing left to say.
+#
+# Each format below has an example of what it could say, without its formatting, and with " / "
+# where it starts a new line.
 
 # The book's name, shown on the item. At most 32 characters.
 title: "Seer's Digest"
@@ -47,6 +57,7 @@ date_format: "d MMM yyyy"
 #   template: what it says.
 cover:
   align: centre
+  # e.g. "Seer's Digest / by The Editors / Weekly issue #12 / 16 to 23 Nov 2026"
   template: |-
 
 
@@ -65,7 +76,9 @@ cover:
 #   hover: shown when an entry is hovered, with ${page}.
 contents:
   title: "<bold>Contents</bold>"
+  # e.g. "Headlines - 3"
   entry: "${section} - ${page}"
+  # e.g. "Go to page 3"
   hover: "Go to page ${page}"
 
 # Added to a section's title on each page it carries on to, in the title's style. On those pages,
@@ -79,7 +92,8 @@ continued: " (cont.)"
 #     no limit).
 #
 # A fixed section has:
-#   entries: what it says, each a list of formats.
+#   entries: what it says, in order. Each entry has:
+#     formats: the ways it can be written.
 #
 # A list section has an entry for each item of a list, or of a group's ranking:
 #   list: which list, from those below.
@@ -87,33 +101,66 @@ continued: " (cont.)"
 #     entry can use ${rank}, ${player}, and ${value}.
 #   limit: the most items it shows (the default, 0, has no limit).
 #   intro: what it says before the items, if anything.
-#   entry: how each item is written.
+#   entry: how each item is written. In lists with keys (below), it can be written for each key,
+#     with a default for the rest.
 #   more: what it says after the items, if any were left out by limit or max_pages.
 #   Its intro, entries, and more can use ${count}, how many items there are, and its more can use
 #   ${more}, how many were left out.
 #
 # The lists, and what each item's entry can use:
-#   deaths: each player death, oldest first. ${player}, ${cause}, and ${killer} (if something
-#     killed them).
-#   advancements: each advancement the game announced, oldest first. ${player} and ${advancement}.
-#   firsts: each thing done for the first time on the server, oldest first. ${player} and ${what}.
+#   deaths: each kind of death each player had (the same cause and killer), for deaths the game
+#     showed a message for, most times first, then oldest first. ${player}, ${message} (the first
+#     death's message, e.g. "Seer was slain by Zombie"), ${killer} (if something killed them), and
+#     ${times} (how many times it happened). Keyed by once, for deaths that happened once.
+#   advancements: each advancement the game announced, with everyone who earned it. Challenges
+#     come first, then goals, then tasks, each from the furthest along its tab. ${advancement} and
+#     ${players} (e.g. "Seer, Alex, and Steve"). Keyed by frame: task, goal, or challenge.
+#   firsts: each thing done for the first time on the server, oldest first. ${player}, and for
+#     advancements, ${advancement}, or for deaths, ${message} and ${killer} (as in deaths). Keyed by
+#     what was first:
+#       advancement: an advancement.
+#       killer: a death to a kind of killer, e.g. the first death to a skeleton.
+#       killer_cause: a killer that's killed before, killing a new way, e.g. a skeleton knocking
+#         someone off a cliff, after only shooting players.
+#       cause_of_death: a death with no killer, of a new cause, e.g. the first fall.
+#     A death makes one first at most: killer if its killer is new, killer_cause if only the way it
+#     killed is new, or cause_of_death if nothing killed them. Vanilla doesn't keep what players
+#     died of, so after adding Digest to an existing world, each killer_cause and cause_of_death can
+#     be a first once, even if it's happened before.
 #   new_players: each player new this issue. ${player}.
 #   leaders: each group's leader, in config.yml's order, for groups anyone scored in. ${group},
-#     ${player}, and ${value}. Its entry can be written for each group, by the group's ID, with a
-#     default for the rest.
+#     ${player}, and ${value}. Keyed by group ID.
 sections:
 - id: headlines
   title: "<dark_green><bold>Headlines</bold></dark_green>"
   entries:
-  - - "${issue.active|plural:player} played for ${played.total|plural:hour}"
-    - "${played.total|plural:hour} were played by ${issue.active|plural:player}"
-  - - "${issue.new|plural:new player:new players} joined"
-  - - "${miner.total|plural:block} were mined"
-    - "Everyone dug through ${miner.total|plural:block}"
-  - - "${explorer.total|plural:block} were travelled"
-    - "Everyone travelled ${explorer.total|km|plural:kilometre}"
-  - - "${issue.deaths|plural:death} were had"
-    - "Players died ${issue.deaths|plural:time}"
+  - formats:
+    # e.g. "6 players played for 41.5 hours"
+    - "${issue.active|plural:player} played for ${played.total|at_least:1|plural:hour}"
+    # e.g. "41.5 hours were played by 6 players"
+    - "${played.total|at_least:1|plural:hour} ${played.total|agree:was:were} played by ${issue.active|plural:player}"
+
+  - formats:
+    # e.g. "2 new players joined"
+    - "${issue.new|at_least:1|plural:new player:new players} joined"
+
+  - formats:
+    # e.g. "18,204 blocks were mined"
+    - "${miner.total|at_least:1|plural:block} ${miner.total|agree:was:were} mined"
+    # e.g. "Everyone dug through 18,204 blocks"
+    - "Everyone dug through ${miner.total|at_least:1|plural:block}"
+
+  - formats:
+    # e.g. "96,310 blocks were travelled"
+    - "${explorer.total|at_least:1|plural:block} ${explorer.total|agree:was:were} travelled"
+    # e.g. "Everyone travelled 96.3 kilometres"
+    - "Everyone travelled ${explorer.total|at_least:1|km|plural:kilometre}"
+
+  - formats:
+    # e.g. "14 deaths were recorded"
+    - "${issue.deaths|at_least:1|plural:death} ${issue.deaths|agree:was:were} recorded"
+    # e.g. "Players died 14 times"
+    - "Players died ${issue.deaths|at_least:1|plural:time}"
 
 - id: spotlight
   title: "<dark_blue><bold>Spotlight</bold></dark_blue>"
@@ -121,32 +168,47 @@ sections:
   max_pages: 2
   entry:
     played:
+    # e.g. "Most played / Seer played for 12.5 hours"
     - "<bold>Most played</bold>\n${player} played for ${value|plural:hour}"
     miner:
+    # e.g. "Miner / Alex dug through 6,820 blocks"
     - "<bold>Miner</bold>\n${player} dug through ${value|plural:block}"
+    # e.g. "Miner / Alex mined 6,820 blocks"
     - "<bold>Miner</bold>\n${player} mined ${value|plural:block}"
     explorer:
+    # e.g. "Explorer / Steve travelled 31,450 blocks"
     - "<bold>Explorer</bold>\n${player} travelled ${value|plural:block}"
+    # e.g. "Explorer / Steve covered 31.5 kilometres"
     - "<bold>Explorer</bold>\n${player} covered ${value|km|plural:kilometre}"
     slayer:
+    # e.g. "Slayer / Seer defeated 212 mobs"
     - "<bold>Slayer</bold>\n${player} defeated ${value|plural:mob}"
     deaths:
+    # e.g. "Most unlucky / Alex died 7 times"
     - "<bold>Most unlucky</bold>\n${player} died ${value|plural:time}"
     farmer:
+    # e.g. "Farmer / Steve harvested and bred 1,048 times"
     - "<bold>Farmer</bold>\n${player} harvested and bred ${value|plural:time}"
     trader:
+    # e.g. "Trader / Seer traded with villagers 36 times"
     - "<bold>Trader</bold>\n${player} traded with villagers ${value|plural:time}"
     angler:
+    # e.g. "Angler / Alex caught 23 fish"
     - "<bold>Angler</bold>\n${player} caught ${value|plural:fish:fish}"
     night_owl:
+    # e.g. "Night owl / Steve played through the night for 4.2 hours"
     - "<bold>Night owl</bold>\n${player} played through the night for ${value|plural:hour}"
     nether_visits:
+    # e.g. "Nether explorer / Seer went to the Nether 9 times"
     - "<bold>Nether explorer</bold>\n${player} went to the Nether ${value|plural:time}"
     end_visits:
+    # e.g. "End explorer / Alex went to the End 1 time"
     - "<bold>End explorer</bold>\n${player} went to the End ${value|plural:time}"
     chat:
+    # e.g. "Chatterbox / Steve sent 384 messages"
     - "<bold>Chatterbox</bold>\n${player} sent ${value|plural:message}"
     default:
+    # e.g. "Builder / Seer: 2,310"
     - "<bold>${group}</bold>\n${player}: ${value}"
 
 - id: most_active
@@ -156,6 +218,7 @@ sections:
   intro:
   - "Who played the most since the last issue:"
   entry:
+  # e.g. "1. Seer, 12.5 hours"
   - "${rank}. ${player}, ${value|plural:hour}"
 
 - id: deaths
@@ -163,11 +226,17 @@ sections:
   list: deaths
   max_pages: 3
   intro:
+  # e.g. "14 deaths since the last issue"
   - "${count|plural:death} since the last issue"
   entry:
-  - "${player} died to ${cause}"
-  - "${player} was killed by ${killer}"
+    once:
+    # e.g. "Seer was slain by Zombie"
+    - "${message}"
+    default:
+    # e.g. "Alex hit the ground too hard (3 times)"
+    - "${message} (${times|plural:time})"
   more:
+  # e.g. "…and 12 more"
   - "<dark_gray>…and ${more} more</dark_gray>"
 
 - id: advancements
@@ -175,10 +244,16 @@ sections:
   list: advancements
   max_pages: 3
   intro:
-  - "${count|plural:advancement} earned since the last issue"
+  - "Earned since the last issue:"
   entry:
-  - "${player} earned ${advancement}"
+    challenge:
+    # e.g. "Seer completed the challenge Return to Sender"
+    - "${players} completed the challenge <dark_purple>${advancement}</dark_purple>"
+    default:
+    # e.g. "Seer, Alex, and Steve earned Stone Age"
+    - "${players} earned <dark_green>${advancement}</dark_green>"
   more:
+  # e.g. "…and 12 more"
   - "<dark_gray>…and ${more} more</dark_gray>"
 
 - id: firsts
@@ -188,8 +263,24 @@ sections:
   intro:
   - "Done for the first time on the server:"
   entry:
-  - "${player}: ${what}"
+    advancement:
+    # e.g. "Alex was the first on the server to earn Diamonds!"
+    - "${player} was the first on the server to earn ${advancement}"
+    killer:
+    # e.g. "Steve was the first on the server to be killed by Creeper"
+    - "${player} was the first on the server to be killed by ${killer}"
+    killer_cause:
+    # e.g. "Seer hit the ground too hard while trying to escape Skeleton, a new way for Skeleton
+    # to kill"
+    - "${message}, a new way for ${killer} to kill"
+    cause_of_death:
+    # e.g. "Alex drowned, a first for the server"
+    - "${message}, a first for the server"
+    default:
+    # e.g. "Seer did something for the first time on the server"
+    - "${player} did something for the first time on the server"
   more:
+  # e.g. "…and 12 more"
   - "<dark_gray>…and ${more} more</dark_gray>"
 
 - id: welcome
@@ -197,8 +288,11 @@ sections:
   list: new_players
   max_pages: 1
   intro:
+  # e.g. "Say hello to our 2 new players:"
   - "Say hello to our ${count|plural:new player:new players}:"
   entry:
+  # e.g. "Steve"
   - "${player}"
   more:
+  # e.g. "…and 12 more"
   - "<dark_gray>…and ${more} more</dark_gray>"

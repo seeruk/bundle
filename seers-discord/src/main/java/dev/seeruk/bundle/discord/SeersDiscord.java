@@ -77,7 +77,7 @@ public class SeersDiscord implements ModInitializer {
             DiscordRelay.joined(handler.player, events).ifPresent(DiscordBot::send));
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
             DiscordRelay.left(handler.player, events).ifPresent(DiscordBot::send));
-        PlayerEvents.DEATH_MESSAGE.register((player, message) ->
+        PlayerEvents.DEATH_MESSAGE.register((player, source, message) ->
             DiscordRelay.died(player, message, events).ifPresent(DiscordBot::send));
 
         // Advancements require some more specific handling. We don't want to fill the JDA queue

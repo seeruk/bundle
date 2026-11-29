@@ -4,6 +4,7 @@ import dev.seeruk.bundle.digest.api.Issue;
 import dev.seeruk.bundle.digest.api.Issue.PlayerTotal;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
 import java.time.Instant;
@@ -184,9 +185,9 @@ public class IssueScheduleGameTest {
 
         try {
             IssueSchedule.publishIfDue(server, config, "moments", at(day));
-            Moments.recordDeath(before, helper.getLevel().damageSources().fall(), at(day.plusMinutes(30)));
+            Moments.recordDeath(before, helper.getLevel().damageSources().fall(), Component.literal("Fell"), at(day.plusMinutes(30)));
             final var first = IssueSchedule.publishNow(server, config, "moments", at(day.plusHours(1))).orElseThrow();
-            Moments.recordDeath(after, helper.getLevel().damageSources().fall(), at(day.plusMinutes(90)));
+            Moments.recordDeath(after, helper.getLevel().damageSources().fall(), Component.literal("Fell"), at(day.plusMinutes(90)));
             final var second = IssueSchedule.publishNow(server, config, "moments", at(day.plusHours(2))).orElseThrow();
 
             helper.assertValueEqual(diedIn(first), List.of(before.getUUID()), "died in the first issue");
@@ -209,9 +210,9 @@ public class IssueScheduleGameTest {
 
         try {
             // Died before the issue started, e.g. before the schedule was changed
-            Moments.recordDeath(before, helper.getLevel().damageSources().fall(), at(day.minusMinutes(30)));
+            Moments.recordDeath(before, helper.getLevel().damageSources().fall(), Component.literal("Fell"), at(day.minusMinutes(30)));
             IssueSchedule.publishIfDue(server, config, "forget", at(day));
-            Moments.recordDeath(after, helper.getLevel().damageSources().fall(), at(day.plusMinutes(30)));
+            Moments.recordDeath(after, helper.getLevel().damageSources().fall(), Component.literal("Fell"), at(day.plusMinutes(30)));
 
             final var issue = IssueSchedule.publishNow(server, config, "forget", at(day.plusHours(1))).orElseThrow();
 

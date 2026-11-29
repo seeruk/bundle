@@ -10,6 +10,7 @@ import dev.seeruk.bundle.digest.NightHours;
 import dev.seeruk.bundle.digest.api.Issue;
 import dev.seeruk.bundle.digest.api.Issue.GroupResult;
 import dev.seeruk.bundle.digest.api.Issue.PlayerTotal;
+import net.minecraft.advancements.AdvancementType;
 import net.minecraft.SharedConstants;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.Bootstrap;
@@ -61,9 +62,35 @@ public class BookWriterTest {
         return issue(1, Map.of(), List.of(), Issue.Moments.EMPTY);
     }
 
+    // Advancements as the server has them, by ID
+    private static final Map<String, AdvancementInfo> ADVANCEMENTS = Map.of(
+        "test:challenge", advancement("Challenge", AdvancementType.CHALLENGE, 0),
+        "test:goal", advancement("Goal", AdvancementType.GOAL, 1),
+        "test:shallow_task", advancement("Shallow task", AdvancementType.TASK, 1),
+        "test:deep_task", advancement("Deep task", AdvancementType.TASK, 3)
+    );
+
+    private static AdvancementInfo advancement(String title, AdvancementType frame, int depth) {
+        return new AdvancementInfo(Component.literal(title), frame, depth);
+    }
+
+    // A death message whose key isn't translated, so it's used as the format, e.g. "%s fell"
+    private static Issue.DeathMessage message(String format, UUID... players) {
+        return new Issue.DeathMessage(format, Arrays.stream(players).<Issue.DeathMessage.Arg>map(Issue.DeathMessage.Arg.Player::new).toList());
+    }
+
+    private static Issue.Death death(UUID player, String cause, Optional<String> killer, Instant at) {
+        return new Issue.Death(player, cause, killer, Optional.empty(), message("%s died", player), at);
+    }
+
+    private static Issue.Death death(UUID player, Optional<String> killer, Instant at) {
+        return death(player, "minecraft:fall", killer, at);
+    }
+
+    // Deaths of different causes, so each is its own item
     private static Issue.Moments deaths(int count) {
         final var deaths = IntStream.range(0, count)
-            .mapToObj(index -> new Issue.Death(SEER, "minecraft:fall", Optional.empty(), STARTED))
+            .mapToObj(index -> death(SEER, "test:cause_" + index, Optional.empty(), STARTED))
             .toList();
         return new Issue.Moments(deaths, List.of(), List.of());
     }
@@ -96,7 +123,7 @@ public class BookWriterTest {
             - id: fixed
               title: "Fixed"
               entries:
-            """ + String.join("\n", Arrays.stream(entries).map(entry -> "  - " + entry).toList());
+            """ + String.join("\n", Arrays.stream(entries).map(entry -> "  - formats: " + entry).toList());
     }
 
     // A list section with an `intro` that counts its items, and a `more` entry. Its source is
@@ -113,7 +140,11 @@ public class BookWriterTest {
     }
 
     private static WrittenBook write(Issue issue, BookConfig book) {
-        return BookWriter.write(issue, CONFIG, book, id -> Component.literal(id.equals(SEER) ? "Seer" : "Alex"));
+        final var lookup = new Lookups(
+            id -> Component.literal(id.equals(SEER) ? "Seer" : "Alex"),
+            id -> Optional.ofNullable(ADVANCEMENTS.get(id))
+        );
+        return BookWriter.write(issue, CONFIG, book, lookup);
     }
 
     // The first section's entries, as plain text
@@ -148,7 +179,7 @@ public class BookWriterTest {
         final var written = write(issue(), book("""
             - id: news
               title: "${issue.period} news"
-              entries: [["Hi"]]""")).sections().getFirst();
+              entries: [{formats: ["Hi"]}]""")).sections().getFirst();
 
         assertEquals("Daily news", written.title().getString());
     }
@@ -193,7 +224,7 @@ public class BookWriterTest {
 
             - id: other
               title: "Other"
-              entries: [["Kept"], ["${nobody}"]]"""));
+              entries: [{formats: ["Kept"]}, {formats: ["${nobody}"]}]"""));
 
         assertEquals(1, written.sections().size());
         assertEquals(List.of("Kept"), entries(written));
@@ -201,9 +232,9 @@ public class BookWriterTest {
 
     @Test
     void writesAnEntryForEachItemAfterTheIntro() {
-        final var written = write(issue(1, Map.of(), List.of(), deaths(2)), book(listed("list: deaths", 0, "[\"${player} died to ${cause}\"]")));
+        final var written = write(issue(1, Map.of(), List.of(), deaths(2)), book(listed("list: deaths", 0, "[\"${player} died\"]")));
 
-        assertEquals(List.of("2 items", "Seer died to minecraft:fall", "Seer died to minecraft:fall"), entries(written));
+        assertEquals(List.of("2 items", "Seer died", "Seer died"), entries(written));
     }
 
     @Test
@@ -226,13 +257,13 @@ public class BookWriterTest {
     void countsItemsThatCantBeWrittenAsLeftOut() {
         // Only the zombie's death has a killer to write
         final var deaths = new Issue.Moments(List.of(
-            new Issue.Death(SEER, "minecraft:mob_attack", Optional.of("minecraft:zombie"), STARTED),
-            new Issue.Death(ALEX, "minecraft:fall", Optional.empty(), STARTED)
+            death(SEER, Optional.of("minecraft:zombie"), STARTED),
+            death(ALEX, Optional.empty(), STARTED)
         ), List.of(), List.of());
         final var section = write(issue(1, Map.of(), List.of(), deaths), book(listed("list: deaths", 0, "[\"${player} was killed by ${killer}\"]")))
             .sections().getFirst();
 
-        assertEquals(List.of("2 items", "Seer was killed by minecraft:zombie"), section.entries().stream().map(Component::getString).toList());
+        assertEquals(List.of("2 items", "Seer was killed by Zombie"), section.entries().stream().map(Component::getString).toList());
         assertEquals(Optional.of("1 more"), section.more().apply(0).map(Component::getString));
     }
 
@@ -282,5 +313,98 @@ public class BookWriterTest {
         );
 
         assertEquals(List.of("Alex led 2 with 5 of 8"), entries(written));
+    }
+
+    @Test
+    void groupsEachPlayersDeathsOfAKindMostTimesFirst() {
+        final var deaths = List.of(
+            death(SEER, Optional.of("minecraft:skeleton"), STARTED),
+            death(ALEX, Optional.of("minecraft:zombie"), STARTED),
+            death(ALEX, Optional.of("minecraft:zombie"), STARTED),
+            // Another player's, and another killer's, aren't the same kind
+            death(SEER, Optional.of("minecraft:zombie"), STARTED),
+            death(ALEX, Optional.of("minecraft:skeleton"), STARTED),
+            death(ALEX, Optional.of("minecraft:zombie"), STARTED)
+        );
+        final var moments = new Issue.Moments(deaths, List.of(), List.of());
+        final var written = write(issue(1, Map.of(), List.of(), moments), book(listed("list: deaths", 0, "[\"${player}, ${killer}, ${times}\"]")));
+
+        // Ties stay in the order they first happened
+        assertEquals(
+            List.of("4 items", "Alex, Zombie, 3", "Seer, Skeleton, 1", "Seer, Zombie, 1", "Alex, Skeleton, 1"),
+            entries(written)
+        );
+    }
+
+    @Test
+    void writesSingleAndRepeatedDeathsInTheirOwnFormats() {
+        final var deaths = List.of(
+            death(SEER, Optional.empty(), STARTED),
+            death(ALEX, Optional.empty(), STARTED),
+            death(ALEX, Optional.empty(), STARTED)
+        );
+        final var moments = new Issue.Moments(deaths, List.of(), List.of());
+        final var entry = "{once: [\"${player} once\"], default: [\"${player} ${times} times\"]}";
+        final var written = write(issue(1, Map.of(), List.of(), moments), book(listed("list: deaths", 0, entry)));
+
+        assertEquals(List.of("2 items", "Alex 2 times", "Seer once"), entries(written));
+    }
+
+    @Test
+    void writesDeathMessagesWithPlayersNamesAsTheyAreNow() {
+        final var death = new Issue.Death(SEER, "minecraft:player_attack", Optional.of("minecraft:player"), Optional.of(ALEX), message("%s was beaten by %s", SEER, ALEX), STARTED);
+        final var moments = new Issue.Moments(List.of(death), List.of(), List.of());
+        final var written = write(issue(1, Map.of(), List.of(), moments), book(listed("list: deaths", 0, "[\"${message} (${killer})\"]")));
+
+        // A player who killed them is named, rather than called a player
+        assertEquals(List.of("1 item", "Seer was beaten by Alex (Alex)"), entries(written));
+    }
+
+    @Test
+    void writesEachAdvancementOnceWithEveryoneWhoEarnedItRankedByFrameThenDepth() {
+        final var earned = List.of(
+            new Issue.Earned(SEER, "test:shallow_task", STARTED),
+            new Issue.Earned(SEER, "test:deep_task", STARTED),
+            new Issue.Earned(ALEX, "test:goal", STARTED),
+            new Issue.Earned(SEER, "test:challenge", STARTED),
+            new Issue.Earned(ALEX, "test:shallow_task", STARTED),
+            // No longer on the server
+            new Issue.Earned(ALEX, "test:removed", STARTED)
+        );
+        final var moments = new Issue.Moments(List.of(), earned, List.of());
+        final var entry = "{challenge: [\"${players} beat ${advancement}\"], default: [\"${players} earned ${advancement}\"]}";
+        final var written = write(issue(1, Map.of(), List.of(), moments), book(listed("list: advancements", 0, entry)));
+
+        assertEquals(
+            List.of("4 items", "Seer beat Challenge", "Alex earned Goal", "Seer earned Deep task", "Seer and Alex earned Shallow task"),
+            entries(written)
+        );
+    }
+
+    @Test
+    void writesEachFirstInItsKindsFormat() {
+        final var shot = ENDED.minusSeconds(2);
+        final var knocked = ENDED.minusSeconds(1);
+        final var deaths = List.of(
+            new Issue.Death(ALEX, "minecraft:arrow", Optional.of("minecraft:skeleton"), Optional.empty(), message("%s was shot", ALEX), shot),
+            new Issue.Death(ALEX, "minecraft:fall", Optional.of("minecraft:skeleton"), Optional.empty(), message("%s was knocked off", ALEX), knocked),
+            death(SEER, Optional.empty(), ENDED)
+        );
+        final var firsts = List.of(
+            new Issue.First(SEER, "advancement:test:goal", STARTED),
+            new Issue.First(ALEX, "killer:minecraft:skeleton", shot),
+            new Issue.First(ALEX, "killer_cause:minecraft:fall/minecraft:skeleton", knocked),
+            new Issue.First(SEER, "cause_of_death:minecraft:fall", ENDED)
+        );
+        final var moments = new Issue.Moments(deaths, List.of(), firsts);
+        final var entry = """
+            {advancement: ["${player} first earned ${advancement}"], killer: ["${player} first met ${killer}"], \
+            killer_cause: ["${message}, new for ${killer}"], default: ["${message} first"]}""";
+        final var written = write(issue(1, Map.of(), List.of(), moments), book(listed("list: firsts", 0, entry)));
+
+        assertEquals(
+            List.of("4 items", "Seer first earned Goal", "Alex first met Skeleton", "Alex was knocked off, new for Skeleton", "Seer died first"),
+            entries(written)
+        );
     }
 }
