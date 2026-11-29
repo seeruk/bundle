@@ -5,6 +5,7 @@ import net.minecraft.SharedConstants;
 import net.minecraft.network.chat.Component;
 
 import java.util.Locale;
+import java.util.Optional;
 
 /**
  * Something a book's templates can show, e.g. a player's name or a stat's total.
@@ -24,25 +25,29 @@ public sealed interface Value {
      * between thousands.
      *
      * @param raw      The number as the stat counts it, e.g. centimetres for a distance.
-     * @param display  The unit it's shown in, which says what kind of stat it is.
+     * @param display  The unit it's shown in, which says what kind of number it is.
      * @param decimals How many decimal places it's shown to.
+     * @param previous The same number in the last issue, in the same raw unit, if there was one.
      */
-    record Amount(long raw, Display display, int decimals) implements Value {
+    record Amount(double raw, Display display, int decimals, Optional<Double> previous) implements Value {
         /**
-         * The number shown in the unit's usual way: a count as it is, a distance in blocks, and a
-         * time in hours to one decimal place.
+         * The number shown in the unit's usual way (see {@link Display#usual}), with no last-issue
+         * value.
          */
         public static Amount of(long raw, StatUnit unit) {
-            final var display = switch (unit) {
-                case COUNT -> Display.AS_IS;
-                case DISTANCE -> Display.BLOCKS;
-                case DURATION -> Display.HOURS;
-            };
-            return new Amount(raw, display, display.decimals);
+            final var display = Display.usual(unit);
+            return new Amount(raw, display, display.decimals, Optional.empty());
         }
 
         public static Amount count(long count) {
             return of(count, StatUnit.COUNT);
+        }
+
+        /**
+         * The same number, with its value in the last issue.
+         */
+        public Amount withPrevious(double previous) {
+            return new Amount(raw, display, decimals, Optional.of(previous));
         }
 
         /**
@@ -56,8 +61,19 @@ public sealed interface Value {
          * The number in the unit it's shown in, rounded to the places it's shown to.
          */
         public double rounded() {
+            return round(value());
+        }
+
+        /**
+         * The last issue's number in the unit it's shown in, rounded to the places it's shown to.
+         */
+        public Optional<Double> previousRounded() {
+            return previous.map(previous -> round(previous / display.per));
+        }
+
+        private double round(double value) {
             final var scale = Math.pow(10, decimals);
-            return Math.round(value() * scale) / scale;
+            return Math.round(value * scale) / scale;
         }
 
         /**
@@ -66,7 +82,8 @@ public sealed interface Value {
          */
         public String shown() {
             final var shown = String.format(Locale.ROOT, "%,." + decimals + "f", value());
-            return shown.contains(".") ? shown.replaceAll("\\.?0+$", "") : shown;
+            final var trimmed = shown.contains(".") ? shown.replaceAll("\\.?0+$", "") : shown;
+            return trimmed + display.suffix;
         }
 
         /**
@@ -81,23 +98,49 @@ public sealed interface Value {
      * A unit a number can be shown in, and the kinds of stat that can be shown in it.
      */
     enum Display {
-        AS_IS(StatUnit.COUNT, 1, 0),
-        BLOCKS(StatUnit.DISTANCE, 100, 0),
-        KM(StatUnit.DISTANCE, 100_000, 1),
-        MINUTES(StatUnit.DURATION, SharedConstants.TICKS_PER_SECOND * 60, 0),
-        HOURS(StatUnit.DURATION, SharedConstants.TICKS_PER_SECOND * 60 * 60, 1),
-        DAYS(StatUnit.DURATION, SharedConstants.TICKS_PER_SECOND * 60 * 60 * 24, 1);
+        AS_IS(StatUnit.COUNT, 1, 0, ""),
+        BLOCKS(StatUnit.DISTANCE, 100, 0, ""),
+        KM(StatUnit.DISTANCE, 100_000, 1, ""),
+        SECONDS(StatUnit.DURATION, SharedConstants.TICKS_PER_SECOND, 0, ""),
+        MINUTES(StatUnit.DURATION, SharedConstants.TICKS_PER_SECOND * 60, 0, ""),
+        HOURS(StatUnit.DURATION, SharedConstants.TICKS_PER_SECOND * 60 * 60, 1, ""),
+        DAYS(StatUnit.DURATION, SharedConstants.TICKS_PER_SECOND * 60 * 60 * 24, 1, ""),
+        // How many times one number fits in another, e.g. a distance per the moon's
+        RATIO(StatUnit.COUNT, 1, 2, ""),
+        PERCENT(StatUnit.COUNT, 1, 0, "%");
 
         final StatUnit unit;
         // How many of the stat's raw units make one of these
         final double per;
         // How many decimal places it's shown to, unless rounded otherwise
         final int decimals;
+        // Shown after the number
+        final String suffix;
 
-        Display(StatUnit unit, double per, int decimals) {
+        Display(StatUnit unit, double per, int decimals, String suffix) {
             this.unit = unit;
             this.per = per;
             this.decimals = decimals;
+            this.suffix = suffix;
+        }
+
+        /**
+         * How the unit's stats are usually shown: a count as it is, a distance in blocks, and a
+         * duration in hours.
+         */
+        static Display usual(StatUnit unit) {
+            return switch (unit) {
+                case COUNT -> AS_IS;
+                case DISTANCE -> BLOCKS;
+                case DURATION -> HOURS;
+            };
+        }
+
+        /**
+         * Whether it shows a stat, rather than a ratio or percentage worked out from one.
+         */
+        boolean isStat() {
+            return this != RATIO && this != PERCENT;
         }
     }
 }

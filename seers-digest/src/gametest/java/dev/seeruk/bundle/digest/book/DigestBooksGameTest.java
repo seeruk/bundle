@@ -72,6 +72,41 @@ public class DigestBooksGameTest {
     }
 
     @GameTest
+    public void bookComparesWithTheIssueBeforeIt(GameTestHelper helper) {
+        final var server = helper.getLevel().getServer();
+        final var objective = addObjective(server, "digest_books_previous");
+
+        try {
+            final var player = player(helper);
+            final var previous = issue(helper, player);
+            Archive.add(server, new Issue(
+                previous.number(),
+                STARTED,
+                ENDED,
+                Map.of(),
+                List.of(player.getUUID(), player(helper).getUUID(), player(helper).getUUID()),
+                List.of(),
+                Issue.Moments.EMPTY
+            ));
+            // Pages are wrapped to fit, dropping the spaces they're wrapped at
+            final var text = DigestBooks.create(server, config(objective), book(), issue(helper, player))
+                .get(DataComponents.WRITTEN_BOOK_CONTENT)
+                .pages().stream()
+                .map(page -> page.raw().getString().replace("\n", " "))
+                .toList();
+
+            helper.assertTrue(
+                text.stream().anyMatch(page -> page.contains("3 players played last time")),
+                "The book doesn't show the last issue's players: " + text
+            );
+        } finally {
+            server.getScoreboard().removeObjective(objective);
+        }
+
+        helper.succeed();
+    }
+
+    @GameTest
     public void bookShowsPlayersByTheirNames(GameTestHelper helper) {
         final var server = helper.getLevel().getServer();
         final var objective = addObjective(server, "digest_books_names");

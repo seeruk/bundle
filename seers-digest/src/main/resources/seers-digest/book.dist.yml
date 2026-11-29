@@ -17,6 +17,8 @@
 #     ${miner.total}: everyone's total, in the group's unit.
 #     ${miner.players}: how many players scored.
 #     ${miner.leader} and ${miner.leader.value}: who scored the most, and how much.
+#   The same for the last issue, after previous., e.g. ${previous.miner.total} or
+#     ${previous.issue.active}. They have no value in the first issue.
 #
 # Placeholders can be followed by filters, each after a |, e.g. ${played.total|minutes}:
 #   plural:<word>: the number then the word, plural unless it's 1, e.g. plural:player for
@@ -31,7 +33,19 @@
 #     ${issue.deaths|at_least:1|plural:time}" is left out if nobody died.
 #   round:<places>: shown to that many decimal places.
 #   blocks or km: a distance shown in blocks or kilometres.
-#   minutes, hours, or days: a duration shown in that unit.
+#   seconds, minutes, hours, or days: a duration shown in that unit.
+#   per:<comparison>: how many times the number fits in one of config.yml's comparisons, to 2
+#     decimal places, e.g. ${explorer.total|per:moon} is 0.04 if everyone travelled 4% of the way
+#     to the moon. It only works on numbers of the comparison's unit.
+#   percent: a number from per as a percentage, e.g. 4%, or any other number as a percentage of
+#     the last issue's.
+#   change: how much the number went up or down since the last issue, in the same unit, e.g.
+#     ${miner.total|change|plural:block}. Followed by percent, it's how much as a percentage of the
+#     last issue's, e.g. 12%.
+#   direction:<up>:<down>: just a word, the first if the number went up since the last issue, or
+#     the second if it went down. If it's the same, it doesn't read well, unless it has a third
+#     word for that, e.g. direction:up:down:level.
+#   change, direction, and percent (other than after per) don't read well in the first issue.
 #
 # Most things can be written in several formats, as a list. One is picked for each issue from those
 # that read well, and the same one is picked every time the issue's book is made. A format doesn't
@@ -155,6 +169,16 @@ sections:
     - "${explorer.total|at_least:1|plural:block} ${explorer.total|agree:was:were} travelled"
     # e.g. "Everyone travelled 96.3 kilometres"
     - "Everyone travelled ${explorer.total|at_least:1|km|plural:kilometre}"
+    # e.g. "Everyone travelled the length of 2.3 marathons"
+    - "Everyone travelled the length of ${explorer.total|per:marathon|round:1|plural:marathon}"
+    # e.g. "Everyone travelled 3% of the way to the moon"
+    - "Everyone travelled ${explorer.total|per:moon|percent} of the way to the moon"
+
+  - formats:
+    # e.g. "Mining was up 12% on the last issue"
+    - "Mining was ${miner.total|direction:up:down} ${miner.total|change|percent} on the last issue"
+    # e.g. "Players mined 1,204 blocks more than in the last issue"
+    - "Players mined ${miner.total|change|plural:block} ${miner.total|direction:more:fewer} than in the last issue"
 
   - formats:
     # e.g. "14 deaths were recorded"

@@ -15,9 +15,11 @@ import java.util.Optional;
  */
 public final class Variables {
     private final Map<String, Value> values;
+    private final Filters filters;
 
-    public Variables(Map<String, Value> values) {
+    public Variables(Map<String, Value> values, Filters filters) {
         this.values = Map.copyOf(values);
+        this.filters = filters;
     }
 
     /**
@@ -26,7 +28,7 @@ public final class Variables {
     public Variables with(Map<String, Value> added) {
         final var values = new HashMap<>(this.values);
         values.putAll(added);
-        return new Variables(values);
+        return new Variables(values, filters);
     }
 
     /**
@@ -64,8 +66,11 @@ public final class Variables {
         final var parts = placeholder.split("\\|", -1);
         var value = Optional.ofNullable(values.get(parts[0].strip()));
         for (var index = 1; index < parts.length && value.isPresent(); index++) {
-            final var filter = parts[index];
-            value = value.flatMap(found -> Filters.apply(found, filter));
+            value = switch (filters.apply(value.get(), parts[index])) {
+                case Filters.Result.Applied applied -> Optional.of(applied.value());
+                case Filters.Result.Unreadable unreadable -> Optional.empty();
+                case Filters.Result.Refused refused -> Optional.empty();
+            };
         }
 
         return value.flatMap(found -> switch (found) {

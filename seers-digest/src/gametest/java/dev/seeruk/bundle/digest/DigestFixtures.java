@@ -48,13 +48,14 @@ public final class DigestFixtures implements ModInitializer {
             ZoneOffset.UTC,
             DAILY,
             new NightHours(LocalTime.MIDNIGHT, LocalTime.of(6, 0)),
-            List.of(new StatGroup("test", StatSelection.of(List.of("scoreboard:" + objective.getName())), StatUnit.COUNT))
+            List.of(new StatGroup("test", StatSelection.of(List.of("scoreboard:" + objective.getName())), StatUnit.COUNT)),
+            List.of()
         );
     }
 
     /**
      * A book whose cover is its title, period, number, and dates on one line, with a Headlines
-     * section, a Deaths section with each death's message, an Advancements section with an entry
+     * section saying how many played this issue and the last, a Deaths section with each death's message, an Advancements section with an entry
      * per advancement, and a Welcome section with an entry per new player, none of them with a
      * page limit.
      */
@@ -73,7 +74,9 @@ public final class DigestFixtures implements ModInitializer {
             sections:
             - id: headlines
               title: "Headlines"
-              entries: [{formats: ["${issue.active|plural:player} played"]}]
+              entries:
+              - formats: ["${issue.active|plural:player} played"]
+              - formats: ["${previous.issue.active|plural:player} played last time"]
             - id: deaths
               title: "Deaths"
               list: deaths

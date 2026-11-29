@@ -13,28 +13,43 @@ import java.time.ZoneId;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 
 /**
- * @param timezone   The time zone the schedule and night hours are in.
- * @param schedule   When each issue is published, covering everything since the one before.
- * @param nightHours When players playing count as night owls.
- * @param groups     The stats each issue adds up, for every player.
+ * @param timezone    The time zone the schedule and night hours are in.
+ * @param schedule    When each issue is published, covering everything since the one before.
+ * @param nightHours  When players playing count as night owls.
+ * @param groups      The stats each issue adds up, for every player.
+ * @param comparisons Real things stats can be compared with, e.g. the distance to the moon.
  */
-public record DigestConfig(ZoneId timezone, Schedule schedule, NightHours nightHours, List<StatGroup> groups) {
+public record DigestConfig(
+    ZoneId timezone,
+    Schedule schedule,
+    NightHours nightHours,
+    List<StatGroup> groups,
+    List<Comparison> comparisons
+) {
     public static final Codec<DigestConfig> CODEC = RecordCodecBuilder.create(instance -> instance.group(
         TimeCodecs.ZONE.optionalFieldOf("timezone", ZoneId.systemDefault()).forGetter(DigestConfig::timezone),
         Schedule.CODEC.fieldOf("schedule").forGetter(DigestConfig::schedule),
         NightHours.CODEC.fieldOf("night_hours").forGetter(DigestConfig::nightHours),
-        StatGroup.CODEC.listOf().validate(DigestConfig::uniqueIds).fieldOf("groups").forGetter(DigestConfig::groups)
+        StatGroup.CODEC.listOf()
+            .validate(groups -> uniqueIds(groups, StatGroup::id, "Group"))
+            .fieldOf("groups")
+            .forGetter(DigestConfig::groups),
+        Comparison.CODEC.listOf()
+            .validate(comparisons -> uniqueIds(comparisons, Comparison::id, "Comparison"))
+            .optionalFieldOf("comparisons", List.of())
+            .forGetter(DigestConfig::comparisons)
     ).apply(instance, DigestConfig::new));
 
-    private static DataResult<List<StatGroup>> uniqueIds(List<StatGroup> groups) {
+    private static <T> DataResult<List<T>> uniqueIds(List<T> items, Function<T, String> id, String kind) {
         final var ids = new HashSet<String>();
-        return groups.stream()
-            .filter(group -> !ids.add(group.id()))
+        return items.stream()
+            .filter(item -> !ids.add(id.apply(item)))
             .findFirst()
-            .map(group -> DataResult.<List<StatGroup>>error(() -> "Group ID used more than once: " + group.id()))
-            .orElseGet(() -> DataResult.success(groups));
+            .map(item -> DataResult.<List<T>>error(() -> kind + " ID used more than once: " + id.apply(item)))
+            .orElseGet(() -> DataResult.success(items));
     }
 
     /**
@@ -69,5 +84,35 @@ public record DigestConfig(ZoneId timezone, Schedule schedule, NightHours nightH
             StatSelection.CODEC.fieldOf("stats").forGetter(StatGroup::stats),
             StatUnit.CODEC.optionalFieldOf("unit", StatUnit.COUNT).forGetter(StatGroup::unit)
         ).apply(instance, StatGroup::new));
+    }
+
+    /**
+     * Something real a stat can be compared with, e.g. the distance to the moon.
+     *
+     * @param id     Identifies the comparison, so it must be unique. Only a-z, 0-9, and _.
+     * @param unit   The kind of stat it can be compared with.
+     * @param amount How big it is: blocks for a distance, seconds for a duration, or as it is
+     *               for a count.
+     */
+    public record Comparison(String id, StatUnit unit, double amount) {
+        private static final Codec<String> ID_CODEC = Codec.STRING.validate(id -> {
+            if (!id.matches("[a-z0-9_]+")) {
+                return DataResult.error(() -> "Comparison IDs can only use a-z, 0-9, and _: " + id);
+            }
+            return DataResult.success(id);
+        });
+
+        private static final Codec<Double> AMOUNT_CODEC = Codec.DOUBLE.validate(amount -> {
+            if (amount <= 0) {
+                return DataResult.error(() -> "Comparisons' amounts must be more than 0: " + amount);
+            }
+            return DataResult.success(amount);
+        });
+
+        public static final Codec<Comparison> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+            ID_CODEC.fieldOf("id").forGetter(Comparison::id),
+            StatUnit.CODEC.fieldOf("unit").forGetter(Comparison::unit),
+            AMOUNT_CODEC.fieldOf("amount").forGetter(Comparison::amount)
+        ).apply(instance, Comparison::new));
     }
 }

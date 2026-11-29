@@ -8,13 +8,17 @@ import net.minecraft.server.Bootstrap;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 public class VariablesTest {
-    private static final Variables VARIABLES = new Variables(Map.of("count", Amount.count(3), "player", Value.Text.of("Seer")));
+    private static final Variables VARIABLES = new Variables(
+        Map.of("count", Amount.count(3), "player", Value.Text.of("Seer")),
+        new Filters(List.of())
+    );
 
     @BeforeAll
     static void bootstrap() {

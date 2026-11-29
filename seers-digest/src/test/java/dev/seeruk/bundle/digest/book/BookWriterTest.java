@@ -5,6 +5,7 @@ import dev.seeruk.bundle.core.stats.StatSelection;
 import dev.seeruk.bundle.core.stats.StatUnit;
 import dev.seeruk.bundle.core.time.Schedule;
 import dev.seeruk.bundle.digest.DigestConfig;
+import dev.seeruk.bundle.digest.DigestConfig.Comparison;
 import dev.seeruk.bundle.digest.DigestConfig.StatGroup;
 import dev.seeruk.bundle.digest.NightHours;
 import dev.seeruk.bundle.digest.api.Issue;
@@ -45,7 +46,8 @@ public class BookWriterTest {
             new StatGroup("miner", StatSelection.of(List.of("mined")), StatUnit.COUNT),
             new StatGroup("night_owl", StatSelection.of(List.of("night")), StatUnit.DURATION),
             new StatGroup("angler", StatSelection.of(List.of("fish")), StatUnit.COUNT)
-        )
+        ),
+        List.of(new Comparison("pool_volume", StatUnit.COUNT, 2_500))
     );
 
     @BeforeAll
@@ -140,11 +142,15 @@ public class BookWriterTest {
     }
 
     private static WrittenBook write(Issue issue, BookConfig book) {
+        return write(issue, Optional.empty(), book);
+    }
+
+    private static WrittenBook write(Issue issue, Optional<Issue> previous, BookConfig book) {
         final var lookup = new Lookups(
             id -> Component.literal(id.equals(SEER) ? "Seer" : "Alex"),
             id -> Optional.ofNullable(ADVANCEMENTS.get(id))
         );
-        return BookWriter.write(issue, CONFIG, book, lookup);
+        return BookWriter.write(issue, previous, CONFIG, book, lookup);
     }
 
     // The first section's entries, as plain text
@@ -406,5 +412,51 @@ public class BookWriterTest {
             List.of("4 items", "Seer first earned Goal", "Alex first met Skeleton", "Alex was knocked off, new for Skeleton", "Seer died first"),
             entries(written)
         );
+    }
+
+    // An issue where Seer mined the given number of blocks
+    private static Issue mined(int number, long blocks) {
+        final var miner = new GroupResult(blocks, List.of(new PlayerTotal(SEER, blocks)));
+        return issue(number, Map.of("miner", miner), List.of(), Issue.Moments.EMPTY);
+    }
+
+    @Test
+    void showsTheLastIssuesValues() {
+        final var book = book(fixed("[\"${previous.miner.leader} mined ${previous.miner.total} in issue ${previous.issue.number}\"]"));
+
+        final var written = write(mined(2, 150), Optional.of(mined(1, 100)), book);
+
+        assertEquals(List.of("Seer mined 100 in issue 1"), entries(written));
+    }
+
+    @Test
+    void comparesNumbersWithTheLastIssues() {
+        final var book = book(fixed("[\"Mining was ${miner.total|direction:up:down} ${miner.total|change|percent}\"]"));
+
+        final var written = write(mined(2, 150), Optional.of(mined(1, 100)), book);
+
+        assertEquals(List.of("Mining was up 50%"), entries(written));
+    }
+
+    @Test
+    void leavesOutComparisonsWithTheLastIssueInTheFirst() {
+        final var book = book(fixed(
+            "[\"${miner.total|change} more than last time\"]",
+            "[\"${previous.miner.total} last time\"]",
+            "[\"${miner.total} this time\"]"
+        ));
+
+        final var written = write(mined(1, 150), book);
+
+        assertEquals(List.of("150 this time"), entries(written));
+    }
+
+    @Test
+    void comparesNumbersWithTheConfigsComparisons() {
+        final var book = book(fixed("[\"${miner.total|per:pool_volume} pools\"]"));
+
+        final var written = write(mined(1, 5_000), book);
+
+        assertEquals(List.of("2 pools"), entries(written));
     }
 }

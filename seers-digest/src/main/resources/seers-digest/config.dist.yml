@@ -101,3 +101,50 @@ groups:
 - id: chat
   stats:
   - "scoreboard:seers_chat.messages_sent"
+
+# Real things the book can compare stats with, e.g. how far everyone travelled per:moon (see
+# book.dist.yml). Setting comparisons in config.yml replaces this whole list.
+#
+# Each comparison has:
+#   id: Names it in the book's templates. Only a-z, 0-9, and _.
+#   unit: The kind of stat it can be compared with: count, distance, or duration.
+#   amount: How big it is: blocks for a distance (a block is a metre), seconds for a duration, or
+#     as it is for a count. It can have decimals.
+comparisons:
+# The average distance to the moon, 384,400 km
+- id: moon
+  unit: distance
+  amount: 384400000
+
+# Once around the Earth at the equator, 40,075 km
+- id: earth_lap
+  unit: distance
+  amount: 40075000
+
+- id: marathon
+  unit: distance
+  amount: 42195
+
+# An Olympic pool's length, and its volume in blocks (each a cubic metre)
+- id: pool_length
+  unit: distance
+  amount: 50
+
+- id: pool_volume
+  unit: count
+  amount: 2500
+
+# The Great Pyramid of Giza's stone blocks, about 2.3 million
+- id: great_pyramid
+  unit: count
+  amount: 2300000
+
+# A Minecraft day and night, 20 minutes
+- id: minecraft_day
+  unit: duration
+  amount: 1200
+
+# A 40-hour working week
+- id: work_week
+  unit: duration
+  amount: 144000

@@ -8,6 +8,7 @@ import dev.seeruk.bundle.digest.book.BookConfig.Listed;
 import dev.seeruk.bundle.digest.book.BookConfig.Section;
 import dev.seeruk.bundle.digest.book.BookConfig.Variations;
 import dev.seeruk.bundle.digest.book.ListItems.ListItem;
+import dev.seeruk.bundle.digest.book.template.Filters;
 import dev.seeruk.bundle.digest.book.template.Value;
 import dev.seeruk.bundle.digest.book.template.Value.Amount;
 import dev.seeruk.bundle.digest.book.template.Value.Text;
@@ -39,13 +40,14 @@ public final class BookWriter {
      * Writes the issue's book: its cover, and each section that has something to say. Each entry
      * is written in one of its formats that reads well, which is always the same for an issue.
      *
-     * @param issue  The issue the book is about.
-     * @param config Each group's unit, the schedule, and the time zone.
-     * @param book   What the book says.
-     * @param lookup Gives players' names and advancements as they are now.
+     * @param issue    The issue the book is about.
+     * @param previous The issue before it, if there was one.
+     * @param config   Each group's unit, the comparisons, the schedule, and the time zone.
+     * @param book     What the book says.
+     * @param lookup   Gives players' names and advancements as they are now.
      */
-    public static WrittenBook write(Issue issue, DigestConfig config, BookConfig book, Lookups lookup) {
-        final var variables = variables(issue, config, book, lookup.names());
+    public static WrittenBook write(Issue issue, Optional<Issue> previous, DigestConfig config, BookConfig book, Lookups lookup) {
+        final var variables = variables(issue, previous, config, book, lookup.names());
         final var sections = book.sections().stream()
             .flatMap(section -> write(section, issue, config, variables, lookup).stream())
             .toList();
@@ -165,12 +167,42 @@ public final class BookWriter {
         return Optional.of(readable.get(random.nextInt(readable.size())));
     }
 
-    // The values every template can show
-    private static Variables variables(Issue issue, DigestConfig config, BookConfig book, Function<UUID, Component> names) {
-        final var dates = book.dates().withZone(config.timezone());
+    /**
+     * The values every template can show: the book's, the issue's, and the same for the previous
+     * issue as {@code previous.*}. Each of the issue's numbers has its previous one too, for
+     * filters like {@code change}.
+     */
+    static Variables variables(
+        Issue issue,
+        Optional<Issue> previous,
+        DigestConfig config,
+        BookConfig book,
+        Function<UUID, Component> names
+    ) {
         final var values = new HashMap<String, Value>();
         values.put("title", Text.of(book.title()));
         values.put("author", Text.of(book.author()));
+
+        final var current = issueValues(issue, config, book, names);
+        final var before = previous.map(last -> issueValues(last, config, book, names)).orElse(Map.of());
+        current.forEach((name, value) -> values.put(name, withPrevious(value, before.get(name))));
+        before.forEach((name, value) -> values.put("previous." + name, value));
+
+        return new Variables(values, new Filters(config.comparisons()));
+    }
+
+    // The number with its value in the previous issue, if both are numbers
+    private static Value withPrevious(Value value, Value previous) {
+        if (value instanceof Amount amount && previous instanceof Amount before) {
+            return amount.withPrevious(before.raw());
+        }
+        return value;
+    }
+
+    // The issue's own values, e.g. `issue.number` and `miner.total`
+    private static Map<String, Value> issueValues(Issue issue, DigestConfig config, BookConfig book, Function<UUID, Component> names) {
+        final var dates = book.dates().withZone(config.timezone());
+        final var values = new HashMap<String, Value>();
         values.put("issue.number", Amount.count(issue.number()));
         values.put("issue.dates", Text.of(IssueDates.between(issue.started(), issue.ended(), config.timezone())));
         values.put("issue.from", Text.of(dates.format(issue.started())));
@@ -196,6 +228,6 @@ public final class BookWriter {
             });
         }
 
-        return new Variables(values);
+        return values;
     }
 }
