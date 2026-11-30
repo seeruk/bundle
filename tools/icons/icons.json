@@ -19,6 +19,10 @@
             "colour": "#475569",
             "symbol": "server"
         },
+        "seers-digest": {
+            "colour": "#111111",
+            "symbol": "newspaper"
+        },
         "seers-discord": {
             "colour": "#7c3aed",
             "symbol": "link"

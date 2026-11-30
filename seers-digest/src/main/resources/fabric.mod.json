@@ -3,7 +3,7 @@
     "id": "seers-digest",
     "version": "${version}",
     "name": "Seer's Digest",
-    "description": "A server digest, highlighting player activity through scheduled issues",
+    "description": "A periodic server digest, published as a Vanilla book, highlighting what players have been up to!",
     "authors": [
         "Elliot Wright"
     ],
@@ -11,6 +11,7 @@
         "sources": "https://github.com/seeruk/bundle"
     },
     "license": "MPL-2.0",
+    "icon": "assets/seers-digest/icon.png",
     "environment": "*",
     "entrypoints": {
         "main": [
