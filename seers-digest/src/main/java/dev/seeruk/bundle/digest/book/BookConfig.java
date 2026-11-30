@@ -207,10 +207,14 @@ public record BookConfig(
         }
 
         /**
-         * The variations for items with the key.
+         * The variations for an item with the keys, most specific first: the first key's with
+         * formats of their own, or the {@code default}.
          */
-        public Variations forKey(String key) {
-            return byKey.getOrDefault(key, fallback);
+        public Variations forKeys(List<String> keys) {
+            return keys.stream()
+                .flatMap(key -> Optional.ofNullable(byKey.get(key)).stream())
+                .findFirst()
+                .orElse(fallback);
         }
     }
 

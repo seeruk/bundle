@@ -59,9 +59,10 @@ public record ListSource(Kind kind, Optional<String> group) {
         ADVANCEMENTS("task", "goal", "challenge"),
         /**
          * Each thing done for the first time on the server, keyed by what it was, as in
-         * {@code Issue.First.what} before its colon.
+         * {@code Issue.First.what} before its colon. Advancements are keyed by their frame too,
+         * before that.
          */
-        FIRSTS("advancement", "killer", "killer_cause", "cause_of_death"),
+        FIRSTS("task", "goal", "challenge", "advancement", "killer", "killer_cause", "cause_of_death"),
         /** Each player new this issue. */
         NEW_PLAYERS,
         /** Each group's leader, keyed by group, which can be any group in {@code config.yml}. */

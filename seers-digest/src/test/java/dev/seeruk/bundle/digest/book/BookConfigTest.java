@@ -145,8 +145,8 @@ public class BookConfigTest {
             parseSection(listed("leaders", entry)).getOrThrow().sections().getFirst()
         );
 
-        assertEquals("${player} mined", listed.entry().forKey("miner").templates().getFirst().template());
-        assertEquals("${player}", listed.entry().forKey("angler").templates().getFirst().template());
+        assertEquals("${player} mined", listed.entry().forKeys(List.of("miner")).templates().getFirst().template());
+        assertEquals("${player}", listed.entry().forKeys(List.of("angler")).templates().getFirst().template());
     }
 
     @Test

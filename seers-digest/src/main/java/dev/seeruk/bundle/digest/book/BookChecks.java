@@ -85,7 +85,7 @@ public final class BookChecks {
     }
 
     // Checks the `intro` and `more` with the list's values. Each keyed entry is checked with the
-    // items that have its key, and the `default` entry with every item.
+    // items that have its key, at any position, and the `default` entry with every item.
     private static void checkListed(
         List<String> problems,
         String where,
@@ -106,7 +106,7 @@ public final class BookChecks {
         final var items = ListItems.of(listed.source(), issue, config, LOOKUPS);
         check(problems, where, listed.entry().fallback(), itemVariables(listVariables, items));
         listed.entry().byKey().forEach((key, variations) -> {
-            final var keyed = items.stream().filter(item -> item.key().equals(Optional.of(key))).toList();
+            final var keyed = items.stream().filter(item -> item.keys().contains(key)).toList();
             check(problems, where, variations, itemVariables(listVariables, keyed));
         });
     }
@@ -155,6 +155,8 @@ public final class BookChecks {
             .toList();
         final var firsts = List.of(
             new Issue.First(PLAYER, "advancement:check:task", FELL),
+            new Issue.First(PLAYER, "advancement:check:goal", FELL),
+            new Issue.First(PLAYER, "advancement:check:challenge", FELL),
             new Issue.First(PLAYER, "cause_of_death:minecraft:fall", FELL),
             new Issue.First(PLAYER, "killer:minecraft:zombie", BITTEN),
             new Issue.First(PLAYER, "killer_cause:minecraft:mob_attack/minecraft:zombie", BITTEN_AGAIN)

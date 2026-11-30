@@ -41,13 +41,13 @@ final class ListItems {
     /**
      * One item of a list.
      *
-     * @param key    What kind of item it is, by its list's keys (see
-     *               {@link ListSource.Kind#keys()}): its group for leaders and rankings,
-     *               {@code once} for deaths that happened once, its frame for advancements, and its
-     *               kind for firsts.
+     * @param keys   What kind of item it is, by its list's keys (see
+     *               {@link ListSource.Kind#keys()}), most specific first: its group for leaders and
+     *               rankings, {@code once} for deaths that happened once, its frame for
+     *               advancements, and its kind for firsts, after its frame for advancements.
      * @param values Its values, by name.
      */
-    record ListItem(Optional<String> key, Map<String, Value> values) {}
+    record ListItem(List<String> keys, Map<String, Value> values) {}
 
     /**
      * The list's items, in its order.
@@ -90,7 +90,7 @@ final class ListItems {
             .map(kind -> {
                 final var values = death(kind.getFirst(), names);
                 values.put("times", Amount.count(kind.size()));
-                return new ListItem(kind.size() == 1 ? Optional.of("once") : Optional.empty(), values);
+                return new ListItem(kind.size() == 1 ? List.of("once") : List.of(), values);
             })
             .toList();
     }
@@ -145,7 +145,7 @@ final class ListItems {
                 final var values = new HashMap<String, Value>();
                 values.put("advancement", new Text(item.info.title()));
                 values.put("players", new Text(joined(item.players.stream().map(lookup.names()).toList())));
-                return new ListItem(Optional.of(item.info.frame().getSerializedName()), values);
+                return new ListItem(List.of(item.info.frame().getSerializedName()), values);
             })
             .toList();
     }
@@ -160,20 +160,19 @@ final class ListItems {
         final var kind = first.what().substring(0, separator);
         final var about = first.what().substring(separator + 1);
 
-        final Optional<Map<String, Value>> values = switch (kind) {
+        return switch (kind) {
             case "advancement" -> lookup.advancements().apply(about).map(info -> {
-                final var advancement = player(first.player(), lookup.names());
-                advancement.put("advancement", new Text(info.title()));
-                return advancement;
+                final var values = player(first.player(), lookup.names());
+                values.put("advancement", new Text(info.title()));
+                return new ListItem(List.of(info.frame().getSerializedName(), kind), values);
             });
             // The death and its first were recorded at the same instant
             case "killer", "killer_cause", "cause_of_death" -> deaths.stream()
                 .filter(death -> death.player().equals(first.player()) && death.at().equals(first.at()))
                 .findFirst()
-                .map(death -> death(death, lookup.names()));
+                .map(death -> new ListItem(List.of(kind), death(death, lookup.names())));
             default -> Optional.empty();
         };
-        return values.map(found -> new ListItem(Optional.of(kind), found));
     }
 
     // The names as a list, e.g. "Seer, Alex, and Steve", or "Seer and Alex" for two
@@ -208,7 +207,7 @@ final class ListItems {
                 final var values = player(leader.player(), names);
                 values.put("group", Text.of(readable(group.id())));
                 values.put("value", Amount.of(leader.value(), group.unit()));
-                return new ListItem(Optional.of(group.id()), values);
+                return new ListItem(List.of(group.id()), values);
             });
     }
 
@@ -219,7 +218,7 @@ final class ListItems {
             final var values = player(players.get(index).player(), names);
             values.put("rank", Amount.count(index + 1));
             values.put("value", Amount.of(players.get(index).value(), group.unit()));
-            return new ListItem(Optional.of(group.id()), values);
+            return new ListItem(List.of(group.id()), values);
         }).toList();
     }
 
@@ -231,7 +230,7 @@ final class ListItems {
     }
 
     private static ListItem item(Map<String, Value> values) {
-        return new ListItem(Optional.empty(), values);
+        return new ListItem(List.of(), values);
     }
 
     // A group's ID as words, e.g. "Night owl" for `night_owl`

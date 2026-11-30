@@ -136,7 +136,8 @@ continued: " (cont.)"
 #   firsts: each thing done for the first time on the server, oldest first. ${player}, and for
 #     advancements, ${advancement}, or for deaths, ${message} and ${killer} (as in deaths). Keyed by
 #     what was first:
-#       advancement: an advancement.
+#       advancement: an advancement. It can also be written for its frame (task, goal, or
+#         challenge), as in advancements, which is used instead if there is one.
 #       killer: a death to a kind of killer, e.g. the first death to a skeleton.
 #       killer_cause: a killer that's killed before, killing a new way, e.g. a skeleton knocking
 #         someone off a cliff, after only shooting players.
@@ -323,8 +324,8 @@ sections:
   - formats:
     # e.g. "3,412 items were thrown away"
     - "${disposed.total|at_least:1|plural:item} ${disposed.total|agree:was:were} thrown away"
-    # e.g. "Players cleared out 3,412 items"
-    - "Players cleared out ${disposed.total|at_least:1|plural:item}"
+    # e.g. "Players disposed of 3,412 items"
+    - "Players disposed of ${disposed.total|at_least:1|plural:item}"
     # e.g. "Players threw away 3,412 items, enough to fill 2 shulker boxes"
     - "Players threw away ${disposed.total|at_least:1|plural:item}, enough to fill ${disposed.total|per:shulker_box|round:1|at_least:1|plural:shulker box:shulker boxes}"
 
@@ -394,13 +395,20 @@ sections:
   # e.g. "Never before seen on the server:"
   - "Never before seen on the server:"
   entry:
+    challenge:
+    # e.g. "Seer was the first on the server to complete the challenge Return to Sender!"
+    - "${player} was the first on the server to complete the challenge <dark_purple>${advancement}</dark_purple>!"
+    # e.g. "Seer became the first to conquer Return to Sender!"
+    - "${player} became the first to conquer <dark_purple>${advancement}</dark_purple>!"
+    # e.g. "A server first! Seer completed the challenge Return to Sender!"
+    - "A server first! ${player} completed the challenge <dark_purple>${advancement}</dark_purple>!"
     advancement:
     # e.g. "Alex was the first on the server to earn Diamonds!"
-    - "${player} was the first on the server to earn ${advancement}!"
+    - "${player} was the first on the server to earn <dark_green>${advancement}</dark_green>!"
     # e.g. "Alex became the first to earn Diamonds!"
-    - "${player} became the first to earn ${advancement}!"
-    # e.g. "A server first! Alex earned Diamonds!"
-    - "A server first! ${player} earned ${advancement}"
+    - "${player} became the first to earn <dark_green>${advancement}</dark_green>!"
+    # e.g. "A server first! Alex earned Diamonds"
+    - "A server first! ${player} earned <dark_green>${advancement}</dark_green>"
     killer:
     # e.g. "Steve was the first on the server to be killed by Creeper"
     - "${player} was the first on the server to be killed by ${killer}"
@@ -615,8 +623,8 @@ sections:
     disposed:
     # e.g. "Tidiest / Alex threw away 2,048 items"
     - "<bold>Tidiest</bold>\n${player} threw away ${value|plural:item}"
-    # e.g. "Tidiest / Alex cleared out 2,048 items"
-    - "<bold>Tidiest</bold>\n${player} cleared out ${value|plural:item}"
+    # e.g. "Tidiest / Alex disposed of 2,048 items"
+    - "<bold>Tidiest</bold>\n${player} disposed of ${value|plural:item}"
     item_text:
     # e.g. "Writer / Steve wrote 640 characters on their items"
     - "<bold>Writer</bold>\n${player} wrote ${value|plural:character} on their items"

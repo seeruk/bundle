@@ -507,6 +507,24 @@ public class BookWriterTest {
         );
     }
 
+    @Test
+    void writesAdvancementFirstsInTheirFramesFormatOrTheAdvancementFormat() {
+        final var firsts = List.of(
+            new Issue.First(SEER, "advancement:test:challenge", STARTED),
+            new Issue.First(ALEX, "advancement:test:goal", STARTED)
+        );
+        final var moments = new Issue.Moments(List.of(), List.of(), firsts);
+        final var entry = """
+            {challenge: ["${player} first beat ${advancement}"], advancement: ["${player} first earned ${advancement}"], \
+            default: ["${player} did something"]}""";
+        final var written = write(issue(1, Map.of(), List.of(), moments), book(listed("list: firsts", 0, entry)));
+
+        assertEquals(
+            List.of("2 items", "Seer first beat Challenge", "Alex first earned Goal"),
+            entries(written)
+        );
+    }
+
     // An issue where Seer mined the given number of blocks
     private static Issue mined(int number, long blocks) {
         final var miner = new GroupResult(blocks, List.of(new PlayerTotal(SEER, blocks)));

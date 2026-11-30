@@ -113,7 +113,7 @@ public final class BookWriter {
         final var itemEntries = IntStream.range(0, shown.size())
             .mapToObj(index -> {
                 final var item = shown.get(index);
-                final var entry = item.key().map(listed.entry()::forKey).orElse(listed.entry().fallback());
+                final var entry = listed.entry().forKeys(item.keys());
                 return pick(entry, listVariables.with(item.values()), issue, listed.id(), index);
             })
             .flatMap(Optional::stream)
