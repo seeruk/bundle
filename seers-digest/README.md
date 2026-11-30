@@ -94,6 +94,12 @@ scoreboard objectives are `scoreboard:<objective>`. A `*` matches anything, and 
 with `!` leaves out whatever it matches. Each stat is only counted once, however many patterns match
 it. Any mod's scoreboard objectives can be used, e.g. messages sent, from [Seer's Chat][2].
 
+The default groups include stats from my other mods: [Seer's AFK][4], [Chat][2], [Disposal][5],
+[Item Text][6], [Nicks][1], [PropSwap][7], and [Resource Zones][8]. You don't need them installed. A
+group for a mod that isn't installed is counted as 0, so the default book leaves it out. Shortly
+after the server starts, a warning is logged for any exact name (without a `*`) that isn't a stat
+or objective, e.g. a typo, or an objective from a mod that isn't installed.
+
 #### Comparisons
 
 | Setting  | Description                                                                 |
@@ -219,3 +225,8 @@ Removing an objective will reset it for all players.
 [1]: ../seers-nicks
 [2]: ../seers-chat
 [3]: https://placeholders.pb4.eu/user/text-format/
+[4]: ../seers-afk
+[5]: ../seers-disposal
+[6]: ../seers-item-text
+[7]: ../seers-propswap
+[8]: ../seers-resource-zones
