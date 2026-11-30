@@ -20,13 +20,15 @@ import net.minecraft.network.chat.TextColor;
  * @param advancement        A player completing an advancement the game announces in chat.
  * @param afk                A player going AFK.
  * @param afkReturn          A player coming back from being AFK.
- * @param resourceZonesReset Resource zones being reset. Its format can use {@code ${chunk_count}}
- *                           for how many chunks were reset, and {@code ${summary}} for how many in
- *                           each dimension.
+ * @param digestPublished    An issue of Seer's Digest being published. Its format can use
+ *                           {@code ${number}} for the issue's number.
  * @param leadersChanged     A category in Seer's Leaders getting a new leader. Its format can use
  *                           {@code ${category}} for the category's title, and
  *                           {@code ${previous_display_name}} for who led it before.
  * @param leadersPeriodEnded A period in Seer's Leaders ending, with its winners.
+ * @param resourceZonesReset Resource zones being reset. Its format can use {@code ${chunk_count}}
+ *                           for how many chunks were reset, and {@code ${summary}} for how many in
+ *                           each dimension.
  * @param serverStart        The server starting.
  * @param serverStop         The server stopping.
  */
@@ -37,9 +39,10 @@ public record EventsConfig(
     AdvancementFormat advancement,
     EventFormat afk,
     EventFormat afkReturn,
-    EventFormat resourceZonesReset,
+    EventFormat digestPublished,
     EventFormat leadersChanged,
     LeadersPeriodFormat leadersPeriodEnded,
+    EventFormat resourceZonesReset,
     EventFormat serverStart,
     EventFormat serverStop
 ) {
@@ -50,9 +53,10 @@ public record EventsConfig(
         AdvancementFormat.CODEC.fieldOf("advancement").forGetter(EventsConfig::advancement),
         EventFormat.CODEC.fieldOf("afk").forGetter(EventsConfig::afk),
         EventFormat.CODEC.fieldOf("afk_return").forGetter(EventsConfig::afkReturn),
-        EventFormat.CODEC.fieldOf("resource_zones_reset").forGetter(EventsConfig::resourceZonesReset),
+        EventFormat.CODEC.fieldOf("digest_published").forGetter(EventsConfig::digestPublished),
         EventFormat.CODEC.fieldOf("leaders_changed").forGetter(EventsConfig::leadersChanged),
         LeadersPeriodFormat.CODEC.fieldOf("leaders_period_ended").forGetter(EventsConfig::leadersPeriodEnded),
+        EventFormat.CODEC.fieldOf("resource_zones_reset").forGetter(EventsConfig::resourceZonesReset),
         EventFormat.CODEC.fieldOf("server_start").forGetter(EventsConfig::serverStart),
         EventFormat.CODEC.fieldOf("server_stop").forGetter(EventsConfig::serverStop)
     ).apply(instance, EventsConfig::new));

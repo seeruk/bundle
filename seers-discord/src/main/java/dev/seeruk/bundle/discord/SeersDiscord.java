@@ -94,12 +94,16 @@ public class SeersDiscord implements ModInitializer {
             AfkEventsBridge.register(events);
         }
 
-        if (FabricLoader.getInstance().isModLoaded("seers-resource-zones")) {
-            ResourceZonesEventsBridge.register(events);
+        if (FabricLoader.getInstance().isModLoaded("seers-digest")) {
+            DigestEventsBridge.register(events);
         }
 
         if (FabricLoader.getInstance().isModLoaded("seers-leaders")) {
             LeadersEventsBridge.register(events);
+        }
+
+        if (FabricLoader.getInstance().isModLoaded("seers-resource-zones")) {
+            ResourceZonesEventsBridge.register(events);
         }
 
         // Fired for messages players send with commands (e.g. /me) too

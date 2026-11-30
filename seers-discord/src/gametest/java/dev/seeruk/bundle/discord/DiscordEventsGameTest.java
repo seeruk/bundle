@@ -197,21 +197,12 @@ public class DiscordEventsGameTest {
     }
 
     @GameTest
-    public void resourceZoneResetsAreSentWithASummary(GameTestHelper helper) {
-        final var reset = DiscordRelay.resourceZonesReset(
-            Map.of(
-                Level.OVERWORLD, Set.of(new ChunkPos(0, 0), new ChunkPos(1, 0)),
-                Level.NETHER, Set.of(new ChunkPos(0, 0))
-            ), EVENTS
-        ).orElseThrow().embeds().getFirst();
+    public void publishedIssuesAreSentWithTheirNumber(GameTestHelper helper) {
+        final var published = DiscordRelay.digestPublished(12, EVENTS).orElseThrow().embeds().getFirst();
 
-        helper.assertValueEqual(
-            reset.getAuthor().getName(),
-            "♻️  Resource zones have been reset (2 chunks in Overworld, 1 chunk in The Nether)",
-            "line"
-        );
-        helper.assertTrue(reset.getAuthor().getIconUrl() == null, "Should have no face");
-        helper.assertValueEqual(reset.getColorRaw(), 0x55FF55, "colour");
+        helper.assertTrue(published.getAuthor().getName().contains("#12"), "Issue number wasn't sent: " + published.getAuthor().getName());
+        helper.assertTrue(published.getAuthor().getIconUrl() == null, "Should have no face");
+        helper.assertValueEqual(published.getColorRaw(), GOLD, "colour");
         helper.succeed();
     }
 
@@ -294,6 +285,25 @@ public class DiscordEventsGameTest {
         helper.succeed();
     }
 
+    @GameTest
+    public void resourceZoneResetsAreSentWithASummary(GameTestHelper helper) {
+        final var reset = DiscordRelay.resourceZonesReset(
+            Map.of(
+                Level.OVERWORLD, Set.of(new ChunkPos(0, 0), new ChunkPos(1, 0)),
+                Level.NETHER, Set.of(new ChunkPos(0, 0))
+            ), EVENTS
+        ).orElseThrow().embeds().getFirst();
+
+        helper.assertValueEqual(
+            reset.getAuthor().getName(),
+            "♻️  Resource zones have been reset (2 chunks in Overworld, 1 chunk in The Nether)",
+            "line"
+        );
+        helper.assertTrue(reset.getAuthor().getIconUrl() == null, "Should have no face");
+        helper.assertValueEqual(reset.getColorRaw(), 0x55FF55, "colour");
+        helper.succeed();
+    }
+
     /**
      * Returns a player on a team of their own, with the given death message visibility.
      */
@@ -343,9 +353,10 @@ public class DiscordEventsGameTest {
             EVENTS.advancement(),
             EVENTS.afk(),
             EVENTS.afkReturn(),
-            EVENTS.resourceZonesReset(),
+            EVENTS.digestPublished(),
             EVENTS.leadersChanged(),
             EVENTS.leadersPeriodEnded(),
+            EVENTS.resourceZonesReset(),
             EVENTS.serverStart(),
             EVENTS.serverStop()
         );
@@ -359,9 +370,10 @@ public class DiscordEventsGameTest {
             EVENTS.advancement(),
             EVENTS.afk(),
             EVENTS.afkReturn(),
-            EVENTS.resourceZonesReset(),
+            EVENTS.digestPublished(),
             leadersChanged,
             EVENTS.leadersPeriodEnded(),
+            EVENTS.resourceZonesReset(),
             EVENTS.serverStart(),
             EVENTS.serverStop()
         );
@@ -383,9 +395,10 @@ public class DiscordEventsGameTest {
             ),
             EVENTS.afk(),
             EVENTS.afkReturn(),
-            EVENTS.resourceZonesReset(),
+            EVENTS.digestPublished(),
             EVENTS.leadersChanged(),
             EVENTS.leadersPeriodEnded(),
+            EVENTS.resourceZonesReset(),
             EVENTS.serverStart(),
             EVENTS.serverStop()
         );

@@ -78,13 +78,12 @@ discord:
       format: "${display_name} is no longer AFK"
       colour: yellow
 
-    # Only sent if Seer's Resource Zones is installed, when the server starts after resource zones
-    # were reset. ${chunk_count} is how many chunks were reset, and ${summary} is how many in each
-    # dimension, e.g. "120 chunks in Overworld, 40 chunks in The Nether".
-    resource_zones_reset:
+    # Only sent if Seer's Digest is installed, when an issue is published (so not when nobody was
+    # active since the last one). ${number} is the issue's number.
+    digest_published:
       enabled: true
-      format: "♻️  Resource zones have been reset (${summary})"
-      colour: green
+      format: "📰  Issue #${number} of Seer's Digest is available now!"
+      colour: gold
 
     # Only sent if Seer's Leaders is installed, when a category's leader is overtaken, as it's
     # announced in game (so not for the first to score, or categories that don't announce changes).
@@ -107,6 +106,14 @@ discord:
       continued_format: "🏆  The ${period} leaders are in! (cont.)"
       line_format: "**${category}**: ${display_name} (${value})"
       colour: gold
+
+    # Only sent if Seer's Resource Zones is installed, when the server starts after resource zones
+    # were reset. ${chunk_count} is how many chunks were reset, and ${summary} is how many in each
+    # dimension, e.g. "120 chunks in Overworld, 40 chunks in The Nether".
+    resource_zones_reset:
+      enabled: true
+      format: "♻️  Resource zones have been reset (${summary})"
+      colour: green
 
     server_start:
       enabled: true

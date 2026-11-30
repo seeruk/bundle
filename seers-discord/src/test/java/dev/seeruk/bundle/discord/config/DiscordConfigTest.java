@@ -42,7 +42,7 @@ public class DiscordConfigTest {
         ),
         Map.entry("afk", EVENT),
         Map.entry("afk_return", EVENT),
-        Map.entry("resource_zones_reset", EVENT),
+        Map.entry("digest_published", EVENT),
         Map.entry("leaders_changed", EVENT),
         Map.entry(
             "leaders_period_ended", Map.of(
@@ -53,6 +53,7 @@ public class DiscordConfigTest {
                 "colour", "gold"
             )
         ),
+        Map.entry("resource_zones_reset", EVENT),
         Map.entry("server_start", EVENT),
         Map.entry("server_stop", EVENT)
     );

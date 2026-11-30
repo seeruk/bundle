@@ -128,50 +128,13 @@ public final class DiscordRelay {
     }
 
     /**
-     * Returns a message for when resource zones are reset.
+     * Returns a message for when an issue of Seer's Digest is published.
      *
-     * @param chunks Each dimension's reset chunks.
+     * @param number The issue's number.
      * @param events Which events are sent, and how they look.
      */
-    public static Optional<WebhookMessage> resourceZonesReset(
-        Map<ResourceKey<Level>, Set<ChunkPos>> chunks,
-        EventsConfig events
-    ) {
-        final var counts = new HashMap<ResourceKey<Level>, Integer>();
-        chunks.forEach((dimension, reset) -> counts.put(dimension, reset.size()));
-
-        return event(
-            events.resourceZonesReset(), null, Map.of(
-                "chunk_count", String.valueOf(counts.values().stream().mapToInt(Integer::intValue).sum()),
-                "summary", resetSummary(counts)
-            )
-        );
-    }
-
-    /**
-     * How many chunks were reset in each dimension, e.g. "120 chunks in Overworld, 1 chunk in The
-     * Nether", in order of the dimensions' IDs.
-     */
-    static String resetSummary(Map<ResourceKey<Level>, Integer> counts) {
-        return counts.entrySet().stream()
-            .filter(count -> count.getValue() > 0)
-            .sorted(Comparator.comparing(count -> count.getKey().identifier()))
-            .map(count -> "%d %s in %s".formatted(
-                count.getValue(),
-                count.getValue() == 1 ? "chunk" : "chunks",
-                dimensionName(count.getKey())
-            ))
-            .collect(Collectors.joining(", "));
-    }
-
-    /**
-     * A dimension's name, from its ID's path in title case, e.g. "The Nether".
-     */
-    private static String dimensionName(ResourceKey<Level> dimension) {
-        return Arrays.stream(dimension.identifier().getPath().split("[_/]"))
-            .filter(word -> !word.isEmpty())
-            .map(word -> Character.toUpperCase(word.charAt(0)) + word.substring(1))
-            .collect(Collectors.joining(" "));
+    public static Optional<WebhookMessage> digestPublished(int number, EventsConfig events) {
+        return event(events.digestPublished(), null, Map.of("number", String.valueOf(number)));
     }
 
     /**
@@ -277,6 +240,53 @@ public final class DiscordRelay {
             descriptions.add(current.toString());
         }
         return descriptions;
+    }
+
+    /**
+     * Returns a message for when resource zones are reset.
+     *
+     * @param chunks Each dimension's reset chunks.
+     * @param events Which events are sent, and how they look.
+     */
+    public static Optional<WebhookMessage> resourceZonesReset(
+        Map<ResourceKey<Level>, Set<ChunkPos>> chunks,
+        EventsConfig events
+    ) {
+        final var counts = new HashMap<ResourceKey<Level>, Integer>();
+        chunks.forEach((dimension, reset) -> counts.put(dimension, reset.size()));
+
+        return event(
+            events.resourceZonesReset(), null, Map.of(
+                "chunk_count", String.valueOf(counts.values().stream().mapToInt(Integer::intValue).sum()),
+                "summary", resetSummary(counts)
+            )
+        );
+    }
+
+    /**
+     * How many chunks were reset in each dimension, e.g. "120 chunks in Overworld, 1 chunk in The
+     * Nether", in order of the dimensions' IDs.
+     */
+    static String resetSummary(Map<ResourceKey<Level>, Integer> counts) {
+        return counts.entrySet().stream()
+            .filter(count -> count.getValue() > 0)
+            .sorted(Comparator.comparing(count -> count.getKey().identifier()))
+            .map(count -> "%d %s in %s".formatted(
+                count.getValue(),
+                count.getValue() == 1 ? "chunk" : "chunks",
+                dimensionName(count.getKey())
+            ))
+            .collect(Collectors.joining(", "));
+    }
+
+    /**
+     * A dimension's name, from its ID's path in title case, e.g. "The Nether".
+     */
+    private static String dimensionName(ResourceKey<Level> dimension) {
+        return Arrays.stream(dimension.identifier().getPath().split("[_/]"))
+            .filter(word -> !word.isEmpty())
+            .map(word -> Character.toUpperCase(word.charAt(0)) + word.substring(1))
+            .collect(Collectors.joining(" "));
     }
 
     /**

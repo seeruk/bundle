@@ -123,13 +123,15 @@ where there is one. These events are sent:
   completed at the same time are sent together, and if there are more than fit in one Discord
   message (e.g. from `/advancement grant @s everything`), one summary is sent instead.
 - **Going AFK and coming back:** if [Seer's AFK][4] is installed.
-- **Resource zones being reset:** with how many chunks were reset in each dimension, if
-  [Seer's Resource Zones][5] is installed.
+- **Issues being published:** with the issue's number, if [Seer's Digest][5] is installed. What's
+  in an issue isn't sent, so players have to pick one up in game to read it.
 - **New leaders:** if [Seer's Leaders][6] is installed. Only overtakes that are announced in game
   are sent, and new leaders found together are sent together.
 - **Periods' winners:** with a line for each category's winner, if Seer's Leaders is installed.
   Winners of a period that ended while the server was stopped are sent when it starts again, unless
   whole periods were missed. If there are more winners than fit in one embed, they continue in more.
+- **Resource zones being reset:** with how many chunks were reset in each dimension, if
+  [Seer's Resource Zones][7] is installed.
 - **The server starting and stopping.**
 
 Each can be turned off, reworded, or recoloured in the config's `discord.events` section, using
@@ -160,5 +162,6 @@ This mod doesn't currently have any statistics.
 [2]: https://discord.com/developers/applications
 [3]: https://mineatar.io/
 [4]: ../seers-afk
-[5]: ../seers-resource-zones
+[5]: ../seers-digest
 [6]: ../seers-leaders
+[7]: ../seers-resource-zones
