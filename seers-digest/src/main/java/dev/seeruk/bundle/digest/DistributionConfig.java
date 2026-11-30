@@ -29,7 +29,10 @@ public record DistributionConfig(Announcement announcement, int copiesPerPlayer,
 
     public static final Codec<DistributionConfig> CODEC = RecordCodecBuilder.create(instance -> instance.group(
         Announcement.CODEC.fieldOf("announcement").forGetter(DistributionConfig::announcement),
-        Codec.intRange(0, Integer.MAX_VALUE).fieldOf("copies_per_player").forGetter(DistributionConfig::copiesPerPlayer),
+        Codec.intRange(
+            0,
+            Integer.MAX_VALUE
+        ).fieldOf("copies_per_player").forGetter(DistributionConfig::copiesPerPlayer),
         Shop.CODEC.listOf()
             .validate(DistributionConfig::uniqueIds)
             .optionalFieldOf("shops", List.of())

@@ -33,8 +33,23 @@ public class IssueTest {
             "death.attack.player.item",
             List.of(new Arg.Player(SEER), new Arg.Player(ALEX), new Arg.Text(Component.literal("Sting")))
         );
-        final var death = new Issue.Death(SEER, "minecraft:player_attack", Optional.of("minecraft:player"), Optional.of(ALEX), message, AT);
-        final var issue = new Issue(1, AT, AT, Map.of(), List.of(SEER), List.of(), new Issue.Moments(List.of(death), List.of(), List.of()));
+        final var death = new Issue.Death(
+            SEER,
+            "minecraft:player_attack",
+            Optional.of("minecraft:player"),
+            Optional.of(ALEX),
+            message,
+            AT
+        );
+        final var issue = new Issue(
+            1,
+            AT,
+            AT,
+            Map.of(),
+            List.of(SEER),
+            List.of(),
+            new Issue.Moments(List.of(death), List.of(), List.of())
+        );
 
         final var saved = Issue.CODEC.encodeStart(JsonOps.INSTANCE, issue).getOrThrow();
 

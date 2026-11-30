@@ -24,7 +24,10 @@ public final class Filters {
      * @param comparisons What {@code per} can compare values with.
      */
     public Filters(List<Comparison> comparisons) {
-        this.comparisons = comparisons.stream().collect(Collectors.toUnmodifiableMap(Comparison::id, Function.identity()));
+        this.comparisons = comparisons.stream().collect(Collectors.toUnmodifiableMap(
+            Comparison::id,
+            Function.identity()
+        ));
     }
 
     /**
@@ -159,11 +162,17 @@ public final class Filters {
             return new Result.Refused("there's no comparison called " + parts[1]);
         }
         if (amount.display().unit != comparison.unit() || !amount.display().isStat()) {
-            return new Result.Refused("per:" + comparison.id() + " needs " + kind(comparison.unit()) + ", not " + kind(amount.display()));
+            return new Result.Refused("per:" + comparison.id() + " needs " + kind(comparison.unit()) + ", not " + kind(
+                amount.display()));
         }
 
         final var compared = comparison.amount() * comparisonDisplay(comparison.unit()).per;
-        return new Result.Applied(new Amount(amount.raw() / compared, Display.RATIO, Display.RATIO.decimals, Optional.empty()));
+        return new Result.Applied(new Amount(
+            amount.raw() / compared,
+            Display.RATIO,
+            Display.RATIO.decimals,
+            Optional.empty()
+        ));
     }
 
     // The unit comparisons' amounts are in: blocks (metres) for a distance, and seconds for a
@@ -214,7 +223,12 @@ public final class Filters {
         }
 
         final var previous = amount.previous().get();
-        return new Result.Applied(new Amount(Math.abs(amount.raw() - previous), amount.display(), amount.decimals(), amount.previous()));
+        return new Result.Applied(new Amount(
+            Math.abs(amount.raw() - previous),
+            amount.display(),
+            amount.decimals(),
+            amount.previous()
+        ));
     }
 
     // e.g. `direction:up:down` for "up" if the number went up since the last issue, or "down" if it
@@ -222,7 +236,8 @@ public final class Filters {
     // nothing if there isn't one.
     private static Result direction(Amount amount, String[] parts) {
         if (parts.length < 3 || parts.length > 4) {
-            return new Result.Refused("direction needs two or three words, e.g. direction:up:down or direction:up:down:level");
+            return new Result.Refused(
+                "direction needs two or three words, e.g. direction:up:down or direction:up:down:level");
         }
         if (!amount.display().isStat()) {
             return new Result.Refused("direction needs a stat, not " + kind(amount.display()));

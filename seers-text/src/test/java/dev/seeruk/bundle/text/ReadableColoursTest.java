@@ -55,7 +55,10 @@ public class ReadableColoursTest {
     void darkensVanillasLightColoursUntilReadable(ChatFormatting formatting) {
         final var colour = ReadableColours.readable(TextColor.fromLegacyFormat(formatting), BOOK_PAGE);
 
-        assertTrue(ReadableColours.contrast(colour.getValue(), BOOK_PAGE) >= MIN_CONTRAST, formatting + " isn't readable");
+        assertTrue(
+            ReadableColours.contrast(colour.getValue(), BOOK_PAGE) >= MIN_CONTRAST,
+            formatting + " isn't readable"
+        );
     }
 
     @Test
@@ -90,7 +93,8 @@ public class ReadableColoursTest {
 
     @Test
     void keepsTheRestOfTheStyle() {
-        final var style = Style.EMPTY.withColor(ChatFormatting.WHITE).withBold(true).withClickEvent(new ClickEvent.ChangePage(2));
+        final var style = Style.EMPTY.withColor(ChatFormatting.WHITE).withBold(true).withClickEvent(new ClickEvent.ChangePage(
+            2));
         final var text = Component.literal("Hi").withStyle(style);
 
         assertEquals(

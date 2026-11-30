@@ -74,7 +74,10 @@ public final class TextComponents {
         final var widths = new int[breaks.length - 1];
         for (var character = 0; character < widths.length; character++) {
             final var start = breaks[character];
-            widths[character] = TextWidths.characterWidth(text.substring(start, breaks[character + 1]), bold.get(start));
+            widths[character] = TextWidths.characterWidth(
+                text.substring(start, breaks[character + 1]),
+                bold.get(start)
+            );
         }
         return wrap(line, widths, maxWidth);
     }

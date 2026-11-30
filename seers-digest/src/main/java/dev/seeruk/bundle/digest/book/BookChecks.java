@@ -64,14 +64,20 @@ public final class BookChecks {
         final var contents = book.contents();
         final Map<String, Value> page = Map.of("page", Amount.count(1));
         check(problems, "the contents", contents.title(), List.of(base));
-        check(problems, "the contents", contents.entry(), List.of(base.with(page).with(Map.of("section", Text.of("Section")))));
+        check(
+            problems,
+            "the contents",
+            contents.entry(),
+            List.of(base.with(page).with(Map.of("section", Text.of("Section"))))
+        );
         check(problems, "the contents", contents.hover(), List.of(base.with(page)));
 
         for (final var section : book.sections()) {
             final var where = "section " + section.id();
             check(problems, where, section.title(), List.of(base));
             switch (section) {
-                case Fixed fixed -> fixed.entries().forEach(entry -> check(problems, where, entry.formats(), List.of(base)));
+                case Fixed fixed ->
+                    fixed.entries().forEach(entry -> check(problems, where, entry.formats(), List.of(base)));
                 case Listed listed -> checkListed(problems, where, listed, issue, config, base);
             }
         }
@@ -90,7 +96,12 @@ public final class BookChecks {
     ) {
         final var listVariables = base.with(Map.of("count", Amount.count(1)));
         listed.intro().ifPresent(intro -> check(problems, where, intro, List.of(listVariables)));
-        listed.more().ifPresent(more -> check(problems, where, more, List.of(listVariables.with(Map.of("more", Amount.count(1))))));
+        listed.more().ifPresent(more -> check(
+            problems,
+            where,
+            more,
+            List.of(listVariables.with(Map.of("more", Amount.count(1))))
+        ));
 
         final var items = ListItems.of(listed.source(), issue, config, LOOKUPS);
         check(problems, where, listed.entry().fallback(), itemVariables(listVariables, items));

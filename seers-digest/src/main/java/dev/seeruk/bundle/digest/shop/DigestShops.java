@@ -119,7 +119,11 @@ public final class DigestShops {
         }
 
         if (UNKNOWN.add(id)) {
-            LOGGER.warn("A villager sells for shop '{}', which isn't in {}.yml, so it's lost its job", id, DistributionConfig.FILE);
+            LOGGER.warn(
+                "A villager sells for shop '{}', which isn't in {}.yml, so it's lost its job",
+                id,
+                DistributionConfig.FILE
+            );
         }
         makeJobless(villager);
     }
@@ -201,7 +205,10 @@ public final class DigestShops {
     // No shop, no job, no experience, and no trades, so it finds a job as any villager would
     private static void makeJobless(Villager villager) {
         villager.removeAttached(SHOP);
-        villager.setVillagerData(villager.getVillagerData().withProfession(villager.registryAccess(), VillagerProfession.NONE));
+        villager.setVillagerData(villager.getVillagerData().withProfession(
+            villager.registryAccess(),
+            VillagerProfession.NONE
+        ));
         villager.setVillagerXp(0);
         villager.setOffers(new MerchantOffers());
     }

@@ -38,7 +38,10 @@ public class DigestShopsGameTest {
     private static int publish(GameTestHelper helper, ServerPlayer player) {
         final var server = helper.getLevel().getServer();
         final var number = Archive.nextIssueNumber(server);
-        Archive.add(server, new Issue(number, AT, AT, Map.of(), List.of(player.getUUID()), List.of(), Issue.Moments.EMPTY));
+        Archive.add(
+            server,
+            new Issue(number, AT, AT, Map.of(), List.of(player.getUUID()), List.of(), Issue.Moments.EMPTY)
+        );
         return number;
     }
 
@@ -86,7 +89,10 @@ public class DigestShopsGameTest {
         villager.setBaby(true);
         final var player = playerFacingVillager(helper);
 
-        helper.assertTrue(DigestShops.add(player, shops(shop(0, 1)), "test") instanceof AddResult.Baby, "Baby was added");
+        helper.assertTrue(
+            DigestShops.add(player, shops(shop(0, 1)), "test") instanceof AddResult.Baby,
+            "Baby was added"
+        );
         helper.succeed();
     }
 
@@ -120,7 +126,11 @@ public class DigestShopsGameTest {
             List.of(Optional.of(newer), Optional.of(older)),
             "issues"
         );
-        helper.assertValueEqual(offers.stream().map(offer -> offer.getBaseCostA().getCount()).toList(), List.of(1, 2), "prices");
+        helper.assertValueEqual(
+            offers.stream().map(offer -> offer.getBaseCostA().getCount()).toList(),
+            List.of(1, 2),
+            "prices"
+        );
         helper.assertValueEqual(
             offers.getFirst().getResult().get(DataComponents.WRITTEN_BOOK_CONTENT).pages().size(),
             0,

@@ -84,7 +84,10 @@ public class MomentsGameTest {
             deaths.getFirst().message(),
             new Issue.DeathMessage(
                 "death.attack.player",
-                List.of(new Issue.DeathMessage.Arg.Player(player.getUUID()), new Issue.DeathMessage.Arg.Player(killer.getUUID()))
+                List.of(
+                    new Issue.DeathMessage.Arg.Player(player.getUUID()),
+                    new Issue.DeathMessage.Arg.Player(killer.getUUID())
+                )
             ),
             "message"
         );
@@ -228,7 +231,11 @@ public class MomentsGameTest {
         }
 
         // Seeding again didn't note the saved death, so this one is still a first
-        helper.assertValueEqual(firstsOf(Moments.pending(server), player), List.of("killer:minecraft:endermite"), "firsts");
+        helper.assertValueEqual(
+            firstsOf(Moments.pending(server), player),
+            List.of("killer:minecraft:endermite"),
+            "firsts"
+        );
         helper.succeed();
     }
 

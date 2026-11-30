@@ -260,7 +260,7 @@ public final class BookLayout {
     // The style of the text's last part, so text added after it looks the same. Templates style
     // the text inside a title rather than the title itself, so a title's own style is often empty
     private static Style lastStyle(Component text) {
-        final var last = new Style[] {Style.EMPTY};
+        final var last = new Style[]{Style.EMPTY};
         text.visit(
             (style, content) -> {
                 if (!content.isEmpty()) {

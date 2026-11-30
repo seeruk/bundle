@@ -88,7 +88,10 @@ public class BookChecksTest {
 
     @Test
     void findsValuesThatDoNotExist() {
-        assertEquals(List.of("In section fixed, ${minr.total}: there's nothing called minr.total"), problems(fixed("${minr.total}")));
+        assertEquals(
+            List.of("In section fixed, ${minr.total}: there's nothing called minr.total"),
+            problems(fixed("${minr.total}"))
+        );
     }
 
     @Test
@@ -131,8 +134,20 @@ public class BookChecksTest {
 
     @Test
     void checksRankingsWithTheirGroupsUnit() {
-        final var ranking = Map.<String, Object>of("id", "ranking", "title", "Ranking", "ranking", "miner", "entry", List.of("${value|hours}"));
+        final var ranking = Map.<String, Object>of(
+            "id",
+            "ranking",
+            "title",
+            "Ranking",
+            "ranking",
+            "miner",
+            "entry",
+            List.of("${value|hours}")
+        );
 
-        assertEquals(List.of("In section ranking, ${value|hours}: hours needs a duration, not a count"), problems(ranking));
+        assertEquals(
+            List.of("In section ranking, ${value|hours}: hours needs a duration, not a count"),
+            problems(ranking)
+        );
     }
 }

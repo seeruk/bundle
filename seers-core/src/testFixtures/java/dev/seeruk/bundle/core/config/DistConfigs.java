@@ -20,7 +20,10 @@ public final class DistConfigs {
         final var resource = modId + "/" + name + ".dist.yml";
         final String yaml;
         try (final var stream = DistConfigs.class.getClassLoader().getResourceAsStream(resource)) {
-            yaml = new String(Objects.requireNonNull(stream, resource + " isn't on the classpath").readAllBytes(), StandardCharsets.UTF_8);
+            yaml = new String(
+                Objects.requireNonNull(stream, resource + " isn't on the classpath").readAllBytes(),
+                StandardCharsets.UTF_8
+            );
         } catch (IOException e) {
             throw new AssertionError("Couldn't read " + resource, e);
         }

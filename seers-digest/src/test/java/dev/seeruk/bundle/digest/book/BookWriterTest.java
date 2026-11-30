@@ -11,8 +11,8 @@ import dev.seeruk.bundle.digest.NightHours;
 import dev.seeruk.bundle.digest.api.Issue;
 import dev.seeruk.bundle.digest.api.Issue.GroupResult;
 import dev.seeruk.bundle.digest.api.Issue.PlayerTotal;
-import net.minecraft.advancements.AdvancementType;
 import net.minecraft.SharedConstants;
+import net.minecraft.advancements.AdvancementType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.Bootstrap;
 import org.junit.jupiter.api.BeforeAll;
@@ -82,7 +82,10 @@ public class BookWriterTest {
 
     // A death message whose key isn't translated, so it's used as the format, e.g. "%s fell"
     private static Issue.DeathMessage message(String format, UUID... players) {
-        return new Issue.DeathMessage(format, Arrays.stream(players).<Issue.DeathMessage.Arg>map(Issue.DeathMessage.Arg.Player::new).toList());
+        return new Issue.DeathMessage(
+            format,
+            Arrays.stream(players).<Issue.DeathMessage.Arg>map(Issue.DeathMessage.Arg.Player::new).toList()
+        );
     }
 
     private static Issue.Death death(UUID player, String cause, Optional<String> killer, Instant at) {
@@ -107,20 +110,22 @@ public class BookWriterTest {
     }
 
     private static BookConfig book(String cover, String sections) {
-        return TestConfigs.parse("""
-            title: "Seer's Digest"
-            author: "The Editors"
-            date_format: "d MMM yyyy"
-            cover:
-              align: centre
-              template: "%s"
-            contents:
-              title: "Contents"
-              entry: "${section} - ${page}"
-              hover: "Go to page ${page}"
-            continued: " (cont.)"
-            sections:
-            %s""".formatted(cover, sections.indent(2)), BookConfig.CODEC);
+        return TestConfigs.parse(
+            """
+                title: "Seer's Digest"
+                author: "The Editors"
+                date_format: "d MMM yyyy"
+                cover:
+                  align: centre
+                  template: "%s"
+                contents:
+                  title: "Contents"
+                  entry: "${section} - ${page}"
+                  hover: "Go to page ${page}"
+                continued: " (cont.)"
+                sections:
+                %s""".formatted(cover, sections.indent(2)), BookConfig.CODEC
+        );
     }
 
     // A fixed section with each entry's formats (as YAML lists)
@@ -186,10 +191,12 @@ public class BookWriterTest {
 
     @Test
     void fillsInTitles() {
-        final var written = write(issue(), book("""
-            - id: news
-              title: "${issue.period} news"
-              entries: [{formats: ["Hi"]}]""")).sections().getFirst();
+        final var written = write(
+            issue(), book("""
+                - id: news
+                  title: "${issue.period} news"
+                  entries: [{formats: ["Hi"]}]""")
+        ).sections().getFirst();
 
         assertEquals("Daily news", written.title().getString());
     }
@@ -217,7 +224,10 @@ public class BookWriterTest {
 
         // Across many issues, so it can't pass by chance
         final var first = IntStream.rangeClosed(1, 50).mapToObj(number -> entries(write(issue(number), book))).toList();
-        final var second = IntStream.rangeClosed(1, 50).mapToObj(number -> entries(write(issue(number), book))).toList();
+        final var second = IntStream.rangeClosed(1, 50).mapToObj(number -> entries(write(
+            issue(number),
+            book
+        ))).toList();
 
         assertEquals(first, second);
     }
@@ -233,11 +243,13 @@ public class BookWriterTest {
 
     @Test
     void leavesOutEntriesAndSectionsWithNothingThatReadsWell() {
-        final var written = write(issue(), book(fixed("[\"${nobody}\"]") + """
-
-            - id: other
-              title: "Other"
-              entries: [{formats: ["Kept"]}, {formats: ["${nobody}"]}]"""));
+        final var written = write(
+            issue(), book(fixed("[\"${nobody}\"]") + """
+                
+                - id: other
+                  title: "Other"
+                  entries: [{formats: ["Kept"]}, {formats: ["${nobody}"]}]""")
+        );
 
         assertEquals(1, written.sections().size());
         assertEquals(List.of("Kept"), entries(written));
@@ -245,7 +257,10 @@ public class BookWriterTest {
 
     @Test
     void writesAnEntryForEachItemAfterTheIntro() {
-        final var written = write(issue(1, Map.of(), List.of(), deaths(2)), book(listed("list: deaths", 0, "[\"${player} died\"]")));
+        final var written = write(
+            issue(1, Map.of(), List.of(), deaths(2)),
+            book(listed("list: deaths", 0, "[\"${player} died\"]"))
+        );
 
         assertEquals(List.of("2 items", "Seer died", "Seer died"), entries(written));
     }
@@ -257,7 +272,10 @@ public class BookWriterTest {
 
     @Test
     void countsItemsLeftOutByTheLimitAndTheLayout() {
-        final var more = write(issue(1, Map.of(), List.of(), deaths(5)), book(listed("list: deaths", 2, "[\"${player}\"]")))
+        final var more = write(
+            issue(1, Map.of(), List.of(), deaths(5)),
+            book(listed("list: deaths", 2, "[\"${player}\"]"))
+        )
             .sections().getFirst().more();
 
         assertEquals(Optional.of("3 more"), more.apply(0).map(Component::getString));
@@ -269,27 +287,41 @@ public class BookWriterTest {
     @Test
     void countsItemsThatCantBeWrittenAsLeftOut() {
         // Only the zombie's death has a killer to write
-        final var deaths = new Issue.Moments(List.of(
-            death(SEER, Optional.of("minecraft:zombie"), STARTED),
-            death(ALEX, Optional.empty(), STARTED)
-        ), List.of(), List.of());
-        final var section = write(issue(1, Map.of(), List.of(), deaths), book(listed("list: deaths", 0, "[\"${player} was killed by ${killer}\"]")))
+        final var deaths = new Issue.Moments(
+            List.of(
+                death(SEER, Optional.of("minecraft:zombie"), STARTED),
+                death(ALEX, Optional.empty(), STARTED)
+            ), List.of(), List.of()
+        );
+        final var section = write(
+            issue(1, Map.of(), List.of(), deaths),
+            book(listed("list: deaths", 0, "[\"${player} was killed by ${killer}\"]"))
+        )
             .sections().getFirst();
 
-        assertEquals(List.of("2 items", "Seer was killed by Zombie"), section.entries().stream().map(Component::getString).toList());
+        assertEquals(
+            List.of("2 items", "Seer was killed by Zombie"),
+            section.entries().stream().map(Component::getString).toList()
+        );
         assertEquals(Optional.of("1 more"), section.more().apply(0).map(Component::getString));
     }
 
     @Test
     void leavesOutListsWhereNoItemCanBeWritten() {
-        final var written = write(issue(1, Map.of(), List.of(), deaths(2)), book(listed("list: deaths", 0, "[\"${player} was killed by ${killer}\"]")));
+        final var written = write(
+            issue(1, Map.of(), List.of(), deaths(2)),
+            book(listed("list: deaths", 0, "[\"${player} was killed by ${killer}\"]"))
+        );
 
         assertEquals(List.of(), written.sections());
     }
 
     @Test
     void saysNothingMoreIfNothingWasLeftOut() {
-        final var more = write(issue(1, Map.of(), List.of(), deaths(2)), book(listed("list: deaths", 0, "[\"${player}\"]")))
+        final var more = write(
+            issue(1, Map.of(), List.of(), deaths(2)),
+            book(listed("list: deaths", 0, "[\"${player}\"]"))
+        )
             .sections().getFirst().more();
 
         assertEquals(Optional.empty(), more.apply(0));
@@ -303,7 +335,10 @@ public class BookWriterTest {
             "angler", GroupResult.EMPTY
         );
         final var entry = "{miner: [\"${player} mined ${value|plural:block}\"], default: [\"${group}: ${player}, ${value}\"]}";
-        final var written = write(issue(1, groups, List.of(), Issue.Moments.EMPTY), book(listed("list: leaders", 0, entry)));
+        final var written = write(
+            issue(1, groups, List.of(), Issue.Moments.EMPTY),
+            book(listed("list: leaders", 0, entry))
+        );
 
         // In the config's order, leaving out groups nobody scored in
         assertEquals(List.of("2 items", "Seer mined 5 blocks", "Night owl: Alex, 1"), entries(written));
@@ -311,18 +346,30 @@ public class BookWriterTest {
 
     @Test
     void ranksAGroupsPlayers() {
-        final var groups = Map.of("miner", new GroupResult(8, List.of(new PlayerTotal(ALEX, 5), new PlayerTotal(SEER, 3))));
-        final var written = write(issue(1, groups, List.of(), Issue.Moments.EMPTY), book(listed("ranking: miner", 0, "[\"${rank}. ${player}, ${value}\"]")));
+        final var groups = Map.of(
+            "miner",
+            new GroupResult(8, List.of(new PlayerTotal(ALEX, 5), new PlayerTotal(SEER, 3)))
+        );
+        final var written = write(
+            issue(1, groups, List.of(), Issue.Moments.EMPTY),
+            book(listed("ranking: miner", 0, "[\"${rank}. ${player}, ${value}\"]"))
+        );
 
         assertEquals(List.of("2 items", "1. Alex, 5", "2. Seer, 3"), entries(written));
     }
 
     @Test
     void givesGroupsTheirLeadersAndTotals() {
-        final var groups = Map.of("miner", new GroupResult(8, List.of(new PlayerTotal(ALEX, 5), new PlayerTotal(SEER, 3))));
+        final var groups = Map.of(
+            "miner",
+            new GroupResult(8, List.of(new PlayerTotal(ALEX, 5), new PlayerTotal(SEER, 3)))
+        );
         final var written = write(
             issue(1, groups, List.of(), Issue.Moments.EMPTY),
-            book(fixed("[\"${miner.leader} led ${miner.players} with ${miner.leader.value} of ${miner.total}\"]", "[\"${angler.leader}\"]"))
+            book(fixed(
+                "[\"${miner.leader} led ${miner.players} with ${miner.leader.value} of ${miner.total}\"]",
+                "[\"${angler.leader}\"]"
+            ))
         );
 
         assertEquals(List.of("Alex led 2 with 5 of 8"), entries(written));
@@ -340,7 +387,10 @@ public class BookWriterTest {
             death(ALEX, Optional.of("minecraft:zombie"), STARTED)
         );
         final var moments = new Issue.Moments(deaths, List.of(), List.of());
-        final var written = write(issue(1, Map.of(), List.of(), moments), book(listed("list: deaths", 0, "[\"${player}, ${killer}, ${times}\"]")));
+        final var written = write(
+            issue(1, Map.of(), List.of(), moments),
+            book(listed("list: deaths", 0, "[\"${player}, ${killer}, ${times}\"]"))
+        );
 
         // Ties stay in the order they first happened
         assertEquals(
@@ -365,9 +415,19 @@ public class BookWriterTest {
 
     @Test
     void writesDeathMessagesWithPlayersNamesAsTheyAreNow() {
-        final var death = new Issue.Death(SEER, "minecraft:player_attack", Optional.of("minecraft:player"), Optional.of(ALEX), message("%s was beaten by %s", SEER, ALEX), STARTED);
+        final var death = new Issue.Death(
+            SEER,
+            "minecraft:player_attack",
+            Optional.of("minecraft:player"),
+            Optional.of(ALEX),
+            message("%s was beaten by %s", SEER, ALEX),
+            STARTED
+        );
         final var moments = new Issue.Moments(List.of(death), List.of(), List.of());
-        final var written = write(issue(1, Map.of(), List.of(), moments), book(listed("list: deaths", 0, "[\"${message} (${killer})\"]")));
+        final var written = write(
+            issue(1, Map.of(), List.of(), moments),
+            book(listed("list: deaths", 0, "[\"${message} (${killer})\"]"))
+        );
 
         // A player who killed them is named, rather than called a player
         assertEquals(List.of("1 item", "Seer was beaten by Alex (Alex)"), entries(written));
@@ -389,7 +449,13 @@ public class BookWriterTest {
         final var written = write(issue(1, Map.of(), List.of(), moments), book(listed("list: advancements", 0, entry)));
 
         assertEquals(
-            List.of("4 items", "Seer beat Challenge", "Alex earned Goal", "Seer earned Deep task", "Seer and Alex earned Shallow task"),
+            List.of(
+                "4 items",
+                "Seer beat Challenge",
+                "Alex earned Goal",
+                "Seer earned Deep task",
+                "Seer and Alex earned Shallow task"
+            ),
             entries(written)
         );
     }
@@ -399,8 +465,22 @@ public class BookWriterTest {
         final var shot = ENDED.minusSeconds(2);
         final var knocked = ENDED.minusSeconds(1);
         final var deaths = List.of(
-            new Issue.Death(ALEX, "minecraft:arrow", Optional.of("minecraft:skeleton"), Optional.empty(), message("%s was shot", ALEX), shot),
-            new Issue.Death(ALEX, "minecraft:fall", Optional.of("minecraft:skeleton"), Optional.empty(), message("%s was knocked off", ALEX), knocked),
+            new Issue.Death(
+                ALEX,
+                "minecraft:arrow",
+                Optional.of("minecraft:skeleton"),
+                Optional.empty(),
+                message("%s was shot", ALEX),
+                shot
+            ),
+            new Issue.Death(
+                ALEX,
+                "minecraft:fall",
+                Optional.of("minecraft:skeleton"),
+                Optional.empty(),
+                message("%s was knocked off", ALEX),
+                knocked
+            ),
             death(SEER, Optional.empty(), ENDED)
         );
         final var firsts = List.of(
@@ -416,7 +496,13 @@ public class BookWriterTest {
         final var written = write(issue(1, Map.of(), List.of(), moments), book(listed("list: firsts", 0, entry)));
 
         assertEquals(
-            List.of("4 items", "Seer first earned Goal", "Alex first met Skeleton", "Alex was knocked off, new for Skeleton", "Seer died first"),
+            List.of(
+                "4 items",
+                "Seer first earned Goal",
+                "Alex first met Skeleton",
+                "Alex was knocked off, new for Skeleton",
+                "Seer died first"
+            ),
             entries(written)
         );
     }
@@ -429,7 +515,8 @@ public class BookWriterTest {
 
     @Test
     void showsTheLastIssuesValues() {
-        final var book = book(fixed("[\"${previous.miner.leader} mined ${previous.miner.total} in issue ${previous.issue.number}\"]"));
+        final var book = book(fixed(
+            "[\"${previous.miner.leader} mined ${previous.miner.total} in issue ${previous.issue.number}\"]"));
 
         final var written = write(mined(2, 150), Optional.of(mined(1, 100)), book);
 

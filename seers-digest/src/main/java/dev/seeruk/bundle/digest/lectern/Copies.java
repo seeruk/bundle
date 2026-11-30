@@ -35,11 +35,13 @@ public final class Copies {
      * Counts a copy of the issue taken by the player. Copies of any other issue are forgotten.
      */
     public static void recordTaken(MinecraftServer server, int issue, UUID player) {
-        TAKEN.update(server, taken -> {
-            final var players = new HashMap<>(taken.issue() == issue ? taken.players() : Map.of());
-            players.merge(player, 1, Integer::sum);
-            return new Taken(issue, Map.copyOf(players));
-        });
+        TAKEN.update(
+            server, taken -> {
+                final var players = new HashMap<>(taken.issue() == issue ? taken.players() : Map.of());
+                players.merge(player, 1, Integer::sum);
+                return new Taken(issue, Map.copyOf(players));
+            }
+        );
     }
 
     /**

@@ -32,8 +32,15 @@ public class SeersLeaders implements ModInitializer {
             LeadersCommand.register(dispatcher, config));
 
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
-            config.categories().forEach(category -> AllPlayerStats.unknownNames(server, category.stats()).forEach(name ->
-                LOGGER.warn("Category '{}' uses '{}', which isn't a stat (yet), so it's counted as 0", category.id(), name)));
+            config.categories().forEach(category -> AllPlayerStats.unknownNames(
+                server,
+                category.stats()
+            ).forEach(name ->
+                LOGGER.warn(
+                    "Category '{}' uses '{}', which isn't a stat (yet), so it's counted as 0",
+                    category.id(),
+                    name
+                )));
             Leaders.forgetRemovedResults(server, config);
             Periods.forgetRemoved(server, config);
             Leaders.refresh(server, config);

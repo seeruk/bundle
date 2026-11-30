@@ -70,15 +70,17 @@ public class DigestBooksGameTest {
         final var server = helper.getLevel().getServer();
         final var player = player(helper);
         final var previous = issue(helper, player);
-        Archive.add(server, new Issue(
-            previous.number(),
-            STARTED,
-            ENDED,
-            Map.of(),
-            List.of(player.getUUID(), player(helper).getUUID(), player(helper).getUUID()),
-            List.of(),
-            Issue.Moments.EMPTY
-        ));
+        Archive.add(
+            server, new Issue(
+                previous.number(),
+                STARTED,
+                ENDED,
+                Map.of(),
+                List.of(player.getUUID(), player(helper).getUUID(), player(helper).getUUID()),
+                List.of(),
+                Issue.Moments.EMPTY
+            )
+        );
         // Pages are wrapped to fit, dropping the spaces they're wrapped at
         final var text = DigestBooks.create(server, config(), book(), issue(helper, player))
             .get(DataComponents.WRITTEN_BOOK_CONTENT)
@@ -143,7 +145,10 @@ public class DigestBooksGameTest {
             .map(page -> page.raw().getString())
             .toList();
 
-        helper.assertTrue(text.stream().anyMatch(page -> page.contains("Stone Age")), "Advancement's title wasn't in the book: " + text);
+        helper.assertTrue(
+            text.stream().anyMatch(page -> page.contains("Stone Age")),
+            "Advancement's title wasn't in the book: " + text
+        );
 
         helper.succeed();
     }
@@ -200,7 +205,10 @@ public class DigestBooksGameTest {
                 "test:cause_" + index,
                 Optional.empty(),
                 Optional.empty(),
-                new Issue.DeathMessage("death.attack.fall", List.of(new Issue.DeathMessage.Arg.Player(player.getUUID()))),
+                new Issue.DeathMessage(
+                    "death.attack.fall",
+                    List.of(new Issue.DeathMessage.Arg.Player(player.getUUID()))
+                ),
                 STARTED
             ))
             .toList();
@@ -214,10 +222,18 @@ public class DigestBooksGameTest {
             base.newPlayers(),
             new Issue.Moments(deaths, List.of(), List.of())
         );
-        final var content = DigestBooks.create(server, config(), book(), issue).get(DataComponents.WRITTEN_BOOK_CONTENT);
+        final var content = DigestBooks.create(
+            server,
+            config(),
+            book(),
+            issue
+        ).get(DataComponents.WRITTEN_BOOK_CONTENT);
 
         final var contents = content.pages().get(1).raw().getString();
-        helper.assertTrue(content.pages().size() <= BookLayout.MAX_PAGES, "Book has " + content.pages().size() + " pages");
+        helper.assertTrue(
+            content.pages().size() <= BookLayout.MAX_PAGES,
+            "Book has " + content.pages().size() + " pages"
+        );
         helper.assertTrue(contents.contains("Headlines"), "Headlines were left out: " + contents);
         helper.assertFalse(contents.contains("Deaths"), "Deaths weren't left out: " + contents);
 

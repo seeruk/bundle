@@ -86,7 +86,10 @@ public class BookLayoutTest {
     void startsWithTheCoverThenTheContents() {
         final var pages = layOut(List.of(section("Awards", Component.literal("Miner"))));
 
-        assertEquals(List.of(List.of("Cover"), List.of("Contents", "Awards - 3"), List.of("Awards", "", "Miner")), pages);
+        assertEquals(
+            List.of(List.of("Cover"), List.of("Contents", "Awards - 3"), List.of("Awards", "", "Miner")),
+            pages
+        );
     }
 
     @Test
@@ -179,7 +182,12 @@ public class BookLayoutTest {
     void centresTheCoverWhenItsCentred() {
         // aa is 12 pixels wide, leaving 102 on a 114 pixel page, so 13 spaces of 4 pixels are
         // nearest to half of it
-        final var pages = BookLayout.layOut(new WrittenBook(Component.literal("aa\n\naa"), true, List.of(), WORDING)).pages();
+        final var pages = BookLayout.layOut(new WrittenBook(
+            Component.literal("aa\n\naa"),
+            true,
+            List.of(),
+            WORDING
+        )).pages();
 
         assertEquals(" ".repeat(13) + "aa\n\n" + " ".repeat(13) + "aa", pages.getFirst().getString());
     }
@@ -212,7 +220,12 @@ public class BookLayoutTest {
             (title, page) -> Component.literal(title.getString()),
             page -> Component.literal("Go to page " + page)
         );
-        final var book = new WrittenBook(Component.literal("Cover"), false, List.of(section("One", entry(30))), wording);
+        final var book = new WrittenBook(
+            Component.literal("Cover"),
+            false,
+            List.of(section("One", entry(30))),
+            wording
+        );
         final var page = Arrays.asList(BookLayout.layOut(book).pages().get(3).getString().split("\n", -1));
 
         assertEquals("One", page.get(0));
@@ -223,7 +236,12 @@ public class BookLayoutTest {
     @Test
     void marksCarriedOnTitlesInTheTitlesStyle() {
         final var style = Style.EMPTY.withBold(true).withColor(ChatFormatting.DARK_RED);
-        final var section = new BookSection(Component.literal("One").withStyle(style), List.of(entry(12)), 0, left -> Optional.empty());
+        final var section = new BookSection(
+            Component.literal("One").withStyle(style),
+            List.of(entry(12)),
+            0,
+            left -> Optional.empty()
+        );
         final var pages = BookLayout.layOut(book(List.of(section))).pages();
 
         assertEquals(
@@ -240,7 +258,10 @@ public class BookLayoutTest {
         final var section = new BookSection(title, List.of(entry(12)), 0, left -> Optional.empty());
         final var pages = BookLayout.layOut(book(List.of(section))).pages();
 
-        assertEquals(List.of(chunk("One", style), chunk(" (cont.)", style)), TextChunks.chunks(pages.get(3)).subList(0, 2));
+        assertEquals(
+            List.of(chunk("One", style), chunk(" (cont.)", style)),
+            TextChunks.chunks(pages.get(3)).subList(0, 2)
+        );
     }
 
     @Test
@@ -251,7 +272,12 @@ public class BookLayoutTest {
             (title, page) -> Component.empty().append(title).append(" (S. " + page + ")"),
             page -> Component.literal("Seite " + page)
         );
-        final var book = BookLayout.layOut(new WrittenBook(Component.literal("Cover"), false, List.of(section("One", entry(12))), wording));
+        final var book = BookLayout.layOut(new WrittenBook(
+            Component.literal("Cover"),
+            false,
+            List.of(section("One", entry(12))),
+            wording
+        ));
 
         assertEquals("Inhalt\nOne (S. 3)", book.pages().get(1).getString());
         assertEquals("One (Forts.)\n12", book.pages().get(3).getString());
@@ -268,7 +294,10 @@ public class BookLayoutTest {
     void leavesTitlesStyledAsTheyAre() {
         final var pages = BookLayout.layOut(book(List.of(section("One", entry(1))))).pages();
 
-        assertTrue(TextChunks.chunks(pages.get(2)).stream().noneMatch(chunk -> chunk.style().isBold()), "Title was made bold");
+        assertTrue(
+            TextChunks.chunks(pages.get(2)).stream().noneMatch(chunk -> chunk.style().isBold()),
+            "Title was made bold"
+        );
     }
 
     @Test
@@ -328,7 +357,10 @@ public class BookLayoutTest {
         final var sections = IntStream.rangeClosed(1, 13).mapToObj(index -> section("a".repeat(14), entry(1))).toList();
         final var book = BookLayout.layOut(book(sections));
 
-        assertEquals(List.of("Contents", "a".repeat(14) + " - 4"), List.of(book.pages().get(1).getString().split("\n")).subList(0, 2));
+        assertEquals(
+            List.of("Contents", "a".repeat(14) + " - 4"),
+            List.of(book.pages().get(1).getString().split("\n")).subList(0, 2)
+        );
         assertEquals(List.of("a".repeat(14), "", "1"), List.of(book.pages().get(3).getString().split("\n")));
         assertEquals(1 + 2 + 13, book.pages().size());
     }

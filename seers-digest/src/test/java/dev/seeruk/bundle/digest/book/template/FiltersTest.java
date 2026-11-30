@@ -26,24 +26,26 @@ public class FiltersTest {
     );
 
     // An hour is 72,000 ticks, and a block is 100 centimetres
-    private static final Variables VARIABLES = new Variables(Map.ofEntries(
-        Map.entry("one", Amount.count(1)),
-        Map.entry("three", Amount.count(3)),
-        Map.entry("big", Amount.count(1_234_567)),
-        Map.entry("zero", Amount.count(0)),
-        Map.entry("distance", Amount.of(250_000, StatUnit.DISTANCE)),
-        Map.entry("hour", Amount.of(72_000, StatUnit.DURATION)),
-        Map.entry("long", Amount.of(72_000 * 30, StatUnit.DURATION)),
-        Map.entry("longer", Amount.of(72_000 * 30 + 36_000, StatUnit.DURATION)),
-        Map.entry("almost", Amount.of(72_000 + 2_000, StatUnit.DURATION)),
-        Map.entry("moment", Amount.of(2_000, StatUnit.DURATION)),
-        Map.entry("name", Value.Text.of("Seer")),
-        Map.entry("grew", Amount.count(112).withPrevious(100)),
-        Map.entry("shrank", Amount.count(90).withPrevious(100)),
-        Map.entry("same", Amount.count(100).withPrevious(100)),
-        Map.entry("from_zero", Amount.count(5).withPrevious(0)),
-        Map.entry("travelled", Amount.of(250_000, StatUnit.DISTANCE).withPrevious(200_000))
-    ), new Filters(COMPARISONS));
+    private static final Variables VARIABLES = new Variables(
+        Map.ofEntries(
+            Map.entry("one", Amount.count(1)),
+            Map.entry("three", Amount.count(3)),
+            Map.entry("big", Amount.count(1_234_567)),
+            Map.entry("zero", Amount.count(0)),
+            Map.entry("distance", Amount.of(250_000, StatUnit.DISTANCE)),
+            Map.entry("hour", Amount.of(72_000, StatUnit.DURATION)),
+            Map.entry("long", Amount.of(72_000 * 30, StatUnit.DURATION)),
+            Map.entry("longer", Amount.of(72_000 * 30 + 36_000, StatUnit.DURATION)),
+            Map.entry("almost", Amount.of(72_000 + 2_000, StatUnit.DURATION)),
+            Map.entry("moment", Amount.of(2_000, StatUnit.DURATION)),
+            Map.entry("name", Value.Text.of("Seer")),
+            Map.entry("grew", Amount.count(112).withPrevious(100)),
+            Map.entry("shrank", Amount.count(90).withPrevious(100)),
+            Map.entry("same", Amount.count(100).withPrevious(100)),
+            Map.entry("from_zero", Amount.count(5).withPrevious(0)),
+            Map.entry("travelled", Amount.of(250_000, StatUnit.DISTANCE).withPrevious(200_000))
+        ), new Filters(COMPARISONS)
+    );
 
     @BeforeAll
     static void bootstrap() {
@@ -68,8 +70,16 @@ public class FiltersTest {
             Arguments.of("Agrees with numbers other than 1", "three|agree:was:were", Optional.of("were")),
             Arguments.of("Agrees by the number as it's shown", "almost|agree:is:are", Optional.of("is")),
             Arguments.of("Shows nothing for agreement without both words", "three|agree:was", Optional.empty()),
-            Arguments.of("Keeps numbers at least the bound", "three|at_least:3|plural:player", Optional.of("3 players")),
-            Arguments.of("Shows nothing for numbers below the bound", "zero|at_least:1|plural:player", Optional.empty()),
+            Arguments.of(
+                "Keeps numbers at least the bound",
+                "three|at_least:3|plural:player",
+                Optional.of("3 players")
+            ),
+            Arguments.of(
+                "Shows nothing for numbers below the bound",
+                "zero|at_least:1|plural:player",
+                Optional.empty()
+            ),
             Arguments.of("Keeps numbers at most the bound", "one|at_most:1", Optional.of("1")),
             Arguments.of("Shows nothing for numbers above the bound", "three|at_most:1", Optional.empty()),
             Arguments.of("Bounds by the number as it's shown", "almost|at_most:1", Optional.of("1")),
@@ -91,7 +101,11 @@ public class FiltersTest {
             Arguments.of("Compares with a comparison", "distance|per:pool_length", Optional.of("50")),
             Arguments.of("Compares to 2 places", "big|per:pool_volume", Optional.of("493.83")),
             Arguments.of("Compares durations in seconds", "long|per:minecraft_day", Optional.of("90")),
-            Arguments.of("Compares whatever unit the number is shown in", "distance|km|per:pool_length", Optional.of("50")),
+            Arguments.of(
+                "Compares whatever unit the number is shown in",
+                "distance|km|per:pool_length",
+                Optional.of("50")
+            ),
             Arguments.of("Shows nothing for comparisons of other units", "hour|per:pool_length", Optional.empty()),
             Arguments.of("Shows ratios as percentages", "three|per:pool_volume|percent|round:2", Optional.of("0.12%")),
             Arguments.of("Shows nothing for percentages shown as 0", "three|per:pool_volume|percent", Optional.empty()),
@@ -105,8 +119,16 @@ public class FiltersTest {
             Arguments.of("Says a number went up", "grew|direction:up:down", Optional.of("up")),
             Arguments.of("Says a number went down", "shrank|direction:up:down", Optional.of("down")),
             Arguments.of("Says a number stayed the same", "same|direction:up:down:level", Optional.of("level")),
-            Arguments.of("Shows nothing for the same number without a word for it", "same|direction:up:down", Optional.empty()),
-            Arguments.of("Shows nothing for directions without a last issue", "three|direction:up:down", Optional.empty())
+            Arguments.of(
+                "Shows nothing for the same number without a word for it",
+                "same|direction:up:down",
+                Optional.empty()
+            ),
+            Arguments.of(
+                "Shows nothing for directions without a last issue",
+                "three|direction:up:down",
+                Optional.empty()
+            )
         );
     }
 
@@ -121,18 +143,38 @@ public class FiltersTest {
             Arguments.of("Finds unknown values", "nobody", Optional.of("there's nothing called nobody")),
             Arguments.of("Finds unknown filters", "three|loudly", Optional.of("there's no filter called loudly")),
             Arguments.of("Finds filters on text", "name|plural:name", Optional.of("plural needs a number, not text")),
-            Arguments.of("Finds units that don't fit", "distance|hours", Optional.of("hours needs a duration, not a distance")),
+            Arguments.of(
+                "Finds units that don't fit",
+                "distance|hours",
+                Optional.of("hours needs a duration, not a distance")
+            ),
             Arguments.of("Finds missing words", "three|plural", Optional.of("plural needs a word, e.g. plural:player")),
-            Arguments.of("Finds unknown comparisons", "distance|per:sun", Optional.of("there's no comparison called sun")),
+            Arguments.of(
+                "Finds unknown comparisons",
+                "distance|per:sun",
+                Optional.of("there's no comparison called sun")
+            ),
             Arguments.of(
                 "Finds comparisons of other units",
                 "hour|per:pool_length",
                 Optional.of("per:pool_length needs a distance, not a duration")
             ),
-            Arguments.of("Finds changes of ratios", "distance|per:pool_length|change", Optional.of("change needs a stat, not a ratio")),
+            Arguments.of(
+                "Finds changes of ratios",
+                "distance|per:pool_length|change",
+                Optional.of("change needs a stat, not a ratio")
+            ),
             Arguments.of("Passes over filters that don't read well", "zero|at_least:1|plural:player", Optional.empty()),
-            Arguments.of("Checks filters after those that don't read well", "zero|at_least:1|km", Optional.of("km needs a distance, not a count")),
-            Arguments.of("Finds nothing wrong with changes without a last issue", "three|change|percent", Optional.empty())
+            Arguments.of(
+                "Checks filters after those that don't read well",
+                "zero|at_least:1|km",
+                Optional.of("km needs a distance, not a count")
+            ),
+            Arguments.of(
+                "Finds nothing wrong with changes without a last issue",
+                "three|change|percent",
+                Optional.empty()
+            )
         );
     }
 

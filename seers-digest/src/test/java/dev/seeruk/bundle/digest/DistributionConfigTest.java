@@ -52,7 +52,11 @@ public class DistributionConfigTest {
 
     @Test
     void readsTheShippedConfig() {
-        assertDoesNotThrow(() -> DistConfigs.read(SeersDigest.MOD_ID, DistributionConfig.FILE, DistributionConfig.CODEC));
+        assertDoesNotThrow(() -> DistConfigs.read(
+            SeersDigest.MOD_ID,
+            DistributionConfig.FILE,
+            DistributionConfig.CODEC
+        ));
     }
 
     @Test

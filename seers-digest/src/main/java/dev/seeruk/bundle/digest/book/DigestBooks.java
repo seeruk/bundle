@@ -77,13 +77,15 @@ public final class DigestBooks {
 
     private static ItemStack written(String title, String author, List<Component> pages) {
         final var stack = new ItemStack(Items.WRITTEN_BOOK);
-        stack.set(DataComponents.WRITTEN_BOOK_CONTENT, new WrittenBookContent(
-            Filterable.passThrough(title),
-            author,
-            COPY_OF_COPY,
-            pages.stream().map(Filterable::passThrough).toList(),
-            true
-        ));
+        stack.set(
+            DataComponents.WRITTEN_BOOK_CONTENT, new WrittenBookContent(
+                Filterable.passThrough(title),
+                author,
+                COPY_OF_COPY,
+                pages.stream().map(Filterable::passThrough).toList(),
+                true
+            )
+        );
         return stack;
     }
 

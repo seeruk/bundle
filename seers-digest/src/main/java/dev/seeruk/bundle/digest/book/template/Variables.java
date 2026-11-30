@@ -53,7 +53,10 @@ public final class Variables {
     // What each of the template's placeholders shows, for those that read well
     private Map<String, Component> filled(TextTemplate template) {
         final var filled = new HashMap<String, Component>();
-        template.placeholders().forEach(placeholder -> fill(placeholder).ifPresent(value -> filled.put(placeholder, value)));
+        template.placeholders().forEach(placeholder -> fill(placeholder).ifPresent(value -> filled.put(
+            placeholder,
+            value
+        )));
         return filled;
     }
 
@@ -75,7 +78,8 @@ public final class Variables {
 
         return value.flatMap(found -> switch (found) {
             case Text text -> Optional.of(text.text());
-            case Amount amount -> amount.readsWell() ? Optional.of(Component.literal(amount.shown())) : Optional.empty();
+            case Amount amount ->
+                amount.readsWell() ? Optional.of(Component.literal(amount.shown())) : Optional.empty();
         });
     }
 

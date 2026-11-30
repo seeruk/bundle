@@ -27,7 +27,14 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class BookConfigTest {
-    private static final Map<String, Object> FIXED = Map.of("id", "headlines", "title", "Headlines", "entries", List.of(Map.of("formats", List.of("Hi"))));
+    private static final Map<String, Object> FIXED = Map.of(
+        "id",
+        "headlines",
+        "title",
+        "Headlines",
+        "entries",
+        List.of(Map.of("formats", List.of("Hi")))
+    );
 
     @BeforeAll
     static void bootstrap() {
@@ -86,7 +93,16 @@ public class BookConfigTest {
     @Test
     void readsListSections() {
         final var section = new HashMap<>(listed("deaths", List.of("${player} died")));
-        section.putAll(Map.of("max_pages", 3, "limit", 10, "intro", List.of("Deaths"), "more", List.of("${more} more")));
+        section.putAll(Map.of(
+            "max_pages",
+            3,
+            "limit",
+            10,
+            "intro",
+            List.of("Deaths"),
+            "more",
+            List.of("${more} more")
+        ));
         final var listed = assertInstanceOf(Listed.class, parseSection(section).getOrThrow().sections().getFirst());
 
         assertEquals(new ListSource(ListSource.Kind.DEATHS, Optional.empty()), listed.source());
@@ -135,7 +151,10 @@ public class BookConfigTest {
 
     @Test
     void readsDeathsAdvancementsAndFirstsWrittenForTheirKeys() {
-        final var advancements = listed("advancements", Map.of("challenge", List.of("${players}"), "default", List.of("${players}")));
+        final var advancements = listed(
+            "advancements",
+            Map.of("challenge", List.of("${players}"), "default", List.of("${players}"))
+        );
         final var firsts = listed("firsts", Map.of("killer", List.of("${killer}"), "default", List.of("${player}")));
         final var deaths = listed("deaths", Map.of("once", List.of("${message}"), "default", List.of("${message}")));
 
@@ -146,7 +165,10 @@ public class BookConfigTest {
 
     @Test
     void refusesKeysTheListsItemsCantHave() {
-        assertTrue(parseSection(listed("advancements", Map.of("miner", List.of("${players}"), "default", List.of("${players}")))).isError());
+        assertTrue(parseSection(listed(
+            "advancements",
+            Map.of("miner", List.of("${players}"), "default", List.of("${players}"))
+        )).isError());
     }
 
     @Test
@@ -171,7 +193,14 @@ public class BookConfigTest {
 
     @Test
     void refusesEntriesWithNoFormats() {
-        assertTrue(parseSection(Map.of("id", "empty", "title", "Empty", "entries", List.of(Map.of("formats", List.of())))).isError());
+        assertTrue(parseSection(Map.of(
+            "id",
+            "empty",
+            "title",
+            "Empty",
+            "entries",
+            List.of(Map.of("formats", List.of()))
+        )).isError());
     }
 
     @Test
@@ -192,8 +221,14 @@ public class BookConfigTest {
 
     @Test
     void listsTheGroupsItNamesThatAreNotGiven() {
-        final var leaders = listed("leaders", Map.of("miner", List.of("${player}"), "angler", List.of("${player}"), "default", List.of("${player}")));
-        final var book = parse(Map.of("sections", List.of(leaders, ranking("farmer", List.of("${player}"))))).getOrThrow();
+        final var leaders = listed(
+            "leaders",
+            Map.of("miner", List.of("${player}"), "angler", List.of("${player}"), "default", List.of("${player}"))
+        );
+        final var book = parse(Map.of(
+            "sections",
+            List.of(leaders, ranking("farmer", List.of("${player}")))
+        )).getOrThrow();
 
         assertEquals(List.of("farmer"), book.unknownGroups(List.of(group("miner"), group("angler"))));
     }

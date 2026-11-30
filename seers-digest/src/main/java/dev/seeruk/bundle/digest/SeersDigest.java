@@ -65,7 +65,10 @@ public class SeersDigest implements ModInitializer {
         final var problems = BookChecks.problems(book, config);
         if (!problems.isEmpty()) {
             throw new ConfigException(
-                "%s.yml has placeholders that can't be shown:\n%s".formatted(BookConfig.FILE, String.join("\n", problems))
+                "%s.yml has placeholders that can't be shown:\n%s".formatted(
+                    BookConfig.FILE,
+                    String.join("\n", problems)
+                )
             );
         }
 

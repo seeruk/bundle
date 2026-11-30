@@ -100,7 +100,13 @@ public final class DigestLecterns {
         final var issue = latest.get();
         final var copy = DigestBooks.create(server, config, book, issue);
         player.openMenu(new SimpleMenuProvider(
-            (containerId, inventory, opener) -> new DigestLecternMenu(containerId, pos, issue, copy, distribution.copiesPerPlayer()),
+            (containerId, inventory, opener) -> new DigestLecternMenu(
+                containerId,
+                pos,
+                issue,
+                copy,
+                distribution.copiesPerPlayer()
+            ),
             Component.translatable("container.lectern")
         ));
     }
@@ -119,6 +125,12 @@ public final class DigestLecterns {
     // Puts the book on the lectern, or takes its book off if it's empty, as Vanilla does
     private static void setBook(LecternBlockEntity lectern, ItemStack book) {
         lectern.setBook(book);
-        LecternBlock.resetBookState(null, lectern.getLevel(), lectern.getBlockPos(), lectern.getBlockState(), !book.isEmpty());
+        LecternBlock.resetBookState(
+            null,
+            lectern.getLevel(),
+            lectern.getBlockPos(),
+            lectern.getBlockState(),
+            !book.isEmpty()
+        );
     }
 }

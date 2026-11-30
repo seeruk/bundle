@@ -79,14 +79,20 @@ public class ModConfigTest {
     void reportsUnknownSettings() throws IOException {
         Files.writeString(folder.resolve(ModConfig.USER_FILE), "cuont: 3\nsection:\n  enabld: true\n");
 
-        assertEquals(List.of("cuont", "section.enabld"), ModConfig.load(folder, ModConfig.CONFIG, DIST, TestConfig.CODEC).unknownKeys());
+        assertEquals(
+            List.of("cuont", "section.enabld"),
+            ModConfig.load(folder, ModConfig.CONFIG, DIST, TestConfig.CODEC).unknownKeys()
+        );
     }
 
     @Test
     void refusesInvalidSettings() throws IOException {
         Files.writeString(folder.resolve(ModConfig.USER_FILE), "count: lots\n");
 
-        final var e = assertThrows(ConfigException.class, () -> ModConfig.load(folder, ModConfig.CONFIG, DIST, TestConfig.CODEC));
+        final var e = assertThrows(
+            ConfigException.class,
+            () -> ModConfig.load(folder, ModConfig.CONFIG, DIST, TestConfig.CODEC)
+        );
         assertTrue(e.getMessage().contains(ModConfig.USER_FILE), "Error doesn't say which file: " + e.getMessage());
     }
 

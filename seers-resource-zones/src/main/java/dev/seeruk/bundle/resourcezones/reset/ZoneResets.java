@@ -58,7 +58,10 @@ public final class ZoneResets {
         final var server = level.getServer();
         final var dimension = level.dimension();
         final var pos = chunk.getPos();
-        if (!ResourceZones.contains(server, dimension, pos) || HISTORY.get(server).generated().contains(dimension, pos)) {
+        if (!ResourceZones.contains(server, dimension, pos) || HISTORY.get(server).generated().contains(
+            dimension,
+            pos
+        )) {
             return;
         }
 

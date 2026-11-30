@@ -40,7 +40,10 @@ public class DigestLecternsGameTest {
     private static int publish(GameTestHelper helper, ServerPlayer player) {
         final var server = helper.getLevel().getServer();
         final var number = Archive.nextIssueNumber(server);
-        Archive.add(server, new Issue(number, AT, AT, Map.of(), List.of(player.getUUID()), List.of(), Issue.Moments.EMPTY));
+        Archive.add(
+            server,
+            new Issue(number, AT, AT, Map.of(), List.of(player.getUUID()), List.of(), Issue.Moments.EMPTY)
+        );
         return number;
     }
 
@@ -67,7 +70,10 @@ public class DigestLecternsGameTest {
         final var player = playerFacingLectern(helper);
 
         helper.assertTrue(DigestLecterns.mark(player, book()) instanceof MarkResult.Marked, "Lectern not marked");
-        helper.assertTrue(DigestLecterns.isMarked(helper.getLevel(), helper.absolutePos(LECTERN)), "Lectern not marked");
+        helper.assertTrue(
+            DigestLecterns.isMarked(helper.getLevel(), helper.absolutePos(LECTERN)),
+            "Lectern not marked"
+        );
         final var content = content(lectern(helper).getBook());
         helper.assertValueEqual(content.title().raw(), "Test Digest", "title");
         helper.assertValueEqual(content.pages().size(), 0, "pages");
@@ -79,7 +85,10 @@ public class DigestLecternsGameTest {
         final var player = playerFacingLectern(helper);
         lectern(helper).setBook(new ItemStack(Items.WRITABLE_BOOK));
 
-        helper.assertTrue(DigestLecterns.mark(player, book()) instanceof MarkResult.HasBook, "Lectern with a book marked");
+        helper.assertTrue(
+            DigestLecterns.mark(player, book()) instanceof MarkResult.HasBook,
+            "Lectern with a book marked"
+        );
         helper.assertTrue(lectern(helper).getBook().is(Items.WRITABLE_BOOK), "Lectern's book replaced");
         helper.succeed();
     }
@@ -89,7 +98,10 @@ public class DigestLecternsGameTest {
         final var player = playerFacingLectern(helper);
         DigestLecterns.mark(player, book());
 
-        helper.assertTrue(DigestLecterns.mark(player, book()) instanceof MarkResult.AlreadyMarked, "Lectern marked twice");
+        helper.assertTrue(
+            DigestLecterns.mark(player, book()) instanceof MarkResult.AlreadyMarked,
+            "Lectern marked twice"
+        );
         helper.succeed();
     }
 
@@ -99,7 +111,10 @@ public class DigestLecternsGameTest {
         DigestLecterns.mark(player, book());
 
         helper.assertTrue(DigestLecterns.unmark(player) instanceof UnmarkResult.Unmarked, "Lectern not unmarked");
-        helper.assertFalse(DigestLecterns.isMarked(helper.getLevel(), helper.absolutePos(LECTERN)), "Lectern still marked");
+        helper.assertFalse(
+            DigestLecterns.isMarked(helper.getLevel(), helper.absolutePos(LECTERN)),
+            "Lectern still marked"
+        );
         helper.assertFalse(lectern(helper).hasBook(), "Lectern still has a book");
         helper.succeed();
     }

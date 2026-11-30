@@ -11,8 +11,8 @@ import java.util.concurrent.ThreadLocalRandom;
 
 import static dev.seeruk.bundle.core.testing.TestPlayers.player;
 import static dev.seeruk.bundle.core.testing.TestPlayers.systemMessages;
-import static dev.seeruk.bundle.digest.DigestFixtures.distribution;
 import static dev.seeruk.bundle.digest.DigestFixtures.book;
+import static dev.seeruk.bundle.digest.DigestFixtures.distribution;
 
 public class IssueAnnouncementsGameTest {
     // Announcements go to everyone online, so each test's issue has a random number that no other

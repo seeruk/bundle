@@ -67,7 +67,11 @@ public final class DigestFixtures implements ModInitializer {
      * one group, called {@code test}, adding up the given objective's scores.
      */
     public static DigestConfig config(Objective objective) {
-        return config(List.of(new StatGroup("test", StatSelection.of(List.of("scoreboard:" + objective.getName())), StatUnit.COUNT)));
+        return config(List.of(new StatGroup(
+            "test",
+            StatSelection.of(List.of("scoreboard:" + objective.getName())),
+            StatUnit.COUNT
+        )));
     }
 
     /**
@@ -163,35 +167,37 @@ public final class DigestFixtures implements ModInitializer {
      * and a Welcome section with an entry per new player, none of them with a page limit.
      */
     public static BookConfig book() {
-        return TestConfigs.parse("""
-            title: "Test Digest"
-            author: "Tests"
-            date_format: "d MMM yyyy"
-            cover:
-              template: "${title} ${issue.period} #${issue.number}: ${issue.dates}"
-            contents:
-              title: "Contents"
-              entry: "${section} - ${page}"
-              hover: "Go to page ${page}"
-            continued: " (cont.)"
-            sections:
-            - id: headlines
-              title: "Headlines"
-              entries:
-              - formats: ["${issue.active|plural:player} played"]
-              - formats: ["${previous.issue.active|plural:player} played last time"]
-            - id: deaths
-              title: "Deaths"
-              list: deaths
-              entry: ["${message}"]
-            - id: advancements
-              title: "Advancements"
-              list: advancements
-              entry: ["${players} earned ${advancement}"]
-            - id: welcome
-              title: "Welcome"
-              list: new_players
-              entry: ["Welcome, ${player}!"]
-            """, BookConfig.CODEC);
+        return TestConfigs.parse(
+            """
+                title: "Test Digest"
+                author: "Tests"
+                date_format: "d MMM yyyy"
+                cover:
+                  template: "${title} ${issue.period} #${issue.number}: ${issue.dates}"
+                contents:
+                  title: "Contents"
+                  entry: "${section} - ${page}"
+                  hover: "Go to page ${page}"
+                continued: " (cont.)"
+                sections:
+                - id: headlines
+                  title: "Headlines"
+                  entries:
+                  - formats: ["${issue.active|plural:player} played"]
+                  - formats: ["${previous.issue.active|plural:player} played last time"]
+                - id: deaths
+                  title: "Deaths"
+                  list: deaths
+                  entry: ["${message}"]
+                - id: advancements
+                  title: "Advancements"
+                  list: advancements
+                  entry: ["${players} earned ${advancement}"]
+                - id: welcome
+                  title: "Welcome"
+                  list: new_players
+                  entry: ["Welcome, ${player}!"]
+                """, BookConfig.CODEC
+        );
     }
 }

@@ -37,7 +37,10 @@ public class DigestCommandGameTest {
         final var server = helper.getLevel().getServer();
         final var number = Archive.nextIssueNumber(server);
         final var at = Instant.parse("2026-11-22T18:00:00Z");
-        Archive.add(server, new Issue(number, at, at, Map.of(), List.of(player.getUUID()), List.of(), Issue.Moments.EMPTY));
+        Archive.add(
+            server,
+            new Issue(number, at, at, Map.of(), List.of(player.getUUID()), List.of(), Issue.Moments.EMPTY)
+        );
         return number;
     }
 
@@ -70,7 +73,12 @@ public class DigestCommandGameTest {
         // Publishing once first makes sure the server's issue has started, as publishing before
         // it has only starts it. Dying after that makes the player active in the next one.
         executeAsAdmin(helper, player, DigestCommand.NAME + " publish");
-        Moments.recordDeath(player, helper.getLevel().damageSources().fall(), Component.literal("Fell"), Clock.systemUTC());
+        Moments.recordDeath(
+            player,
+            helper.getLevel().damageSources().fall(),
+            Component.literal("Fell"),
+            Clock.systemUTC()
+        );
 
         helper.assertValueEqual(executeAsAdmin(helper, player, DigestCommand.NAME + " publish"), 1, "result");
         final var died = Archive.latest(server).orElseThrow().moments().deaths().stream().map(Issue.Death::player).toList();
@@ -133,7 +141,11 @@ public class DigestCommandGameTest {
 
         helper.assertValueEqual(executeAsAdmin(helper, player, DigestCommand.NAME + " lectern add"), 1, "add result");
         helper.assertTrue(DigestLecterns.isMarked(helper.getLevel(), pos), "Lectern wasn't marked");
-        helper.assertValueEqual(executeAsAdmin(helper, player, DigestCommand.NAME + " lectern remove"), 1, "remove result");
+        helper.assertValueEqual(
+            executeAsAdmin(helper, player, DigestCommand.NAME + " lectern remove"),
+            1,
+            "remove result"
+        );
         helper.assertFalse(DigestLecterns.isMarked(helper.getLevel(), pos), "Lectern is still marked");
         helper.succeed();
     }
@@ -145,7 +157,11 @@ public class DigestCommandGameTest {
         player.setXRot(-90);
 
         helper.assertValueEqual(executeAsAdmin(helper, player, DigestCommand.NAME + " lectern add"), 0, "add result");
-        helper.assertValueEqual(executeAsAdmin(helper, player, DigestCommand.NAME + " lectern remove"), 0, "remove result");
+        helper.assertValueEqual(
+            executeAsAdmin(helper, player, DigestCommand.NAME + " lectern remove"),
+            0,
+            "remove result"
+        );
         helper.succeed();
     }
 
@@ -155,10 +171,24 @@ public class DigestCommandGameTest {
         final var player = playerFacingVillager(helper);
 
         // The server's own config has the shipped shops
-        helper.assertValueEqual(executeAsAdmin(helper, player, DigestCommand.NAME + " shop add newsie"), 1, "add result");
-        helper.assertTrue(villager.getVillagerData().profession().is(VillagerProfession.LIBRARIAN), "Villager wasn't dressed for the shop");
-        helper.assertValueEqual(executeAsAdmin(helper, player, DigestCommand.NAME + " shop remove"), 1, "remove result");
-        helper.assertTrue(villager.getVillagerData().profession().is(VillagerProfession.NONE), "Villager still has a job");
+        helper.assertValueEqual(
+            executeAsAdmin(helper, player, DigestCommand.NAME + " shop add newsie"),
+            1,
+            "add result"
+        );
+        helper.assertTrue(
+            villager.getVillagerData().profession().is(VillagerProfession.LIBRARIAN),
+            "Villager wasn't dressed for the shop"
+        );
+        helper.assertValueEqual(
+            executeAsAdmin(helper, player, DigestCommand.NAME + " shop remove"),
+            1,
+            "remove result"
+        );
+        helper.assertTrue(
+            villager.getVillagerData().profession().is(VillagerProfession.NONE),
+            "Villager still has a job"
+        );
         helper.succeed();
     }
 
@@ -177,8 +207,16 @@ public class DigestCommandGameTest {
         // Looking straight up, at nothing
         player.setXRot(-90);
 
-        helper.assertValueEqual(executeAsAdmin(helper, player, DigestCommand.NAME + " shop add newsie"), 0, "add result");
-        helper.assertValueEqual(executeAsAdmin(helper, player, DigestCommand.NAME + " shop remove"), 0, "remove result");
+        helper.assertValueEqual(
+            executeAsAdmin(helper, player, DigestCommand.NAME + " shop add newsie"),
+            0,
+            "add result"
+        );
+        helper.assertValueEqual(
+            executeAsAdmin(helper, player, DigestCommand.NAME + " shop remove"),
+            0,
+            "remove result"
+        );
         helper.succeed();
     }
 

@@ -18,6 +18,10 @@ public class ResourceZonesConfigTest {
 
     @Test
     void readsTheShippedConfig() {
-        assertDoesNotThrow(() -> DistConfigs.read(SeersResourceZones.MOD_ID, ModConfig.CONFIG, ResourceZonesConfig.CODEC));
+        assertDoesNotThrow(() -> DistConfigs.read(
+            SeersResourceZones.MOD_ID,
+            ModConfig.CONFIG,
+            ResourceZonesConfig.CODEC
+        ));
     }
 }

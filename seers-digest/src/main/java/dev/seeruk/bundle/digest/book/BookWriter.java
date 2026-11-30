@@ -66,7 +66,8 @@ public final class BookWriter {
         return new BookLayout.Wording(
             variables.format(contents.title()),
             book.continued(),
-            (title, page) -> variables.with(Map.of("section", new Text(title), "page", Amount.count(page))).format(contents.entry()),
+            (title, page) -> variables.with(Map.of("section", new Text(title), "page", Amount.count(page))).format(
+                contents.entry()),
             page -> variables.with(Map.of("page", Amount.count(page))).format(contents.hover())
         );
     }
@@ -80,7 +81,8 @@ public final class BookWriter {
     ) {
         return switch (section) {
             case Fixed fixed -> fixedSection(fixed, issue, variables);
-            case Listed listed -> listedSection(listed, issue, variables, ListItems.of(listed.source(), issue, config, lookup));
+            case Listed listed ->
+                listedSection(listed, issue, variables, ListItems.of(listed.source(), issue, config, lookup));
         };
     }
 
@@ -95,7 +97,12 @@ public final class BookWriter {
         if (entries.isEmpty()) {
             return Optional.empty();
         }
-        return Optional.of(new BookSection(title(fixed, variables), entries, fixed.maxPages(), left -> Optional.empty()));
+        return Optional.of(new BookSection(
+            title(fixed, variables),
+            entries,
+            fixed.maxPages(),
+            left -> Optional.empty()
+        ));
     }
 
     // The `intro`, an entry for each item up to the `limit`, and a `more` entry for any left out.
@@ -139,7 +146,13 @@ public final class BookWriter {
         if (leftOut == 0) {
             return Optional.empty();
         }
-        return listed.more().flatMap(more -> pick(more, listVariables.with(Map.of("more", Amount.count(leftOut))), issue, listed.id(), MORE));
+        return listed.more().flatMap(more -> pick(
+            more,
+            listVariables.with(Map.of("more", Amount.count(leftOut))),
+            issue,
+            listed.id(),
+            MORE
+        ));
     }
 
     private static Component title(Section section, Variables variables) {
@@ -207,11 +220,13 @@ public final class BookWriter {
         values.put("issue.dates", Text.of(IssueDates.between(issue.started(), issue.ended(), config.timezone())));
         values.put("issue.from", Text.of(dates.format(issue.started())));
         values.put("issue.to", Text.of(dates.format(issue.ended())));
-        values.put("issue.period", Text.of(switch (config.schedule().every()) {
-            case DAY -> "Daily";
-            case WEEK -> "Weekly";
-            case MONTH -> "Monthly";
-        }));
+        values.put(
+            "issue.period", Text.of(switch (config.schedule().every()) {
+                case DAY -> "Daily";
+                case WEEK -> "Weekly";
+                case MONTH -> "Monthly";
+            })
+        );
         values.put("issue.active", Amount.count(issue.activePlayers().size()));
         values.put("issue.new", Amount.count(issue.newPlayers().size()));
         values.put("issue.deaths", Amount.count(issue.moments().deaths().size()));

@@ -31,7 +31,10 @@ public class MomentsTest {
         final Map<Component, UUID> players = Map.of(Component.literal("Seer"), SEER, Component.literal("Alex"), ALEX);
 
         assertEquals(
-            new Issue.DeathMessage("death.attack.player", List.of(new Arg.Player(SEER), new Arg.Text(zombie), new Arg.Text(Component.literal("3")))),
+            new Issue.DeathMessage(
+                "death.attack.player",
+                List.of(new Arg.Player(SEER), new Arg.Text(zombie), new Arg.Text(Component.literal("3")))
+            ),
             Moments.deathMessage(message, players)
         );
     }

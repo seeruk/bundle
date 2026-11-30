@@ -112,7 +112,14 @@ public class IssuesTest {
     @Test
     void keepsTheMoments() {
         final var moments = new Issue.Moments(
-            List.of(new Issue.Death(FIRST, "minecraft:fall", Optional.empty(), Optional.empty(), new Issue.DeathMessage("death.attack.fall", List.of(new Issue.DeathMessage.Arg.Player(FIRST))), ENDED)),
+            List.of(new Issue.Death(
+                FIRST,
+                "minecraft:fall",
+                Optional.empty(),
+                Optional.empty(),
+                new Issue.DeathMessage("death.attack.fall", List.of(new Issue.DeathMessage.Arg.Player(FIRST))),
+                ENDED
+            )),
             List.of(),
             List.of(new Issue.First(FIRST, "cause_of_death:minecraft:fall", ENDED))
         );
