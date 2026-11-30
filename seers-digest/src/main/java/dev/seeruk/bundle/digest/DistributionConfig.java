@@ -22,8 +22,9 @@ import java.util.Optional;
  * @param copiesPerPlayer How many copies of the latest issue each player can take from lecterns,
  *                        or 0 for as many as they like.
  * @param shops           The kinds of villager that sell copies of issues.
+ * @param messages        What players are told at lecterns and shops.
  */
-public record DistributionConfig(Announcement announcement, int copiesPerPlayer, List<Shop> shops) {
+public record DistributionConfig(Announcement announcement, int copiesPerPlayer, List<Shop> shops, Messages messages) {
     /** The name of the distribution config file, i.e. {@code distribution.yml}. */
     public static final String FILE = "distribution";
 
@@ -36,7 +37,8 @@ public record DistributionConfig(Announcement announcement, int copiesPerPlayer,
         Shop.CODEC.listOf()
             .validate(DistributionConfig::uniqueIds)
             .optionalFieldOf("shops", List.of())
-            .forGetter(DistributionConfig::shops)
+            .forGetter(DistributionConfig::shops),
+        Messages.CODEC.fieldOf("messages").forGetter(DistributionConfig::messages)
     ).apply(instance, DistributionConfig::new));
 
     private static DataResult<List<Shop>> uniqueIds(List<Shop> shops) {
@@ -65,6 +67,33 @@ public record DistributionConfig(Announcement announcement, int copiesPerPlayer,
             Codec.BOOL.fieldOf("enabled").forGetter(Announcement::enabled),
             TextTemplate.CODEC.fieldOf("format").forGetter(Announcement::format)
         ).apply(instance, Announcement::new));
+    }
+
+    /**
+     * What players are told at lecterns and shops, above their hotbar.
+     *
+     * @param tookCopy         A player taking a copy of the latest issue, with {@code ${number}}.
+     * @param outOfCopies      A player who's taken all their copies of the latest issue, with
+     *                         {@code ${number}}.
+     * @param newerIssue       A player taking a copy from a lectern that was opened before a newer
+     *                         issue was published.
+     * @param nothingPublished A player opening a lectern before any issues are published.
+     * @param nothingForSale   A player opening a shop before any of its issues are published.
+     */
+    public record Messages(
+        TextTemplate tookCopy,
+        TextTemplate outOfCopies,
+        TextTemplate newerIssue,
+        TextTemplate nothingPublished,
+        TextTemplate nothingForSale
+    ) {
+        public static final Codec<Messages> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+            TextTemplate.CODEC.fieldOf("took_copy").forGetter(Messages::tookCopy),
+            TextTemplate.CODEC.fieldOf("out_of_copies").forGetter(Messages::outOfCopies),
+            TextTemplate.CODEC.fieldOf("newer_issue").forGetter(Messages::newerIssue),
+            TextTemplate.CODEC.fieldOf("nothing_published").forGetter(Messages::nothingPublished),
+            TextTemplate.CODEC.fieldOf("nothing_for_sale").forGetter(Messages::nothingForSale)
+        ).apply(instance, Messages::new));
     }
 
     /**

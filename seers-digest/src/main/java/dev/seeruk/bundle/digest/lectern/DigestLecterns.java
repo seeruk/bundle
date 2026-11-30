@@ -20,6 +20,7 @@ import net.minecraft.world.level.block.entity.LecternBlockEntity;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -93,7 +94,7 @@ public final class DigestLecterns {
         final var server = player.level().getServer();
         final var latest = Archive.latest(server);
         if (latest.isEmpty()) {
-            player.sendOverlayMessage(Component.literal("Nothing's been published yet"));
+            player.sendOverlayMessage(distribution.messages().nothingPublished().format(Map.of()));
             return;
         }
 
@@ -105,7 +106,8 @@ public final class DigestLecterns {
                 pos,
                 issue,
                 copy,
-                distribution.copiesPerPlayer()
+                distribution.copiesPerPlayer(),
+                distribution.messages()
             ),
             Component.translatable("container.lectern")
         ));

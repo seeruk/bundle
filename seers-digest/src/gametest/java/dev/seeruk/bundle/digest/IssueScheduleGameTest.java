@@ -27,6 +27,8 @@ public class IssueScheduleGameTest {
     // uses its own period and day. The rules for when periods start and end are tested in core's
     // StatPeriodsGameTest.
 
+    private static final String TITLE = "Test Digest";
+
     // That day's 18:00, when an issue is published
     private static Instant sixPm(ZonedDateTime day) {
         return day.withHour(18).toInstant();
@@ -54,11 +56,11 @@ public class IssueScheduleGameTest {
         final var player = player(helper);
 
         try {
-            IssueSchedule.publishIfDue(server, config, "scheduled", at(day));
+            IssueSchedule.publishIfDue(server, config, TITLE, "scheduled", at(day));
             setScore(player, objective, 5);
 
             // The next day's 18:00 has passed, so the issue is published
-            IssueSchedule.publishIfDue(server, config, "scheduled", at(day.plusDays(1)));
+            IssueSchedule.publishIfDue(server, config, TITLE, "scheduled", at(day.plusDays(1)));
 
             final var issue = Archive.latest(server).orElseThrow();
             // The first issue started counting when the schedule was first checked
@@ -82,12 +84,10 @@ public class IssueScheduleGameTest {
         final var player = player(helper);
 
         try {
-            IssueSchedule.publishIfDue(server, config, "publish_now", at(day));
+            IssueSchedule.publishIfDue(server, config, TITLE, "publish_now", at(day));
             setScore(player, objective, 3);
 
-            final var issue = IssueSchedule.publishNow(
-                server,
-                config,
+            final var issue = IssueSchedule.publishNow(server, config, TITLE,
                 "publish_now",
                 at(day.plusHours(1))
             ).orElseThrow();
@@ -112,9 +112,9 @@ public class IssueScheduleGameTest {
         try {
             // Starting the issue forgets any moments still pending from elsewhere, and nothing can
             // change between these, as they're in the same tick
-            IssueSchedule.publishIfDue(server, config, "empty", at(day));
+            IssueSchedule.publishIfDue(server, config, TITLE, "empty", at(day));
             final var next = Archive.nextIssueNumber(server);
-            final var issue = IssueSchedule.publishNow(server, config, "empty", at(day.plusHours(1)));
+            final var issue = IssueSchedule.publishNow(server, config, TITLE, "empty", at(day.plusHours(1)));
 
             helper.assertValueEqual(issue, Optional.empty(), "issue");
             helper.assertValueEqual(Archive.nextIssueNumber(server), next, "next number");
@@ -134,11 +134,11 @@ public class IssueScheduleGameTest {
         final var player = player(helper);
 
         try {
-            IssueSchedule.publishIfDue(server, config, "numbers", at(day));
+            IssueSchedule.publishIfDue(server, config, TITLE, "numbers", at(day));
             setScore(player, objective, 1);
-            final var first = IssueSchedule.publishNow(server, config, "numbers", at(day.plusHours(1))).orElseThrow();
+            final var first = IssueSchedule.publishNow(server, config, TITLE, "numbers", at(day.plusHours(1))).orElseThrow();
             setScore(player, objective, 2);
-            final var second = IssueSchedule.publishNow(server, config, "numbers", at(day.plusHours(2))).orElseThrow();
+            final var second = IssueSchedule.publishNow(server, config, TITLE, "numbers", at(day.plusHours(2))).orElseThrow();
 
             helper.assertValueEqual(second.number(), first.number() + 1, "second number");
         } finally {
@@ -157,12 +157,12 @@ public class IssueScheduleGameTest {
         final var existing = player(helper);
 
         try {
-            IssueSchedule.publishIfDue(server, config, "new", at(day));
+            IssueSchedule.publishIfDue(server, config, TITLE, "new", at(day));
             final var joined = player(helper);
             setScore(existing, objective, 1);
             setScore(joined, objective, 1);
 
-            final var issue = IssueSchedule.publishNow(server, config, "new", at(day.plusHours(1))).orElseThrow();
+            final var issue = IssueSchedule.publishNow(server, config, TITLE, "new", at(day.plusHours(1))).orElseThrow();
 
             helper.assertTrue(issue.activePlayers().contains(existing.getUUID()), "Existing player should be active");
             helper.assertTrue(issue.newPlayers().contains(joined.getUUID()), "Player who joined should be new");
@@ -184,21 +184,21 @@ public class IssueScheduleGameTest {
         final var after = player(helper);
 
         try {
-            IssueSchedule.publishIfDue(server, config, "moments", at(day));
+            IssueSchedule.publishIfDue(server, config, TITLE, "moments", at(day));
             Moments.recordDeath(
                 before,
                 helper.getLevel().damageSources().fall(),
                 Component.literal("Fell"),
                 at(day.plusMinutes(30))
             );
-            final var first = IssueSchedule.publishNow(server, config, "moments", at(day.plusHours(1))).orElseThrow();
+            final var first = IssueSchedule.publishNow(server, config, TITLE, "moments", at(day.plusHours(1))).orElseThrow();
             Moments.recordDeath(
                 after,
                 helper.getLevel().damageSources().fall(),
                 Component.literal("Fell"),
                 at(day.plusMinutes(90))
             );
-            final var second = IssueSchedule.publishNow(server, config, "moments", at(day.plusHours(2))).orElseThrow();
+            final var second = IssueSchedule.publishNow(server, config, TITLE, "moments", at(day.plusHours(2))).orElseThrow();
 
             helper.assertValueEqual(diedIn(first), List.of(before.getUUID()), "died in the first issue");
             helper.assertValueEqual(diedIn(second), List.of(after.getUUID()), "died in the second issue");
@@ -226,7 +226,7 @@ public class IssueScheduleGameTest {
                 Component.literal("Fell"),
                 at(day.minusMinutes(30))
             );
-            IssueSchedule.publishIfDue(server, config, "forget", at(day));
+            IssueSchedule.publishIfDue(server, config, TITLE, "forget", at(day));
             Moments.recordDeath(
                 after,
                 helper.getLevel().damageSources().fall(),
@@ -234,7 +234,7 @@ public class IssueScheduleGameTest {
                 at(day.plusMinutes(30))
             );
 
-            final var issue = IssueSchedule.publishNow(server, config, "forget", at(day.plusHours(1))).orElseThrow();
+            final var issue = IssueSchedule.publishNow(server, config, TITLE, "forget", at(day.plusHours(1))).orElseThrow();
 
             helper.assertValueEqual(diedIn(issue), List.of(after.getUUID()), "died in the issue");
         } finally {

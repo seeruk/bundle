@@ -123,8 +123,9 @@ where there is one. These events are sent:
   completed at the same time are sent together, and if there are more than fit in one Discord
   message (e.g. from `/advancement grant @s everything`), one summary is sent instead.
 - **Going AFK and coming back:** if [Seer's AFK][4] is installed.
-- **Issues being published:** with the issue's number, if [Seer's Digest][5] is installed. What's
-  in an issue isn't sent, so players have to pick one up in game to read it.
+- **Issues being published:** with the issue's number and the digest's title, if
+  [Seer's Digest][5] is installed. What's in an issue isn't sent, so players have to pick one up in
+  game to read it.
 - **New leaders:** if [Seer's Leaders][6] is installed. Only overtakes that are announced in game
   are sent, and new leaders found together are sent together.
 - **Periods' winners:** with a line for each category's winner, if Seer's Leaders is installed.

@@ -117,7 +117,7 @@ public class DigestShopsGameTest {
         final var older = publish(helper, player);
         final var newer = publish(helper, player);
 
-        DigestShops.open(player, villager, shop(0, 1), book());
+        DigestShops.open(player, villager, shop(0, 1), book(), shops(shop(0, 1)));
 
         helper.assertTrue(player.containerMenu instanceof MerchantMenu, "Trading screen didn't open");
         final var offers = villager.getOffers();
@@ -146,7 +146,7 @@ public class DigestShopsGameTest {
         addShop(player);
         final var number = publish(helper, player);
 
-        DigestShops.open(player, villager, shop(0, 1), book());
+        DigestShops.open(player, villager, shop(0, 1), book(), shops(shop(0, 1)));
         final var menu = (MerchantMenu) player.containerMenu;
         menu.getSlot(0).set(new ItemStack(Items.EMERALD));
 
@@ -164,7 +164,7 @@ public class DigestShopsGameTest {
         addShop(player);
 
         // Far more issues back than there are
-        DigestShops.open(player, villager, shop(10_000, 10_000), book());
+        DigestShops.open(player, villager, shop(10_000, 10_000), book(), shops(shop(10_000, 10_000)));
 
         helper.assertTrue(player.containerMenu == player.inventoryMenu, "Trading screen opened");
         helper.succeed();

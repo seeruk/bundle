@@ -197,10 +197,12 @@ public class DiscordEventsGameTest {
     }
 
     @GameTest
-    public void publishedIssuesAreSentWithTheirNumber(GameTestHelper helper) {
-        final var published = DiscordRelay.digestPublished(12, EVENTS).orElseThrow().embeds().getFirst();
+    public void publishedIssuesAreSentWithTheirNumberAndTitle(GameTestHelper helper) {
+        final var published = DiscordRelay.digestPublished(12, "The Daily Block", EVENTS).orElseThrow().embeds().getFirst();
+        final var line = published.getAuthor().getName();
 
-        helper.assertTrue(published.getAuthor().getName().contains("#12"), "Issue number wasn't sent: " + published.getAuthor().getName());
+        helper.assertTrue(line.contains("#12"), "Issue number wasn't sent: " + line);
+        helper.assertTrue(line.contains("The Daily Block"), "Title wasn't sent: " + line);
         helper.assertTrue(published.getAuthor().getIconUrl() == null, "Should have no face");
         helper.assertValueEqual(published.getColorRaw(), GOLD, "colour");
         helper.succeed();

@@ -1,7 +1,9 @@
 package dev.seeruk.bundle.digest.lectern;
 
 import dev.seeruk.bundle.digest.Archive;
+import dev.seeruk.bundle.digest.DistributionConfig.Messages;
 import dev.seeruk.bundle.digest.api.Issue;
+import dev.seeruk.bundle.text.TextTemplate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
@@ -14,6 +16,8 @@ import net.minecraft.world.inventory.LecternMenu;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.NonNull;
+
+import java.util.Map;
 
 /**
  * A Digest lectern's screen for one player, showing them an issue on a page of their own. It's
@@ -28,6 +32,7 @@ public final class DigestLecternMenu extends LecternMenu {
     private final ItemStack copy;
     private final int pages;
     private final int copiesPerPlayer;
+    private final Messages messages;
 
     /**
      * @param containerId     The menu's ID for the player.
@@ -36,14 +41,23 @@ public final class DigestLecternMenu extends LecternMenu {
      * @param copy            The issue's book.
      * @param copiesPerPlayer How many copies of the issue each player can take, or 0 for as many
      *                        as they like.
+     * @param messages        What players are told when they take the book.
      */
-    DigestLecternMenu(int containerId, BlockPos pos, Issue issue, ItemStack copy, int copiesPerPlayer) {
+    DigestLecternMenu(
+        int containerId,
+        BlockPos pos,
+        Issue issue,
+        ItemStack copy,
+        int copiesPerPlayer,
+        Messages messages
+    ) {
         super(containerId, new SimpleContainer(copy.copy()), new SimpleContainerData(1));
         this.pos = pos;
         this.issue = issue;
         this.copy = copy;
         this.pages = copy.get(DataComponents.WRITTEN_BOOK_CONTENT).pages().size();
         this.copiesPerPlayer = copiesPerPlayer;
+        this.messages = messages;
     }
 
     // Taking the book gives a copy, rather than taking the lectern's
@@ -64,18 +78,22 @@ public final class DigestLecternMenu extends LecternMenu {
     private Component takeCopy(ServerPlayer player) {
         final var server = player.level().getServer();
         if (Archive.latest(server).map(Issue::number).orElse(0) != issue.number()) {
-            return Component.literal("A newer issue is out, please reopen the lectern");
+            return messages.newerIssue().format(Map.of());
         }
 
         final var taken = Copies.taken(server, issue.number(), player.getUUID());
         if (copiesPerPlayer > 0 && taken >= copiesPerPlayer) {
-            return Component.literal("You've run out of free copies of issue #%d".formatted(issue.number()));
+            return withNumber(messages.outOfCopies());
         }
 
         // Dropped at their feet if their inventory is full
         player.getInventory().placeItemBackInInventory(copy.copy(), Prediction.SERVER_ONLY);
         Copies.recordTaken(server, issue.number(), player.getUUID());
-        return Component.literal("You took a copy of issue #%d".formatted(issue.number()));
+        return withNumber(messages.tookCopy());
+    }
+
+    private Component withNumber(TextTemplate message) {
+        return message.format(Map.of("number", Component.literal(String.valueOf(issue.number()))));
     }
 
     // Keeps the page within the book, as Vanilla's lectern does

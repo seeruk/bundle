@@ -153,109 +153,209 @@ sections:
   title: "<dark_green><bold>Headlines</bold></dark_green>"
   entries:
   - formats:
-    # e.g. "6 players played for 41.5 hours"
-    - "${issue.active|plural:player} played for ${played.total|at_least:1|plural:hour}"
-    # e.g. "41.5 hours were played by 6 players"
-    - "${played.total|at_least:1|plural:hour} ${played.total|agree:was:were} played by ${issue.active|plural:player}"
+    # e.g. "6 players spent 41.5 hours in the world"
+    - "${issue.active|plural:player} spent ${played.total|at_least:1|plural:hour} in the world"
+    # e.g. "41.5 hours of play from 6 players"
+    - "${played.total|at_least:1|plural:hour} of play from ${issue.active|plural:player}"
+    # e.g. "6 players clocked up 41.5 hours on the server"
+    - "${issue.active|plural:player} clocked up ${played.total|at_least:1|plural:hour} on the server"
+    # e.g. "The server saw 125 Minecraft days of play"
+    - "The server saw ${played.total|per:minecraft_day|round:0|at_least:1|plural:Minecraft day} of play"
+    # e.g. "6 players put in 1.1 working weeks of play"
+    - "${issue.active|plural:player} put in ${played.total|per:work_week|round:1|at_least:1|plural:working week} of play"
 
   - formats:
-    # e.g. "2 new players joined"
-    - "${issue.new|at_least:1|plural:new player:new players} joined"
+    # e.g. "6 players dropped by, up from 4 last issue"
+    - "${issue.active|plural:player} dropped by, ${issue.active|direction:up:down} from ${previous.issue.active} last issue"
+    # e.g. "Playtime was up 12% on last issue"
+    - "Playtime was ${played.total|direction:up:down} ${played.total|change|percent} on last issue"
+    # e.g. "Players spent 3.5 hours more on the server than last issue"
+    - "Players spent ${played.total|change|plural:hour} ${played.total|direction:more:less} on the server than last issue"
 
   - formats:
-    # e.g. "18,204 blocks were mined"
-    - "${miner.total|at_least:1|plural:block} ${miner.total|agree:was:were} mined"
-    # e.g. "Everyone dug through 18,204 blocks"
-    - "Everyone dug through ${miner.total|at_least:1|plural:block}"
+    # e.g. "2 new faces joined us"
+    - "${issue.new|at_least:1|plural:new face:new faces} joined us"
+    # e.g. "We welcomed 2 new players"
+    - "We welcomed ${issue.new|at_least:1|plural:new player:new players}"
+    # e.g. "2 newcomers found their way to the server"
+    - "${issue.new|at_least:1|plural:newcomer} found their way to the server"
+    # e.g. "The server grew by 2 players"
+    - "The server grew by ${issue.new|at_least:1|plural:player}"
 
   - formats:
-    # e.g. "96,310 blocks were travelled"
-    - "${explorer.total|at_least:1|plural:block} ${explorer.total|agree:was:were} travelled"
-    # e.g. "Everyone travelled 96.3 kilometres"
-    - "Everyone travelled ${explorer.total|at_least:1|km|plural:kilometre}"
-    # e.g. "Everyone travelled the length of 2.3 marathons"
-    - "Everyone travelled the length of ${explorer.total|per:marathon|round:1|plural:marathon}"
-    # e.g. "Everyone travelled 3% of the way to the moon"
-    - "Everyone travelled ${explorer.total|per:moon|percent} of the way to the moon"
+    # e.g. "History was made, with 3 server firsts"
+    - "History was made, with ${issue.firsts|at_least:1|plural:server first}"
+    # e.g. "3 things happened for the very first time"
+    - "${issue.firsts|at_least:1|plural:thing} happened for the very first time"
+    # e.g. "The server saw 3 firsts"
+    - "The server saw ${issue.firsts|at_least:1|plural:first}"
 
   - formats:
-    # e.g. "Mining was up 12% on the last issue"
-    - "Mining was ${miner.total|direction:up:down} ${miner.total|change|percent} on the last issue"
-    # e.g. "Players mined 1,204 blocks more than in the last issue"
-    - "Players mined ${miner.total|change|plural:block} ${miner.total|direction:more:fewer} than in the last issue"
+    # e.g. "12 advancements were earned"
+    - "${issue.advancements|at_least:1|plural:advancement} ${issue.advancements|agree:was:were} earned"
+    # e.g. "Players earned 12 advancements"
+    - "Players earned ${issue.advancements|at_least:1|plural:advancement}"
+    # e.g. "12 advancements were unlocked, and well deserved"
+    - "${issue.advancements|at_least:1|plural:advancement} ${issue.advancements|agree:was:were} unlocked, and well deserved"
 
   - formats:
     # e.g. "14 deaths were recorded"
     - "${issue.deaths|at_least:1|plural:death} ${issue.deaths|agree:was:were} recorded"
     # e.g. "Players died 14 times"
     - "Players died ${issue.deaths|at_least:1|plural:time}"
+    # e.g. "Our players met 14 untimely ends"
+    - "Our players met ${issue.deaths|at_least:1|plural:untimely end}"
+    # e.g. "It was a dangerous time, with 14 deaths"
+    - "It was a dangerous time, with ${issue.deaths|at_least:2|plural:death}"
+    # e.g. "0 deaths this issue. Well done, everyone!"
+    - "${issue.deaths|at_most:0} deaths this issue. Well done, everyone!"
 
-- id: spotlight
-  title: "<dark_blue><bold>Spotlight</bold></dark_blue>"
-  list: leaders
-  max_pages: 2
-  entry:
-    played:
-    # e.g. "Most played / Seer played for 12.5 hours"
-    - "<bold>Most played</bold>\n${player} played for ${value|plural:hour}"
-    miner:
-    # e.g. "Miner / Alex dug through 6,820 blocks"
-    - "<bold>Miner</bold>\n${player} dug through ${value|plural:block}"
-    # e.g. "Miner / Alex mined 6,820 blocks"
-    - "<bold>Miner</bold>\n${player} mined ${value|plural:block}"
-    explorer:
-    # e.g. "Explorer / Steve travelled 31,450 blocks"
-    - "<bold>Explorer</bold>\n${player} travelled ${value|plural:block}"
-    # e.g. "Explorer / Steve covered 31.5 kilometres"
-    - "<bold>Explorer</bold>\n${player} covered ${value|km|plural:kilometre}"
-    slayer:
-    # e.g. "Slayer / Seer defeated 212 mobs"
-    - "<bold>Slayer</bold>\n${player} defeated ${value|plural:mob}"
-    deaths:
-    # e.g. "Most unlucky / Alex died 7 times"
-    - "<bold>Most unlucky</bold>\n${player} died ${value|plural:time}"
-    farmer:
-    # e.g. "Farmer / Steve harvested and bred 1,048 times"
-    - "<bold>Farmer</bold>\n${player} harvested and bred ${value|plural:time}"
-    trader:
-    # e.g. "Trader / Seer traded with villagers 36 times"
-    - "<bold>Trader</bold>\n${player} traded with villagers ${value|plural:time}"
-    angler:
-    # e.g. "Angler / Alex caught 23 fish"
-    - "<bold>Angler</bold>\n${player} caught ${value|plural:fish:fish}"
-    night_owl:
-    # e.g. "Night owl / Steve played through the night for 4.2 hours"
-    - "<bold>Night owl</bold>\n${player} played through the night for ${value|plural:hour}"
-    nether_visits:
-    # e.g. "Nether explorer / Seer went to the Nether 9 times"
-    - "<bold>Nether explorer</bold>\n${player} went to the Nether ${value|plural:time}"
-    end_visits:
-    # e.g. "End explorer / Alex went to the End 1 time"
-    - "<bold>End explorer</bold>\n${player} went to the End ${value|plural:time}"
-    chat:
-    # e.g. "Chatterbox / Steve sent 384 messages"
-    - "<bold>Chatterbox</bold>\n${player} sent ${value|plural:message}"
-    default:
-    # e.g. "Builder / Seer: 2,310"
-    - "<bold>${group}</bold>\n${player}: ${value}"
+  - formats:
+    # e.g. "18,204 blocks were mined"
+    - "${miner.total|at_least:1|plural:block} ${miner.total|agree:was:were} mined"
+    # e.g. "Everyone dug through 18,204 blocks"
+    - "Everyone dug through ${miner.total|at_least:1|plural:block}"
+    # e.g. "It was a busy time, with 18,204 blocks broken"
+    - "It was a busy time, with ${miner.total|at_least:1|plural:block} broken"
+    # e.g. "Enough blocks were mined to fill 7.3 Olympic pools"
+    - "Enough blocks were mined to fill ${miner.total|per:pool_volume|round:1|at_least:1|plural:Olympic pool}"
+    # e.g. "Miners shifted 1% of a Great Pyramid's worth of blocks"
+    - "Miners shifted ${miner.total|per:great_pyramid|percent} of a Great Pyramid's worth of blocks"
 
-- id: most_active
-  title: "<dark_blue><bold>Most active</bold></dark_blue>"
-  ranking: played
-  limit: 5
+  - formats:
+    # e.g. "Mining was up 12% on last issue"
+    - "Mining was ${miner.total|direction:up:down} ${miner.total|change|percent} on last issue"
+    # e.g. "Players mined 1,204 blocks more than last issue"
+    - "Players mined ${miner.total|change|plural:block} ${miner.total|direction:more:fewer} than last issue"
+    # e.g. "Players broke 12% more blocks than last issue"
+    - "Players broke ${miner.total|change|percent} ${miner.total|direction:more:fewer} blocks than last issue"
+
+  - formats:
+    # e.g. "96,310 blocks were travelled"
+    - "${explorer.total|at_least:1|plural:block} ${explorer.total|agree:was:were} travelled"
+    # e.g. "Adventurers covered 96.3 kilometres"
+    - "Adventurers covered ${explorer.total|at_least:1|km|plural:kilometre}"
+    # e.g. "Everyone travelled the length of 2.3 marathons"
+    - "Everyone travelled the length of ${explorer.total|per:marathon|round:1|plural:marathon}"
+    # e.g. "Everyone travelled 3% of the way to the moon"
+    - "Everyone travelled ${explorer.total|per:moon|percent} of the way to the moon"
+    # e.g. "Players made it 2% of the way around the Earth"
+    - "Players made it ${explorer.total|per:earth_lap|percent} of the way around the Earth"
+
+- id: welcome
+  title: "<dark_green><bold>Welcome</bold></dark_green>"
+  list: new_players
+  max_pages: 1
   intro:
-  - "Who played the most since the last issue:"
+  # e.g. "Say hello to our 2 new players:"
+  - "Say hello to our ${count|at_least:2|plural:new player:new players}:"
+  # e.g. "Please give a warm welcome to:"
+  - "Please give a warm welcome to:"
+  # e.g. "New faces around here:"
+  - "New faces around here:"
+  # e.g. "Joining us this issue:"
+  - "Joining us this issue:"
   entry:
-  # e.g. "1. Seer, 12.5 hours"
-  - "${rank}. ${player}, ${value|plural:hour}"
+  # e.g. "Steve"
+  - "${player}"
+  more:
+  # e.g. "…and 12 more"
+  - "<dark_gray>…and ${more} more</dark_gray>"
+  # e.g. "…and 12 more new faces"
+  - "<dark_gray>…and ${more|plural:more new face:more new faces}</dark_gray>"
+
+- id: firsts
+  title: "<dark_aqua><bold>Firsts</bold></dark_aqua>"
+  list: firsts
+  max_pages: 3
+  intro:
+  # e.g. "Making history on the server:"
+  - "Making history on the server:"
+  # e.g. "Done for the very first time:"
+  - "Done for the very first time:"
+  # e.g. "Never before seen on the server:"
+  - "Never before seen on the server:"
+  entry:
+    advancement:
+    # e.g. "Alex was the first on the server to earn Diamonds!"
+    - "${player} was the first on the server to earn ${advancement}!"
+    # e.g. "Alex became the first to earn Diamonds!"
+    - "${player} became the first to earn ${advancement}!"
+    # e.g. "A server first! Alex earned Diamonds!"
+    - "A server first! ${player} earned ${advancement}"
+    killer:
+    # e.g. "Steve was the first on the server to be killed by Creeper"
+    - "${player} was the first on the server to be killed by ${killer}"
+    # e.g. "Steve found out the hard way what Creeper can do"
+    - "${player} found out the hard way what ${killer} can do"
+    # e.g. "A server first, though not a happy one: Steve was killed by Creeper"
+    - "A server first, though not a happy one: ${player} was killed by ${killer}"
+    killer_cause:
+    # e.g. "Seer hit the ground too hard while trying to escape Skeleton, a new way for Skeleton
+    # to kill"
+    - "${message}, a new way for ${killer} to kill"
+    # e.g. "Skeleton learnt a new trick: Seer hit the ground too hard while trying to escape
+    # Skeleton"
+    - "${killer} learnt a new trick: ${message}"
+    cause_of_death:
+    # e.g. "Alex drowned, a first for the server"
+    - "${message}, a first for the server"
+    # e.g. "A server first: Alex drowned"
+    - "A server first: ${message}"
+    default:
+    # e.g. "Seer did something for the first time on the server"
+    - "${player} did something for the first time on the server"
+  more:
+  # e.g. "…and 12 more"
+  - "<dark_gray>…and ${more} more</dark_gray>"
+  # e.g. "…and 12 more firsts"
+  - "<dark_gray>…and ${more|plural:more first:more firsts}</dark_gray>"
+
+- id: advancements
+  title: "<dark_purple><bold>Advancements</bold></dark_purple>"
+  list: advancements
+  max_pages: 3
+  intro:
+  # e.g. "Earned since the last issue:"
+  - "Earned since the last issue:"
+  # e.g. "Achievements unlocked:"
+  - "Achievements unlocked:"
+  # e.g. "Hard work, paying off:"
+  - "Hard work, paying off:"
+  entry:
+    challenge:
+    # e.g. "Seer completed the challenge Return to Sender"
+    - "${players} completed the challenge <dark_purple>${advancement}</dark_purple>"
+    # e.g. "Seer conquered the challenge Return to Sender!"
+    - "${players} conquered the challenge <dark_purple>${advancement}</dark_purple>!"
+    # e.g. "Challenge complete! Seer earned Return to Sender"
+    - "Challenge complete! ${players} earned <dark_purple>${advancement}</dark_purple>"
+    default:
+    # e.g. "Seer, Alex, and Steve earned Stone Age"
+    - "${players} earned <dark_green>${advancement}</dark_green>"
+    # e.g. "Seer, Alex, and Steve unlocked Stone Age"
+    - "${players} unlocked <dark_green>${advancement}</dark_green>"
+    # e.g. "Seer, Alex, and Steve can now boast Stone Age"
+    - "${players} can now boast <dark_green>${advancement}</dark_green>"
+  more:
+  # e.g. "…and 12 more"
+  - "<dark_gray>…and ${more} more</dark_gray>"
+  # e.g. "…and 12 more advancements"
+  - "<dark_gray>…and ${more|plural:more advancement:more advancements}</dark_gray>"
 
 - id: deaths
   title: "<dark_red><bold>Deaths</bold></dark_red>"
   list: deaths
   max_pages: 3
   intro:
-  # e.g. "14 deaths since the last issue"
-  - "${count|plural:death} since the last issue"
+  # e.g. "14 deaths since the last issue:"
+  - "${issue.deaths|plural:death} since the last issue:"
+  # e.g. "Gone, but not for long. 14 deaths this issue:"
+  - "Gone, but not for long. ${issue.deaths|plural:death} this issue:"
+  # e.g. "Our respects to the fallen, 14 times over:"
+  - "Our respects to the fallen, ${issue.deaths|at_least:2} times over:"
+  # e.g. "In loving memory:"
+  - "In loving memory:"
   entry:
     once:
     # e.g. "Seer was slain by Zombie"
@@ -266,61 +366,110 @@ sections:
   more:
   # e.g. "…and 12 more"
   - "<dark_gray>…and ${more} more</dark_gray>"
+  # e.g. "…and 12 more mishaps"
+  - "<dark_gray>…and ${more|plural:more mishap:more mishaps}</dark_gray>"
 
-- id: advancements
-  title: "<dark_purple><bold>Advancements</bold></dark_purple>"
-  list: advancements
-  max_pages: 3
+- id: spotlight
+  title: "<dark_blue><bold>Spotlight</bold></dark_blue>"
+  list: leaders
+  max_pages: 2
   intro:
-  - "Earned since the last issue:"
+  # e.g. "This issue's standouts:"
+  - "This issue's standouts:"
+  # e.g. "Taking a bow this issue:"
+  - "Taking a bow this issue:"
+  # e.g. "Hats off to:"
+  - "Hats off to:"
   entry:
-    challenge:
-    # e.g. "Seer completed the challenge Return to Sender"
-    - "${players} completed the challenge <dark_purple>${advancement}</dark_purple>"
+    played:
+    # e.g. "Most played / Seer played for 12.5 hours"
+    - "<bold>Most played</bold>\n${player} played for ${value|plural:hour}"
+    # e.g. "Most played / Seer spent 12.5 hours on the server"
+    - "<bold>Most played</bold>\n${player} spent ${value|plural:hour} on the server"
+    # e.g. "Most played / Seer clocked up 12.5 hours"
+    - "<bold>Most played</bold>\n${player} clocked up ${value|plural:hour}"
+    miner:
+    # e.g. "Miner / Alex dug through 6,820 blocks"
+    - "<bold>Miner</bold>\n${player} dug through ${value|plural:block}"
+    # e.g. "Miner / Alex mined 6,820 blocks"
+    - "<bold>Miner</bold>\n${player} mined ${value|plural:block}"
+    # e.g. "Miner / Alex broke 6,820 blocks"
+    - "<bold>Miner</bold>\n${player} broke ${value|plural:block}"
+    explorer:
+    # e.g. "Explorer / Steve travelled 31,450 blocks"
+    - "<bold>Explorer</bold>\n${player} travelled ${value|plural:block}"
+    # e.g. "Explorer / Steve covered 31.5 kilometres"
+    - "<bold>Explorer</bold>\n${player} covered ${value|km|plural:kilometre}"
+    # e.g. "Explorer / Steve wandered 31.5 kilometres"
+    - "<bold>Explorer</bold>\n${player} wandered ${value|km|plural:kilometre}"
+    slayer:
+    # e.g. "Slayer / Seer defeated 212 mobs"
+    - "<bold>Slayer</bold>\n${player} defeated ${value|plural:mob}"
+    # e.g. "Slayer / Seer took down 212 mobs"
+    - "<bold>Slayer</bold>\n${player} took down ${value|plural:mob}"
+    # e.g. "Slayer / Seer saw off 212 mobs"
+    - "<bold>Slayer</bold>\n${player} saw off ${value|plural:mob}"
+    deaths:
+    # e.g. "Most unlucky / Alex died 7 times"
+    - "<bold>Most unlucky</bold>\n${player} died ${value|plural:time}"
+    # e.g. "Most unlucky / Alex met their end 7 times"
+    - "<bold>Most unlucky</bold>\n${player} met their end ${value|plural:time}"
+    # e.g. "Most unlucky / Alex respawned 7 times"
+    - "<bold>Most unlucky</bold>\n${player} respawned ${value|plural:time}"
+    farmer:
+    # e.g. "Farmer / Steve harvested and bred 1,048 times"
+    - "<bold>Farmer</bold>\n${player} harvested and bred ${value|plural:time}"
+    # e.g. "Farmer / Steve tended crops and animals 1,048 times"
+    - "<bold>Farmer</bold>\n${player} tended crops and animals ${value|plural:time}"
+    trader:
+    # e.g. "Trader / Seer traded with villagers 36 times"
+    - "<bold>Trader</bold>\n${player} traded with villagers ${value|plural:time}"
+    # e.g. "Trader / Seer struck 36 deals with villagers"
+    - "<bold>Trader</bold>\n${player} struck ${value|plural:deal} with villagers"
+    # e.g. "Trader / Seer haggled with villagers 36 times"
+    - "<bold>Trader</bold>\n${player} haggled with villagers ${value|plural:time}"
+    angler:
+    # e.g. "Angler / Alex caught 23 fish"
+    - "<bold>Angler</bold>\n${player} caught ${value|plural:fish:fish}"
+    # e.g. "Angler / Alex reeled in 23 catches"
+    - "<bold>Angler</bold>\n${player} reeled in ${value|plural:catch:catches}"
+    night_owl:
+    # e.g. "Night owl / Steve played through the night for 4.2 hours"
+    - "<bold>Night owl</bold>\n${player} played through the night for ${value|plural:hour}"
+    # e.g. "Night owl / Steve kept going for 4.2 hours after dark"
+    - "<bold>Night owl</bold>\n${player} kept going for ${value|plural:hour} after dark"
+    nether_visits:
+    # e.g. "Nether explorer / Seer went to the Nether 9 times"
+    - "<bold>Nether explorer</bold>\n${player} went to the Nether ${value|plural:time}"
+    # e.g. "Nether explorer / Seer braved the Nether 9 times"
+    - "<bold>Nether explorer</bold>\n${player} braved the Nether ${value|plural:time}"
+    end_visits:
+    # e.g. "End explorer / Alex went to the End 1 time"
+    - "<bold>End explorer</bold>\n${player} went to the End ${value|plural:time}"
+    # e.g. "End explorer / Alex made the trip to the End 1 time"
+    - "<bold>End explorer</bold>\n${player} made the trip to the End ${value|plural:time}"
+    chat:
+    # e.g. "Chatterbox / Steve sent 384 messages"
+    - "<bold>Chatterbox</bold>\n${player} sent ${value|plural:message}"
+    # e.g. "Chatterbox / Steve kept chat lively with 384 messages"
+    - "<bold>Chatterbox</bold>\n${player} kept chat lively with ${value|plural:message}"
     default:
-    # e.g. "Seer, Alex, and Steve earned Stone Age"
-    - "${players} earned <dark_green>${advancement}</dark_green>"
-  more:
-  # e.g. "…and 12 more"
-  - "<dark_gray>…and ${more} more</dark_gray>"
+    # e.g. "Builder / Seer: 2,310"
+    - "<bold>${group}</bold>\n${player}: ${value}"
+    # e.g. "Builder / Seer led the way with 2,310"
+    - "<bold>${group}</bold>\n${player} led the way with ${value}"
 
-- id: firsts
-  title: "<dark_aqua><bold>Firsts</bold></dark_aqua>"
-  list: firsts
-  max_pages: 3
+- id: most_active
+  title: "<dark_blue><bold>Most active</bold></dark_blue>"
+  ranking: played
+  limit: 5
   intro:
-  - "Done for the first time on the server:"
+  # e.g. "Who played the most since the last issue:"
+  - "Who played the most since the last issue:"
+  # e.g. "Our most dedicated players:"
+  - "Our most dedicated players:"
+  # e.g. "Spending the most time with us:"
+  - "Spending the most time with us:"
   entry:
-    advancement:
-    # e.g. "Alex was the first on the server to earn Diamonds!"
-    - "${player} was the first on the server to earn ${advancement}"
-    killer:
-    # e.g. "Steve was the first on the server to be killed by Creeper"
-    - "${player} was the first on the server to be killed by ${killer}"
-    killer_cause:
-    # e.g. "Seer hit the ground too hard while trying to escape Skeleton, a new way for Skeleton
-    # to kill"
-    - "${message}, a new way for ${killer} to kill"
-    cause_of_death:
-    # e.g. "Alex drowned, a first for the server"
-    - "${message}, a first for the server"
-    default:
-    # e.g. "Seer did something for the first time on the server"
-    - "${player} did something for the first time on the server"
-  more:
-  # e.g. "…and 12 more"
-  - "<dark_gray>…and ${more} more</dark_gray>"
-
-- id: welcome
-  title: "<dark_green><bold>Welcome</bold></dark_green>"
-  list: new_players
-  max_pages: 1
-  intro:
-  # e.g. "Say hello to our 2 new players:"
-  - "Say hello to our ${count|plural:new player:new players}:"
-  entry:
-  # e.g. "Steve"
-  - "${player}"
-  more:
-  # e.g. "…and 12 more"
-  - "<dark_gray>…and ${more} more</dark_gray>"
+  # e.g. "1. Seer, 12.5 hours"
+  - "${rank}. ${player}, ${value|plural:hour}"

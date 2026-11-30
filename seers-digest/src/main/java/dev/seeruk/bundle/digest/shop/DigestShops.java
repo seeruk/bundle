@@ -11,7 +11,6 @@ import dev.seeruk.bundle.digest.book.BookConfig;
 import dev.seeruk.bundle.digest.book.DigestBooks;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -133,7 +132,13 @@ public final class DigestShops {
      * a trade for each issue the shop sells, made now. If there are no issues in the shop's range
      * yet, it shakes its head instead. Nothing happens if it's trading with someone already.
      */
-    public static void open(ServerPlayer player, Villager villager, Shop shop, BookConfig book) {
+    public static void open(
+        ServerPlayer player,
+        Villager villager,
+        Shop shop,
+        BookConfig book,
+        DistributionConfig distribution
+    ) {
         if (villager.isTrading()) {
             return;
         }
@@ -141,7 +146,7 @@ public final class DigestShops {
         final var offers = offers(player.level().getServer(), shop, book);
         if (offers.isEmpty()) {
             villager.setUnhappyCounter(UNHAPPY_TICKS);
-            player.sendOverlayMessage(Component.literal("There's nothing for sale yet"));
+            player.sendOverlayMessage(distribution.messages().nothingForSale().format(Map.of()));
             return;
         }
 

@@ -79,10 +79,11 @@ discord:
       colour: yellow
 
     # Only sent if Seer's Digest is installed, when an issue is published (so not when nobody was
-    # active since the last one). ${number} is the issue's number.
+    # active since the last one). ${number} is the issue's number, and ${title} is the digest's
+    # title, as in its book.yml.
     digest_published:
       enabled: true
-      format: "📰  Issue #${number} of Seer's Digest is available now!"
+      format: "📰  Issue #${number} of ${title} is available now!"
       colour: gold
 
     # Only sent if Seer's Leaders is installed, when a category's leader is overtaken, as it's

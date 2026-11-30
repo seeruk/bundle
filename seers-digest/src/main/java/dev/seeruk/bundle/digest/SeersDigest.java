@@ -81,9 +81,9 @@ public class SeersDigest implements ModInitializer {
             DigestStats.ensureObjectives(server);
             Moments.seed(server);
         });
-        ServerTickEvents.END_SERVER_TICK.register(server -> onEndServerTick(server, config, clock));
+        ServerTickEvents.END_SERVER_TICK.register(server -> onEndServerTick(server, config, book, clock));
 
-        DigestEvents.PUBLISHED.register((server, issue) -> {
+        DigestEvents.PUBLISHED.register((server, issue, title) -> {
             DigestBooks.warnIfTooLong(server, config, book, issue);
             IssueAnnouncements.announcePublished(server, distribution, book, issue);
         });
@@ -120,12 +120,12 @@ public class SeersDigest implements ModInitializer {
             LOGGER.warn("Group '{}' uses '{}', which isn't a stat (yet), so it's counted as 0", group.id(), name)));
     }
 
-    private static void onEndServerTick(MinecraftServer server, DigestConfig config, Clock clock) {
+    private static void onEndServerTick(MinecraftServer server, DigestConfig config, BookConfig book, Clock clock) {
         if (server.getTickCount() % SharedConstants.TICKS_PER_SECOND == 0) {
             // Within a second of the schedule. It's checked from ticks, rather than on start-up, so
             // an issue due while the server was stopped is only published once every mod has
             // started, and can listen for it.
-            IssueSchedule.publishIfDue(server, config, clock);
+            IssueSchedule.publishIfDue(server, config, book.title(), clock);
             DigestStats.recordNightSecond(server, config.nightHours(), clock);
         }
     }
@@ -146,7 +146,7 @@ public class SeersDigest implements ModInitializer {
         }
 
         if (hand == InteractionHand.MAIN_HAND) {
-            DigestShops.open(serverPlayer, villager, shop.get(), book);
+            DigestShops.open(serverPlayer, villager, shop.get(), book, distribution);
         }
 
         // Off-hand uses are taken too, so a shop never falls back to Vanilla's trading

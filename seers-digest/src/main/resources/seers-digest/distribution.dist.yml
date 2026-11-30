@@ -2,13 +2,14 @@
 # distribution.yml in this folder. Anything that's not in distribution.yml uses the default from
 # this file.
 #
-# Issues can only be retrieved from Digest lecterns, which admins make with /digest lectern add
-# while looking at a lectern. Anyone can read the latest issue there, and take copies of it.
+# Issues can only be taken from Digest lecterns, which admins make with /digest lectern add while
+# looking at a lectern, or bought from shops (see below). Anyone can read the latest issue at a
+# lectern, and take copies of it.
 
 # Sent to everyone online when an issue's published. ${title} is the book's title (see
 # book.dist.yml), and ${number} is the issue's number. It can use any of Text Placeholder API's
-# formatting (see https://placeholders.pb4.eu/user/text-format/). It's worth saying where the
-# lecterns are.
+# formatting (see https://placeholders.pb4.eu/user/text-format/). It's worth saying where on your
+# server issues can be picked up, if players won't know.
 announcement:
   enabled: true
   format: "<gold>Issue #${number} of ${title} is available now!</gold>"
@@ -16,6 +17,21 @@ announcement:
 # How many copies of the latest issue each player can take from Digest lecterns, or 0 for as many as
 # they like. Reading the issue at a lectern is always free.
 copies_per_player: 1
+
+# What players are told at lecterns and shops, above their hotbar. They can use any of Text
+# Placeholder API's formatting.
+#   took_copy: A player taking a copy of the latest issue. ${number} is the issue's number.
+#   out_of_copies: A player who's already taken all the copies copies_per_player lets them, with
+#     ${number}.
+#   newer_issue: A player taking a copy from a lectern they opened before a newer issue came out.
+#   nothing_published: A player opening a lectern before the first issue's out.
+#   nothing_for_sale: A player opening a shop before any of the issues it sells are out.
+messages:
+  took_copy: "<green>Here's your copy of issue #${number}. Happy reading!</green>"
+  out_of_copies: "<yellow>You've already had your free copy of issue #${number}</yellow>"
+  newer_issue: "<yellow>Hot off the press! A newer issue's out</yellow>"
+  nothing_published: "<yellow>The first issue isn't out yet. Check back soon!</yellow>"
+  nothing_for_sale: "<yellow>Nothing on the shelves yet. Check back after the next issue!</yellow>"
 
 # Villagers that sell copies of issues, back issues included. An admin makes a villager one with
 # /digest shop add <id> while looking at it, and /digest shop remove makes it an ordinary villager

@@ -131,10 +131,11 @@ public final class DiscordRelay {
      * Returns a message for when an issue of Seer's Digest is published.
      *
      * @param number The issue's number.
+     * @param title  The digest's title.
      * @param events Which events are sent, and how they look.
      */
-    public static Optional<WebhookMessage> digestPublished(int number, EventsConfig events) {
-        return event(events.digestPublished(), null, Map.of("number", String.valueOf(number)));
+    public static Optional<WebhookMessage> digestPublished(int number, String title, EventsConfig events) {
+        return event(events.digestPublished(), null, Map.of("number", String.valueOf(number), "title", title));
     }
 
     /**

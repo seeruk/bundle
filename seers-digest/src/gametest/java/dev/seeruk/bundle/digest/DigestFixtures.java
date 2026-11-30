@@ -7,6 +7,7 @@ import dev.seeruk.bundle.core.testing.EventLog;
 import dev.seeruk.bundle.digest.DigestConfig.StatGroup;
 import dev.seeruk.bundle.digest.DistributionConfig.Announcement;
 import dev.seeruk.bundle.digest.DistributionConfig.Issues;
+import dev.seeruk.bundle.digest.DistributionConfig.Messages;
 import dev.seeruk.bundle.digest.DistributionConfig.Price;
 import dev.seeruk.bundle.digest.DistributionConfig.Shop;
 import dev.seeruk.bundle.digest.api.DigestEvents;
@@ -52,7 +53,7 @@ public final class DigestFixtures implements ModInitializer {
 
     @Override
     public void onInitialize() {
-        DigestEvents.PUBLISHED.register((server, issue) -> PUBLISHED.record(issue));
+        DigestEvents.PUBLISHED.register((server, issue, title) -> PUBLISHED.record(issue));
     }
 
     /**
@@ -100,7 +101,14 @@ public final class DigestFixtures implements ModInitializer {
         return new DistributionConfig(
             new Announcement(announce, TextTemplate.parse("${title} #${number} is out")),
             copiesPerPlayer,
-            List.of(shops)
+            List.of(shops),
+            new Messages(
+                TextTemplate.parse("Took #${number}"),
+                TextTemplate.parse("Out of copies of #${number}"),
+                TextTemplate.parse("There's a newer issue"),
+                TextTemplate.parse("Nothing published"),
+                TextTemplate.parse("Nothing for sale")
+            )
         );
     }
 

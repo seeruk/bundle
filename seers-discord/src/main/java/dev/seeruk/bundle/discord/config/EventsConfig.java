@@ -21,7 +21,8 @@ import net.minecraft.network.chat.TextColor;
  * @param afk                A player going AFK.
  * @param afkReturn          A player coming back from being AFK.
  * @param digestPublished    An issue of Seer's Digest being published. Its format can use
- *                           {@code ${number}} for the issue's number.
+ *                           {@code ${number}} for the issue's number, and {@code ${title}} for
+ *                           the digest's title.
  * @param leadersChanged     A category in Seer's Leaders getting a new leader. Its format can use
  *                           {@code ${category}} for the category's title, and
  *                           {@code ${previous_display_name}} for who led it before.

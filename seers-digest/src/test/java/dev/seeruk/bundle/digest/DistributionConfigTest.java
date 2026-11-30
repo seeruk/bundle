@@ -44,7 +44,14 @@ public class DistributionConfigTest {
     private static DataResult<DistributionConfig> parse(Map<String, Object> settings) {
         final var config = new HashMap<String, Object>(Map.of(
             "announcement", Map.of("enabled", true, "format", "${title} #${number} is out"),
-            "copies_per_player", 1
+            "copies_per_player", 1,
+            "messages", Map.of(
+                "took_copy", "Took #${number}",
+                "out_of_copies", "Out of copies of #${number}",
+                "newer_issue", "There's a newer issue",
+                "nothing_published", "Nothing published",
+                "nothing_for_sale", "Nothing for sale"
+            )
         ));
         config.putAll(settings);
         return DistributionConfig.CODEC.parse(JavaOps.INSTANCE, config);

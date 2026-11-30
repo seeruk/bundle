@@ -35,37 +35,50 @@ public final class IssueSchedule {
 
     /**
      * Publishes the current issue if the schedule has come round since it started (see
-     * {@link StatPeriods#endIfDue}). Every issue, the first included, starts with no moments, as it
-     * only counts what happens from when it starts.
+     * {@link StatPeriods#endIfDue}), under the digest's title. Every issue, the first included,
+     * starts with no moments, as it only counts what happens from when it starts.
      */
-    public static void publishIfDue(MinecraftServer server, DigestConfig config, Clock clock) {
-        publishIfDue(server, config, ISSUE, clock);
+    public static void publishIfDue(MinecraftServer server, DigestConfig config, String title, Clock clock) {
+        publishIfDue(server, config, title, ISSUE, clock);
     }
 
     /**
-     * Publishes the current issue now, rather than when the schedule says, if anyone's been active
-     * since the last one. The next issue then covers from now, starting with no moments.
+     * Publishes the current issue now, rather than when the schedule says, under the digest's
+     * title, if anyone's been active since the last one. The next issue then covers from now,
+     * starting with no moments.
      */
-    public static Optional<Issue> publishNow(MinecraftServer server, DigestConfig config, Clock clock) {
-        return publishNow(server, config, ISSUE, clock);
+    public static Optional<Issue> publishNow(MinecraftServer server, DigestConfig config, String title, Clock clock) {
+        return publishNow(server, config, title, ISSUE, clock);
     }
 
-    static StatPeriods.Outcome publishIfDue(MinecraftServer server, DigestConfig config, String period, Clock clock) {
+    static StatPeriods.Outcome publishIfDue(
+        MinecraftServer server,
+        DigestConfig config,
+        String title,
+        String period,
+        Clock clock
+    ) {
         final var outcome = PERIODS.endIfDue(
             server, period, config.schedule(), clock, ended ->
-                publish(server, config, period, ended)
+                publish(server, config, title, period, ended)
         );
         forgetMomentsIfStarted(server, outcome);
         return outcome;
     }
 
-    static Optional<Issue> publishNow(MinecraftServer server, DigestConfig config, String period, Clock clock) {
+    static Optional<Issue> publishNow(
+        MinecraftServer server,
+        DigestConfig config,
+        String title,
+        String period,
+        Clock clock
+    ) {
         // The issue is made while the period ends, before the next starts, as that's when its stats
         // can still be counted (see StatPeriods#endNow). It's kept here to be returned afterwards.
         final var published = new AtomicReference<Issue>();
         final var outcome = PERIODS.endNow(
             server, period, config.schedule(), clock, ended ->
-                publish(server, config, period, ended).ifPresent(published::set)
+                publish(server, config, title, period, ended).ifPresent(published::set)
         );
         forgetMomentsIfStarted(server, outcome);
         return Optional.ofNullable(published.get());
@@ -83,6 +96,7 @@ public final class IssueSchedule {
     private static Optional<Issue> publish(
         MinecraftServer server,
         DigestConfig config,
+        String title,
         String period,
         StatPeriods.Ended ended
     ) {
@@ -98,7 +112,7 @@ public final class IssueSchedule {
 
         issue.ifPresent(found -> {
             Archive.add(server, found);
-            DigestEvents.PUBLISHED.invoker().onPublished(server, found);
+            DigestEvents.PUBLISHED.invoker().onPublished(server, found, title);
         });
         return issue;
     }

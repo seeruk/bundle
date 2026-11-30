@@ -60,7 +60,7 @@ public final class DigestCommand {
             dispatcher, SeersDigest.MOD_ID, NAME, name -> Commands.literal(name)
                 .requires(ADMIN)
                 .then(Commands.literal("publish")
-                    .executes(CommandExecutors.logged(context -> publish(context, config, clock))))
+                    .executes(CommandExecutors.logged(context -> publish(context, config, book, clock))))
                 .then(Commands.literal("list")
                     .executes(CommandExecutors.logged(context -> list(context, clock))))
                 .then(Commands.literal("book")
@@ -90,9 +90,9 @@ public final class DigestCommand {
         );
     }
 
-    private static int publish(CommandContext<CommandSourceStack> context, DigestConfig config, Clock clock) {
+    private static int publish(CommandContext<CommandSourceStack> context, DigestConfig config, BookConfig book, Clock clock) {
         final var source = context.getSource();
-        return IssueSchedule.publishNow(source.getServer(), config, clock)
+        return IssueSchedule.publishNow(source.getServer(), config, book.title(), clock)
             .map(issue -> succeedAndBroadcast(
                 source, TextParsers.parseAsTrusted(
                     "<green>Published issue #%d</green>".formatted(issue.number())
