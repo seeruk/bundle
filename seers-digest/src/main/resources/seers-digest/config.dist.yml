@@ -102,8 +102,20 @@ groups:
   stats:
   - "scoreboard:seers_chat.messages_sent"
 
-# Real things the book can compare stats with, e.g. how far everyone travelled per:moon (see
-# book.dist.yml). Setting comparisons in config.yml replaces this whole list.
+# Diamond ore, from stone and deepslate.
+- id: diamonds
+  stats:
+  - "minecraft.mined:minecraft.diamond_ore"
+  - "minecraft.mined:minecraft.deepslate_diamond_ore"
+
+# Ancient debris, which netherite comes from.
+- id: netherite
+  stats:
+  - "minecraft.mined:minecraft.ancient_debris"
+
+# Things the book can compare stats with, e.g. how far everyone travelled per:moon (see
+# book.dist.yml), from the real world, Minecraft, and elsewhere. Setting comparisons in config.yml
+# replaces this whole list.
 #
 # Each comparison has:
 #   id: Names it in the book's templates. Only a-z, 0-9, and _.
@@ -111,40 +123,198 @@ groups:
 #   amount: How big it is: blocks for a distance (a block is a metre), seconds for a duration, or
 #     as it is for a count. It can have decimals.
 comparisons:
-# The average distance to the moon, 384,400 km
-- id: moon
+# Distances
+
+# The Millennium Falcon's length, 34.75 m
+- id: millennium_falcon
   unit: distance
-  amount: 384400000
+  amount: 34.75
+
+# An Olympic pool's length
+- id: pool_length
+  unit: distance
+  amount: 50
+
+# The Eiffel Tower's height
+- id: eiffel_tower
+  unit: distance
+  amount: 330
+
+# Mount Everest's height
+- id: everest
+  unit: distance
+  amount: 8849
+
+- id: marathon
+  unit: distance
+  amount: 42195
+
+# How high the International Space Station orbits, about 408 km
+- id: space_station
+  unit: distance
+  amount: 408000
+
+# Land's End to John o' Groats, by road, about 1,407 km
+- id: lejog
+  unit: distance
+  amount: 1407000
+
+# Frodo's walk from Bag End to Mount Doom, about 1,779 miles
+- id: mount_doom
+  unit: distance
+  amount: 2863000
+
+# The Great Wall of China, every branch of it, about 21,196 km
+- id: great_wall
+  unit: distance
+  amount: 21196000
+
+# From the middle of a Minecraft world to its border
+- id: world_border
+  unit: distance
+  amount: 29999984
 
 # Once around the Earth at the equator, 40,075 km
 - id: earth_lap
   unit: distance
   amount: 40075000
 
-- id: marathon
+# The average distance to the moon, 384,400 km
+- id: moon
   unit: distance
-  amount: 42195
+  amount: 384400000
 
-# An Olympic pool's length, and its volume in blocks (each a cubic metre)
-- id: pool_length
-  unit: distance
-  amount: 50
+# Counts
 
+# A cat's nine lives
+- id: cat_lives
+  unit: count
+  amount: 9
+
+# A 20-foot shipping container's volume in blocks (each a cubic metre)
+- id: shipping_container
+  unit: count
+  amount: 33
+
+# A netherite block's worth of ancient debris (9 ingots, each from 4 debris)
+- id: netherite_block
+  unit: count
+  amount: 36
+
+# A full wave of Space Invaders, 5 rows of 11
+- id: space_invaders
+  unit: count
+  amount: 55
+
+# The Pokémon in the original Pokédex
+- id: original_pokedex
+  unit: count
+  amount: 151
+
+# The blocks in a full, four-level beacon pyramid
+- id: beacon_pyramid
+  unit: count
+  amount: 164
+
+# The diamonds for a full beacon pyramid of diamond blocks (164 blocks of 9 diamonds). Each diamond
+# ore gives at least one diamond, and more with Fortune.
+- id: diamond_beacon
+  unit: count
+  amount: 1476
+
+# The 300 Spartans at Thermopylae
+- id: spartans
+  unit: count
+  amount: 300
+
+# A shulker box full of blocks, 27 stacks of 64
+- id: shulker_box
+  unit: count
+  amount: 1728
+
+# An Olympic pool's volume in blocks
 - id: pool_volume
   unit: count
   amount: 2500
+
+# The ancient debris for a full beacon pyramid of netherite blocks (164 blocks of 36 debris)
+- id: netherite_beacon
+  unit: count
+  amount: 5904
+
+# The pieces in LEGO's biggest Millennium Falcon set (75192)
+- id: lego_millennium_falcon
+  unit: count
+  amount: 7541
+
+# The blocks in a Minecraft chunk, 16 by 16, and 384 tall
+- id: chunk
+  unit: count
+  amount: 98304
+
+# The clone army that was ready on Kamino, 200,000 units
+- id: clone_army
+  unit: count
+  amount: 200000
 
 # The Great Pyramid of Giza's stone blocks, about 2.3 million
 - id: great_pyramid
   unit: count
   amount: 2300000
 
+# Durations
+
+# F1's fastest ever pit stop, 1.8 seconds (McLaren, Qatar 2023)
+- id: pit_stop
+  unit: duration
+  amount: 1.8
+
+# Monaco's F1 lap record, 1:12.909 (Hamilton, 2021)
+- id: monaco_lap
+  unit: duration
+  amount: 72.9
+
+# Silverstone's F1 lap record, 1:27.097 (Verstappen, 2020)
+- id: silverstone_lap
+  unit: duration
+  amount: 87.1
+
+# Pigstep, the music disc, all the way through, 2:28
+- id: pigstep
+  unit: duration
+  amount: 148
+
+# Brewing a proper cup of tea, 4 minutes
+- id: cup_of_tea
+  unit: duration
+  amount: 240
+
 # A Minecraft day and night, 20 minutes
 - id: minecraft_day
   unit: duration
   amount: 1200
 
+# A two-hour film
+- id: feature_film
+  unit: duration
+  amount: 7200
+
+# A good night's sleep, 8 hours
+- id: good_nights_sleep
+  unit: duration
+  amount: 28800
+
 # A 40-hour working week
 - id: work_week
   unit: duration
   amount: 144000
+
+# Flying non-stop around the world in an airliner, about 45 hours
+- id: flight_around_the_world
+  unit: duration
+  amount: 162000
+
+# A lunar month, from one new moon to the next, about 29.5 days
+- id: lunar_month
+  unit: duration
+  amount: 2551443

@@ -163,6 +163,16 @@ sections:
     - "The server saw ${played.total|per:minecraft_day|round:0|at_least:1|plural:Minecraft day} of play"
     # e.g. "6 players put in 1.1 working weeks of play"
     - "${issue.active|plural:player} put in ${played.total|per:work_week|round:1|at_least:1|plural:working week} of play"
+    # e.g. "Players spent long enough on the server for 83,000 F1 pit stops"
+    - "Players spent long enough on the server for ${played.total|per:pit_stop|round:0|at_least:1|plural:F1 pit stop}"
+    # e.g. "Everyone played for as long as 1,720 record laps of Silverstone"
+    - "Everyone played for as long as ${played.total|per:silverstone_lap|round:0|at_least:2|plural:record lap} of Silverstone"
+    # e.g. "Players spent enough time on the server to brew 622 cups of tea"
+    - "Players spent enough time on the server to brew ${played.total|per:cup_of_tea|round:0|at_least:1|plural:cup of tea:cups of tea}"
+    # e.g. "Players spent long enough on the server to fly around the world 2.3 times"
+    - "Players spent long enough on the server to fly around the world ${played.total|per:flight_around_the_world|round:1|at_least:2|plural:time}"
+    # e.g. "Players spent 41.5 hours on the server, 6% of a lunar month"
+    - "Players spent ${played.total|at_least:1|plural:hour} on the server, ${played.total|per:lunar_month|percent|at_most:99} of a lunar month"
 
   - formats:
     # e.g. "6 players dropped by, up from 4 last issue"
@@ -195,8 +205,8 @@ sections:
     - "${issue.advancements|at_least:1|plural:advancement} ${issue.advancements|agree:was:were} earned"
     # e.g. "Players earned 12 advancements"
     - "Players earned ${issue.advancements|at_least:1|plural:advancement}"
-    # e.g. "12 advancements were unlocked, and well deserved"
-    - "${issue.advancements|at_least:1|plural:advancement} ${issue.advancements|agree:was:were} unlocked, and well deserved"
+    # e.g. "12 well-deserved advancements were unlocked"
+    - "${issue.advancements|at_least:1|plural:well-deserved advancement} ${issue.advancements|agree:was:were} unlocked"
 
   - formats:
     # e.g. "14 deaths were recorded"
@@ -209,26 +219,65 @@ sections:
     - "It was a dangerous time, with ${issue.deaths|at_least:2|plural:death}"
     # e.g. "0 deaths this issue. Well done, everyone!"
     - "${issue.deaths|at_most:0} deaths this issue. Well done, everyone!"
+    # e.g. "Players died 14 times, using up 1.6 cats' worth of lives"
+    - "Players died ${issue.deaths|at_least:1|plural:time}, using up ${issue.deaths|per:cat_lives|round:1|at_least:1|plural:cat's worth:cats' worth} of lives"
+
+  - formats:
+    # e.g. "2,400 mobs were defeated"
+    - "${slayer.total|at_least:1|plural:mob} ${slayer.total|agree:was:were} defeated"
+    # e.g. "Players saw off 2,400 mobs"
+    - "Players saw off ${slayer.total|at_least:1|plural:mob}"
+    # e.g. "Everyone defeated 2,400 mobs, enough to take on the 300 Spartans 8 times"
+    - "Everyone defeated ${slayer.total|at_least:1|plural:mob}, enough to take on the 300 Spartans ${slayer.total|per:spartans|round:1|at_least:2|plural:time}"
+    # e.g. "Players defeated 2,400 mobs, 1.2% of the clone army"
+    - "Players defeated ${slayer.total|at_least:1|plural:mob}, ${slayer.total|per:clone_army|percent|round:1|at_most:99} of the clone army"
 
   - formats:
     # e.g. "18,204 blocks were mined"
     - "${miner.total|at_least:1|plural:block} ${miner.total|agree:was:were} mined"
     # e.g. "Everyone dug through 18,204 blocks"
     - "Everyone dug through ${miner.total|at_least:1|plural:block}"
-    # e.g. "It was a busy time, with 18,204 blocks broken"
-    - "It was a busy time, with ${miner.total|at_least:1|plural:block} broken"
+    # e.g. "It was a busy time, with 18,204 blocks mined"
+    - "It was a busy time, with ${miner.total|at_least:1|plural:block} mined"
     # e.g. "Enough blocks were mined to fill 7.3 Olympic pools"
     - "Enough blocks were mined to fill ${miner.total|per:pool_volume|round:1|at_least:1|plural:Olympic pool}"
-    # e.g. "Miners shifted 1% of a Great Pyramid's worth of blocks"
-    - "Miners shifted ${miner.total|per:great_pyramid|percent} of a Great Pyramid's worth of blocks"
+    # e.g. "Players mined 18,204 blocks, 1% of a Great Pyramid's worth"
+    - "Players mined ${miner.total|at_least:1|plural:block}, ${miner.total|per:great_pyramid|percent} of a Great Pyramid's worth"
+    # e.g. "Enough blocks were mined to fill 551 shipping containers"
+    - "Enough blocks were mined to fill ${miner.total|per:shipping_container|round:0|at_least:1|plural:shipping container}"
+    # e.g. "Enough blocks were mined to fill 10.5 shulker boxes"
+    - "Enough blocks were mined to fill ${miner.total|per:shulker_box|round:1|at_least:1|plural:shulker box:shulker boxes}"
+    # e.g. "Players mined as many blocks as there are pieces in 2.4 LEGO Millennium Falcons"
+    - "Players mined as many blocks as there are pieces in ${miner.total|per:lego_millennium_falcon|round:1|at_least:1|plural:LEGO Millennium Falcon}"
+    # e.g. "Players mined 17,700 blocks, 18% of a whole chunk's worth"
+    - "Players mined ${miner.total|at_least:1|plural:block}, ${miner.total|per:chunk|percent|at_most:99} of a whole chunk's worth"
+    # e.g. "Players mined 147,456 blocks, 1.5 whole chunks' worth"
+    - "Players mined ${miner.total|at_least:1|plural:block}, ${miner.total|per:chunk|round:1|at_least:1|plural:whole chunk's worth:whole chunks' worth}"
 
   - formats:
     # e.g. "Mining was up 12% on last issue"
     - "Mining was ${miner.total|direction:up:down} ${miner.total|change|percent} on last issue"
     # e.g. "Players mined 1,204 blocks more than last issue"
     - "Players mined ${miner.total|change|plural:block} ${miner.total|direction:more:fewer} than last issue"
-    # e.g. "Players broke 12% more blocks than last issue"
-    - "Players broke ${miner.total|change|percent} ${miner.total|direction:more:fewer} blocks than last issue"
+    # e.g. "Players mined 12% more blocks than last issue"
+    - "Players mined ${miner.total|change|percent} ${miner.total|direction:more:fewer} blocks than last issue"
+
+  - formats:
+    # e.g. "52 blocks of diamond ore were mined"
+    - "${diamonds.total|at_least:1|plural:block} of diamond ore ${diamonds.total|agree:was:were} mined"
+    # e.g. "Players mined 52 diamond ore, enough for at least 3.5% of a diamond beacon"
+    - "Players mined ${diamonds.total|at_least:1|plural:diamond ore:diamond ore}, enough for at least ${diamonds.total|per:diamond_beacon|percent|round:1|at_most:99} of a diamond beacon"
+    # e.g. "This issue's 52 blocks of diamond ore would make at least 3.5% of a full diamond
+    # beacon"
+    - "This issue's ${diamonds.total|at_least:1|plural:block} of diamond ore would make at least ${diamonds.total|per:diamond_beacon|percent|round:1|at_most:99} of a full diamond beacon"
+
+  - formats:
+    # e.g. "48 ancient debris were dug up"
+    - "${netherite.total|at_least:1|plural:ancient debris:ancient debris} ${netherite.total|agree:was:were} dug up"
+    # e.g. "Players found 48 ancient debris, enough for 1.3 netherite blocks"
+    - "Players found ${netherite.total|at_least:1|plural:ancient debris:ancient debris}, enough for ${netherite.total|per:netherite_block|round:1|at_least:1|plural:netherite block}"
+    # e.g. "This issue's 48 ancient debris would make 0.8% of a full netherite beacon"
+    - "This issue's ${netherite.total|at_least:1|plural:ancient debris:ancient debris} would make ${netherite.total|per:netherite_beacon|percent|round:1|at_most:99} of a full netherite beacon"
 
   - formats:
     # e.g. "96,310 blocks were travelled"
@@ -237,10 +286,20 @@ sections:
     - "Adventurers covered ${explorer.total|at_least:1|km|plural:kilometre}"
     # e.g. "Everyone travelled the length of 2.3 marathons"
     - "Everyone travelled the length of ${explorer.total|per:marathon|round:1|plural:marathon}"
-    # e.g. "Everyone travelled 3% of the way to the moon"
-    - "Everyone travelled ${explorer.total|per:moon|percent} of the way to the moon"
-    # e.g. "Players made it 2% of the way around the Earth"
-    - "Players made it ${explorer.total|per:earth_lap|percent} of the way around the Earth"
+    # e.g. "Everyone travelled 11,532 kilometres, 3% of the way to the moon"
+    - "Everyone travelled ${explorer.total|km|plural:kilometre}, ${explorer.total|per:moon|percent} of the way to the moon"
+    # e.g. "Players covered 801.5 kilometres, 2% of the way around the Earth"
+    - "Players covered ${explorer.total|km|plural:kilometre}, ${explorer.total|per:earth_lap|percent} of the way around the Earth"
+    # e.g. "Everyone travelled as far as 292 Eiffel Towers stacked end to end"
+    - "Everyone travelled as far as ${explorer.total|per:eiffel_tower|round:0|at_least:2|plural:Eiffel Tower} stacked end to end"
+    # e.g. "Everyone travelled 96.3 kilometres, 23% of the way to the Space Station"
+    - "Everyone travelled ${explorer.total|km|plural:kilometre}, ${explorer.total|per:space_station|percent|at_most:99} of the way to the Space Station"
+    # e.g. "Players covered 96.3 kilometres, 7% of the way from Land's End to John o' Groats"
+    - "Players covered ${explorer.total|km|plural:kilometre}, ${explorer.total|per:lejog|percent|at_most:99} of the way from Land's End to John o' Groats"
+    # e.g. "Everyone journeyed 96.3 kilometres, 3% of the way from the Shire to Mount Doom"
+    - "Everyone journeyed ${explorer.total|km|plural:kilometre}, ${explorer.total|per:mount_doom|percent|at_most:99} of the way from the Shire to Mount Doom"
+    # e.g. "Players covered 96.3 kilometres, 0.5% of the Great Wall of China"
+    - "Players covered ${explorer.total|km|plural:kilometre}, ${explorer.total|per:great_wall|percent|round:1|at_most:99} of the Great Wall of China"
 
 - id: welcome
   title: "<dark_green><bold>Welcome</bold></dark_green>"
@@ -286,17 +345,17 @@ sections:
     killer:
     # e.g. "Steve was the first on the server to be killed by Creeper"
     - "${player} was the first on the server to be killed by ${killer}"
-    # e.g. "Steve found out the hard way what Creeper can do"
-    - "${player} found out the hard way what ${killer} can do"
+    # e.g. "Steve was blown up by Creeper, the first death of its kind on the server"
+    - "${message}, the first death of its kind on the server"
     # e.g. "A server first, though not a happy one: Steve was killed by Creeper"
     - "A server first, though not a happy one: ${player} was killed by ${killer}"
     killer_cause:
     # e.g. "Seer hit the ground too hard while trying to escape Skeleton, a new way for Skeleton
     # to kill"
     - "${message}, a new way for ${killer} to kill"
-    # e.g. "Skeleton learnt a new trick: Seer hit the ground too hard while trying to escape
+    # e.g. "Never seen on the server before: Seer hit the ground too hard while trying to escape
     # Skeleton"
-    - "${killer} learnt a new trick: ${message}"
+    - "Never seen on the server before: ${message}"
     cause_of_death:
     # e.g. "Alex drowned, a first for the server"
     - "${message}, a first for the server"
@@ -388,13 +447,30 @@ sections:
     - "<bold>Most played</bold>\n${player} spent ${value|plural:hour} on the server"
     # e.g. "Most played / Seer clocked up 12.5 hours"
     - "<bold>Most played</bold>\n${player} clocked up ${value|plural:hour}"
+    # e.g. "Most played / Seer played for as long as 620 record laps of Monaco"
+    - "<bold>Most played</bold>\n${player} played for as long as ${value|per:monaco_lap|round:0|at_least:2|plural:record lap} of Monaco"
+    # e.g. "Most played / Seer played long enough to hear Pigstep 304 times"
+    - "<bold>Most played</bold>\n${player} played long enough to hear Pigstep ${value|per:pigstep|round:0|at_least:2|plural:time}"
+    # e.g. "Most played / Seer played for as long as 6.3 feature films"
+    - "<bold>Most played</bold>\n${player} played for as long as ${value|per:feature_film|round:1|at_least:1|plural:feature film}"
     miner:
     # e.g. "Miner / Alex dug through 6,820 blocks"
     - "<bold>Miner</bold>\n${player} dug through ${value|plural:block}"
     # e.g. "Miner / Alex mined 6,820 blocks"
     - "<bold>Miner</bold>\n${player} mined ${value|plural:block}"
-    # e.g. "Miner / Alex broke 6,820 blocks"
-    - "<bold>Miner</bold>\n${player} broke ${value|plural:block}"
+    diamonds:
+    # e.g. "Diamond hunter / Alex mined 31 diamond ore"
+    - "<bold>Diamond hunter</bold>\n${player} mined ${value|plural:diamond ore:diamond ore}"
+    # e.g. "Diamond hunter / Alex struck it rich with 31 diamond ore"
+    - "<bold>Diamond hunter</bold>\n${player} struck it rich with ${value|plural:diamond ore:diamond ore}"
+    # e.g. "Diamond hunter / Alex mined 31 diamond ore, enough for at least 2.1% of a diamond
+    # beacon"
+    - "<bold>Diamond hunter</bold>\n${player} mined ${value|plural:diamond ore:diamond ore}, enough for at least ${value|per:diamond_beacon|percent|round:1|at_most:99} of a diamond beacon"
+    netherite:
+    # e.g. "Netherite hunter / Alex dug up 12 ancient debris"
+    - "<bold>Netherite hunter</bold>\n${player} dug up ${value|plural:ancient debris:ancient debris}"
+    # e.g. "Netherite hunter / Alex found 48 ancient debris, enough for 1.3 netherite blocks"
+    - "<bold>Netherite hunter</bold>\n${player} found ${value|plural:ancient debris:ancient debris}, enough for ${value|per:netherite_block|round:1|at_least:1|plural:netherite block}"
     explorer:
     # e.g. "Explorer / Steve travelled 31,450 blocks"
     - "<bold>Explorer</bold>\n${player} travelled ${value|plural:block}"
@@ -402,6 +478,12 @@ sections:
     - "<bold>Explorer</bold>\n${player} covered ${value|km|plural:kilometre}"
     # e.g. "Explorer / Steve wandered 31.5 kilometres"
     - "<bold>Explorer</bold>\n${player} wandered ${value|km|plural:kilometre}"
+    # e.g. "Explorer / Steve travelled the length of 905 Millennium Falcons"
+    - "<bold>Explorer</bold>\n${player} travelled the length of ${value|per:millennium_falcon|round:0|at_least:2|plural:Millennium Falcon}"
+    # e.g. "Explorer / Steve covered enough ground to climb Everest 3.6 times"
+    - "<bold>Explorer</bold>\n${player} covered enough ground to climb Everest ${value|per:everest|round:1|at_least:2|plural:time}"
+    # e.g. "Explorer / Steve travelled 31.5 kilometres, 0.1% of the way to the world border"
+    - "<bold>Explorer</bold>\n${player} travelled ${value|km|plural:kilometre}, ${value|per:world_border|percent|round:1|at_most:99} of the way to the world border"
     slayer:
     # e.g. "Slayer / Seer defeated 212 mobs"
     - "<bold>Slayer</bold>\n${player} defeated ${value|plural:mob}"
@@ -409,6 +491,14 @@ sections:
     - "<bold>Slayer</bold>\n${player} took down ${value|plural:mob}"
     # e.g. "Slayer / Seer saw off 212 mobs"
     - "<bold>Slayer</bold>\n${player} saw off ${value|plural:mob}"
+    # e.g. "Slayer / Seer cleared 4 waves of Space Invaders' worth of mobs"
+    - "<bold>Slayer</bold>\n${player} cleared ${value|per:space_invaders|round:0|at_least:2|plural:wave} of Space Invaders' worth of mobs"
+    # e.g. "Slayer / Seer defeated enough mobs to take on the 300 Spartans 2 times"
+    - "<bold>Slayer</bold>\n${player} defeated enough mobs to take on the 300 Spartans ${value|per:spartans|round:1|at_least:2|plural:time}"
+    # e.g. "Slayer / Seer defeated 121 mobs, enough to fill 80% of the original Pokédex"
+    - "<bold>Slayer</bold>\n${player} defeated ${value|plural:mob}, enough to fill ${value|per:original_pokedex|percent|at_most:99} of the original Pokédex"
+    # e.g. "Slayer / Seer defeated enough mobs to fill the original Pokédex 2.3 times"
+    - "<bold>Slayer</bold>\n${player} defeated enough mobs to fill the original Pokédex ${value|per:original_pokedex|round:1|at_least:2|plural:time}"
     deaths:
     # e.g. "Most unlucky / Alex died 7 times"
     - "<bold>Most unlucky</bold>\n${player} died ${value|plural:time}"
@@ -438,6 +528,9 @@ sections:
     - "<bold>Night owl</bold>\n${player} played through the night for ${value|plural:hour}"
     # e.g. "Night owl / Steve kept going for 4.2 hours after dark"
     - "<bold>Night owl</bold>\n${player} kept going for ${value|plural:hour} after dark"
+    # e.g. "Night owl / Steve played for 4.2 hours through the night, giving up 0.5 good
+    # nights' sleep"
+    - "<bold>Night owl</bold>\n${player} played for ${value|plural:hour} through the night, giving up ${value|per:good_nights_sleep|round:1|plural:good night's sleep:good nights' sleep}"
     nether_visits:
     # e.g. "Nether explorer / Seer went to the Nether 9 times"
     - "<bold>Nether explorer</bold>\n${player} went to the Nether ${value|plural:time}"
