@@ -76,7 +76,6 @@ public class SeersDigest implements ModInitializer {
             DigestCommand.register(dispatcher, config, book, distribution, clock));
 
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
-            warnAboutUnknownStats(server, config);
             IssueSchedule.forgetOldPeriods(server);
             DigestStats.ensureObjectives(server);
             Moments.seed(server);
@@ -121,6 +120,10 @@ public class SeersDigest implements ModInitializer {
     }
 
     private static void onEndServerTick(MinecraftServer server, DigestConfig config, BookConfig book, Clock clock) {
+        // On the first tick, rather than on start-up, as other mods make their objectives then
+        if (server.getTickCount() == 1) {
+            warnAboutUnknownStats(server, config);
+        }
         if (server.getTickCount() % SharedConstants.TICKS_PER_SECOND == 0) {
             // Within a second of the schedule. It's checked from ticks, rather than on start-up, so
             // an issue due while the server was stopped is only published once every mod has

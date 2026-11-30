@@ -253,6 +253,8 @@ sections:
     - "Players mined ${miner.total|at_least:1|plural:block}, ${miner.total|per:chunk|percent|at_most:99} of a whole chunk's worth"
     # e.g. "Players mined 147,456 blocks, 1.5 whole chunks' worth"
     - "Players mined ${miner.total|at_least:1|plural:block}, ${miner.total|per:chunk|round:1|at_least:1|plural:whole chunk's worth:whole chunks' worth}"
+    # e.g. "Players mined 38,164 butts' worth of blocks (the wine barrel kind)"
+    - "Players mined ${miner.total|per:butt|round:0|at_least:2|plural:butt's worth:butts' worth} of blocks (the wine barrel kind)"
 
   - formats:
     # e.g. "Mining was up 12% on last issue"
@@ -300,6 +302,63 @@ sections:
     - "Everyone journeyed ${explorer.total|km|plural:kilometre}, ${explorer.total|per:mount_doom|percent|at_most:99} of the way from the Shire to Mount Doom"
     # e.g. "Players covered 96.3 kilometres, 0.5% of the Great Wall of China"
     - "Players covered ${explorer.total|km|plural:kilometre}, ${explorer.total|per:great_wall|percent|round:1|at_most:99} of the Great Wall of China"
+
+  # The rest are groups from other mods, so they're left out when nobody scored in them.
+  - formats:
+    # e.g. "1,204 messages were sent in chat"
+    - "${chat.total|at_least:1|plural:message} ${chat.total|agree:was:were} sent in chat"
+    # e.g. "Chat was buzzing, with 1,204 messages"
+    - "Chat was buzzing, with ${chat.total|at_least:2|plural:message}"
+    # e.g. "Players had plenty to say, sending 1,204 messages"
+    - "Players had plenty to say, sending ${chat.total|at_least:2|plural:message}"
+
+  - formats:
+    # e.g. "Players spent 6.5 hours AFK"
+    - "Players spent ${afk.total|at_least:1|plural:hour} AFK"
+    # e.g. "Players stepped away for 6.5 hours, long enough to brew 97 cups of tea"
+    - "Players stepped away for ${afk.total|at_least:1|plural:hour}, long enough to brew ${afk.total|per:cup_of_tea|round:0|at_least:2|plural:cup of tea:cups of tea}"
+    # e.g. "Players were AFK for as long as 3.3 feature films"
+    - "Players were AFK for as long as ${afk.total|per:feature_film|round:1|at_least:1|plural:feature film}"
+
+  - formats:
+    # e.g. "3,412 items were thrown away"
+    - "${disposed.total|at_least:1|plural:item} ${disposed.total|agree:was:were} thrown away"
+    # e.g. "Players cleared out 3,412 items"
+    - "Players cleared out ${disposed.total|at_least:1|plural:item}"
+    # e.g. "Players threw away 3,412 items, enough to fill 2 shulker boxes"
+    - "Players threw away ${disposed.total|at_least:1|plural:item}, enough to fill ${disposed.total|per:shulker_box|round:1|at_least:1|plural:shulker box:shulker boxes}"
+
+  - formats:
+    # e.g. "Players wrote 820 characters on their items"
+    - "Players wrote ${item_text.total|at_least:1|plural:character} on their items"
+    # e.g. "820 characters of names and lore were written on items"
+    - "${item_text.total|at_least:1|plural:character} of names and lore ${item_text.total|agree:was:were} written on items"
+
+  - formats:
+    # e.g. "Nicknames were changed 7 times"
+    - "Nicknames were changed ${nicknames.total|at_least:1|plural:time}"
+    # e.g. "Players tried on 7 new nicknames"
+    - "Players tried on ${nicknames.total|at_least:1|plural:new nickname:new nicknames}"
+
+  - formats:
+    # e.g. "418 blocks were PropSwapped"
+    - "${propswapped.total|at_least:1|plural:block} ${propswapped.total|agree:was:were} PropSwapped"
+    # e.g. "Builders gave 418 blocks a new look"
+    - "Builders gave ${propswapped.total|at_least:1|plural:block} a new look"
+
+  - formats:
+    # e.g. "Players spent 9.5 hours in resource zones"
+    - "Players spent ${zone_time.total|at_least:1|plural:hour} in resource zones"
+    # e.g. "Prospectors spent 9.5 hours in resource zones"
+    - "Prospectors spent ${zone_time.total|at_least:1|plural:hour} in resource zones"
+
+  - formats:
+    # e.g. "12,400 blocks were mined in resource zones"
+    - "${zone_mined.total|at_least:1|plural:block} ${zone_mined.total|agree:was:were} mined in resource zones"
+    # e.g. "Players broke 12,400 blocks in resource zones, 13% of a whole chunk's worth"
+    - "Players broke ${zone_mined.total|at_least:1|plural:block} in resource zones, ${zone_mined.total|per:chunk|percent|at_most:99} of a whole chunk's worth"
+    # e.g. "Players cleared 12,400 blocks from resource zones, enough to fill 7 shulker boxes"
+    - "Players cleared ${zone_mined.total|at_least:1|plural:block} from resource zones, enough to fill ${zone_mined.total|per:shulker_box|round:1|at_least:1|plural:shulker box:shulker boxes}"
 
 - id: welcome
   title: "<dark_green><bold>Welcome</bold></dark_green>"
@@ -431,7 +490,7 @@ sections:
 - id: spotlight
   title: "<dark_blue><bold>Spotlight</bold></dark_blue>"
   list: leaders
-  max_pages: 2
+  max_pages: 12
   intro:
   # e.g. "This issue's standouts:"
   - "This issue's standouts:"
@@ -546,6 +605,43 @@ sections:
     - "<bold>Chatterbox</bold>\n${player} sent ${value|plural:message}"
     # e.g. "Chatterbox / Steve kept chat lively with 384 messages"
     - "<bold>Chatterbox</bold>\n${player} kept chat lively with ${value|plural:message}"
+    afk:
+    # e.g. "Most AFK / Seer was AFK for 4.5 hours"
+    - "<bold>Most AFK</bold>\n${player} was AFK for ${value|plural:hour}"
+    # e.g. "Most AFK / Seer stepped away for 4.5 hours"
+    - "<bold>Most AFK</bold>\n${player} stepped away for ${value|plural:hour}"
+    # e.g. "Most AFK / Seer was AFK long enough to brew 67 cups of tea"
+    - "<bold>Most AFK</bold>\n${player} was AFK long enough to brew ${value|per:cup_of_tea|round:0|at_least:2|plural:cup of tea:cups of tea}"
+    disposed:
+    # e.g. "Tidiest / Alex threw away 2,048 items"
+    - "<bold>Tidiest</bold>\n${player} threw away ${value|plural:item}"
+    # e.g. "Tidiest / Alex cleared out 2,048 items"
+    - "<bold>Tidiest</bold>\n${player} cleared out ${value|plural:item}"
+    item_text:
+    # e.g. "Writer / Steve wrote 640 characters on their items"
+    - "<bold>Writer</bold>\n${player} wrote ${value|plural:character} on their items"
+    # e.g. "Writer / Steve penned 640 characters of names and lore"
+    - "<bold>Writer</bold>\n${player} penned ${value|plural:character} of names and lore"
+    nicknames:
+    # e.g. "Nickname collector / Seer changed their nickname 5 times"
+    - "<bold>Nickname collector</bold>\n${player} changed their nickname ${value|plural:time}"
+    # e.g. "Nickname collector / Seer tried on 5 new nicknames"
+    - "<bold>Nickname collector</bold>\n${player} tried on ${value|plural:new nickname:new nicknames}"
+    propswapped:
+    # e.g. "Prop swapper / Alex PropSwapped 210 blocks"
+    - "<bold>Prop swapper</bold>\n${player} PropSwapped ${value|plural:block}"
+    # e.g. "Prop swapper / Alex gave 210 blocks a new look"
+    - "<bold>Prop swapper</bold>\n${player} gave ${value|plural:block} a new look"
+    zone_time:
+    # e.g. "Resource prospector / Steve spent 3.5 hours in resource zones"
+    - "<bold>Resource prospector</bold>\n${player} spent ${value|plural:hour} in resource zones"
+    # e.g. "Resource prospector / Steve worked the resource zones for 3.5 hours"
+    - "<bold>Resource prospector</bold>\n${player} worked the resource zones for ${value|plural:hour}"
+    zone_mined:
+    # e.g. "Resource miner / Seer broke 4,210 blocks in resource zones"
+    - "<bold>Resource miner</bold>\n${player} broke ${value|plural:block} in resource zones"
+    # e.g. "Resource miner / Seer cleared 4,210 blocks from resource zones"
+    - "<bold>Resource miner</bold>\n${player} cleared ${value|plural:block} from resource zones"
     default:
     # e.g. "Builder / Seer: 2,310"
     - "<bold>${group}</bold>\n${player}: ${value}"

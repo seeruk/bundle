@@ -97,11 +97,6 @@ groups:
   stats:
   - "scoreboard:seers_digest.end_visits"
 
-# Needs Seer's Chat, which counts messages players send.
-- id: chat
-  stats:
-  - "scoreboard:seers_chat.messages_sent"
-
 # Diamond ore, from stone and deepslate.
 - id: diamonds
   stats:
@@ -112,6 +107,52 @@ groups:
 - id: netherite
   stats:
   - "minecraft.mined:minecraft.ancient_debris"
+
+# These need my other mods, which count them in scoreboard objectives. Without the mod, the group
+# is counted as 0, and a warning is logged when the server starts.
+
+# Messages and emotes sent, from Seer's Chat
+- id: chat
+  stats:
+  - "scoreboard:seers_chat.messages_sent"
+  - "scoreboard:seers_chat.emotes_sent"
+
+# Time spent AFK, from Seer's AFK
+- id: afk
+  unit: duration
+  stats:
+  - "scoreboard:seers_afk.afk_ticks"
+
+# Items thrown away, from Seer's Disposal
+- id: disposed
+  stats:
+  - "scoreboard:seers_disposal.items_disposed"
+
+# Characters written in items' names and lore, from Seer's Item Text
+- id: item_text
+  stats:
+  - "scoreboard:seers_item_text.name_characters"
+  - "scoreboard:seers_item_text.lore_characters"
+
+# Nicknames set, from Seer's Nicks
+- id: nicknames
+  stats:
+  - "scoreboard:seers_nicks.nicknames_set"
+
+# Blocks swapped, from Seer's PropSwap
+- id: propswapped
+  stats:
+  - "scoreboard:seers_propswap.blocks_swapped"
+
+# Time spent in resource zones, and blocks broken in them, from Seer's Resource Zones
+- id: zone_time
+  unit: duration
+  stats:
+  - "scoreboard:seers_resource_zones.zone_ticks"
+
+- id: zone_mined
+  stats:
+  - "scoreboard:seers_resource_zones.blocks_mined"
 
 # Things the book can compare stats with, e.g. how far everyone travelled per:moon (see
 # book.dist.yml), from the real world, Minecraft, and elsewhere. Setting comparisons in config.yml
@@ -185,6 +226,12 @@ comparisons:
   amount: 384400000
 
 # Counts
+
+# A butt, the old English measure of wine (two hogsheads, or 126 gallons), about 477 litres, in
+# blocks (each a cubic metre)
+- id: butt
+  unit: count
+  amount: 0.477
 
 # A cat's nine lives
 - id: cat_lives
