@@ -6,6 +6,9 @@ import dev.seeruk.bundle.core.stats.StatUnit;
 import dev.seeruk.bundle.core.testing.EventLog;
 import dev.seeruk.bundle.digest.DigestConfig.StatGroup;
 import dev.seeruk.bundle.digest.DistributionConfig.Announcement;
+import dev.seeruk.bundle.digest.DistributionConfig.Issues;
+import dev.seeruk.bundle.digest.DistributionConfig.Price;
+import dev.seeruk.bundle.digest.DistributionConfig.Shop;
 import dev.seeruk.bundle.digest.api.DigestEvents;
 import dev.seeruk.bundle.digest.api.Issue;
 import dev.seeruk.bundle.digest.book.BookConfig;
@@ -13,8 +16,13 @@ import dev.seeruk.bundle.text.TextTemplate;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.entity.npc.villager.VillagerProfession;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.scores.Objective;
@@ -36,6 +44,9 @@ import static dev.seeruk.bundle.core.testing.TestTimes.DAILY;
 public final class DigestFixtures implements ModInitializer {
     /** Where {@link #playerFacingLectern} puts its lectern, in the test's structure. */
     public static final BlockPos LECTERN = new BlockPos(2, 1, 2);
+
+    /** Where {@link #villager} puts its villager, in the test's structure. */
+    public static final BlockPos VILLAGER = new BlockPos(2, 1, 2);
 
     private static final EventLog<Issue> PUBLISHED = new EventLog<>();
 
@@ -77,13 +88,37 @@ public final class DigestFixtures implements ModInitializer {
     }
 
     /**
-     * A distribution config where each player can take the given number of copies from lecterns,
-     * announcing issues as "<title> #<number> is out" if {@code announce} is true.
+     * A distribution config with the given shops, where each player can take the given number of
+     * copies from lecterns, announcing issues as "<title> #<number> is out" if {@code announce}
+     * is true.
      */
-    public static DistributionConfig distribution(int copiesPerPlayer, boolean announce) {
+    public static DistributionConfig distribution(int copiesPerPlayer, boolean announce, Shop... shops) {
         return new DistributionConfig(
             new Announcement(announce, TextTemplate.parse("${title} #${number} is out")),
-            copiesPerPlayer
+            copiesPerPlayer,
+            List.of(shops)
+        );
+    }
+
+    /**
+     * A distribution config with only the given shops.
+     */
+    public static DistributionConfig shops(Shop... shops) {
+        return distribution(1, true, shops);
+    }
+
+    /**
+     * A shop called {@code test}, titled "Test Newsagent", in a librarian's outfit, selling the
+     * issues from {@code newest} to {@code oldest} issues back from the latest. Its newest costs an
+     * emerald, and each older one an emerald more.
+     */
+    public static Shop shop(int newest, int oldest) {
+        return new Shop(
+            "test",
+            TextTemplate.parse("Test Newsagent"),
+            BuiltInRegistries.VILLAGER_PROFESSION.getOrThrow(VillagerProfession.LIBRARIAN),
+            new Issues(newest, oldest),
+            new Price(BuiltInRegistries.ITEM.wrapAsHolder(Items.EMERALD), 1, 1)
         );
     }
 
@@ -92,11 +127,32 @@ public final class DigestFixtures implements ModInitializer {
      */
     public static ServerPlayer playerFacingLectern(GameTestHelper helper) {
         helper.setBlock(LECTERN, Blocks.LECTERN);
+        return playerLookingAt(helper, Vec3.atCenterOf(helper.absolutePos(LECTERN)));
+    }
 
+    /**
+     * An adult villager at {@link #VILLAGER}, keeping still so it stays where it's put.
+     */
+    public static Villager villager(GameTestHelper helper) {
+        final var villager = helper.spawn(EntityTypes.VILLAGER, VILLAGER);
+        villager.setNoAi(true);
+        return villager;
+    }
+
+    /**
+     * A player standing two blocks in front of {@link #VILLAGER}, looking at whatever's there.
+     */
+    public static ServerPlayer playerFacingVillager(GameTestHelper helper) {
+        return playerLookingAt(helper, helper.absoluteVec(Vec3.atBottomCenterOf(VILLAGER).add(0, 1, 0)));
+    }
+
+    // A player standing two blocks in front of the middle of the structure's front row, looking at
+    // the target
+    private static ServerPlayer playerLookingAt(GameTestHelper helper, Vec3 target) {
         final var player = player(helper);
         final var standing = helper.absoluteVec(new Vec3(2.5, 1, 4.5));
         player.snapTo(standing.x, standing.y, standing.z);
-        player.lookAt(EntityAnchorArgument.Anchor.EYES, Vec3.atCenterOf(helper.absolutePos(LECTERN)));
+        player.lookAt(EntityAnchorArgument.Anchor.EYES, target);
         return player;
     }
 

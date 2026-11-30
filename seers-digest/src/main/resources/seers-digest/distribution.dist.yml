@@ -16,3 +16,43 @@ announcement:
 # How many copies of the latest issue each player can take from Digest lecterns, or 0 for as many as
 # they like. Reading the issue at a lectern is always free.
 copies_per_player: 1
+
+# Villagers that sell copies of issues, back issues included. An admin makes a villager one with
+# /digest shop add <id> while looking at it, and /digest shop remove makes it an ordinary villager
+# again. Shop villagers go about their day like any other, but trade only in issues. A villager
+# whose shop isn't in this list any more loses its job. Setting shops in distribution.yml replaces
+# this whole list.
+#
+# Each shop has:
+#   id: Names it in /digest shop add. Only a-z, 0-9, and _.
+#   title: The shop's job name, shown as the title of its trading screen.
+#   profession: The Vanilla profession whose outfit its villagers wear, e.g. librarian. Vanilla
+#     clients only know Vanilla's professions, so it can't have one of its own.
+#   issues: The issues it sells, as newest and oldest, counted back from the latest issue, which is
+#     0. It can sell at most 30, e.g. newest: 0 and oldest: 3 is the latest 4.
+#   price: What each issue costs: base of the item for the shop's newest issue, and per_issue more
+#     for each issue older than that, up to two stacks of the item.
+shops:
+# Sells the latest 4 issues for emeralds
+- id: newsie
+  title: "Newsagent"
+  profession: librarian
+  issues:
+    newest: 0
+    oldest: 3
+  price:
+    item: minecraft:emerald
+    base: 1
+    per_issue: 1
+
+# Sells the 20 issues before those, for diamonds, as collector's copies
+- id: collector
+  title: "Collector"
+  profession: cartographer
+  issues:
+    newest: 4
+    oldest: 23
+  price:
+    item: minecraft:diamond
+    base: 1
+    per_issue: 1

@@ -11,6 +11,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.npc.villager.VillagerProfession;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -25,6 +26,8 @@ import static dev.seeruk.bundle.core.testing.TestPlayers.player;
 import static dev.seeruk.bundle.core.testing.TestPlayers.systemMessages;
 import static dev.seeruk.bundle.digest.DigestFixtures.LECTERN;
 import static dev.seeruk.bundle.digest.DigestFixtures.playerFacingLectern;
+import static dev.seeruk.bundle.digest.DigestFixtures.playerFacingVillager;
+import static dev.seeruk.bundle.digest.DigestFixtures.villager;
 
 public class DigestCommandGameTest {
     // The command uses the server's config and schedule, which other tests don't touch
@@ -143,6 +146,39 @@ public class DigestCommandGameTest {
 
         helper.assertValueEqual(executeAsAdmin(helper, player, DigestCommand.NAME + " lectern add"), 0, "add result");
         helper.assertValueEqual(executeAsAdmin(helper, player, DigestCommand.NAME + " lectern remove"), 0, "remove result");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void shopAddAndRemoveChangeTheVillagerInSight(GameTestHelper helper) throws CommandSyntaxException {
+        final var villager = villager(helper);
+        final var player = playerFacingVillager(helper);
+
+        // The server's own config has the shipped shops
+        helper.assertValueEqual(executeAsAdmin(helper, player, DigestCommand.NAME + " shop add newsie"), 1, "add result");
+        helper.assertTrue(villager.getVillagerData().profession().is(VillagerProfession.LIBRARIAN), "Villager wasn't dressed for the shop");
+        helper.assertValueEqual(executeAsAdmin(helper, player, DigestCommand.NAME + " shop remove"), 1, "remove result");
+        helper.assertTrue(villager.getVillagerData().profession().is(VillagerProfession.NONE), "Villager still has a job");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void shopAddFailsForAShopThatDoesNotExist(GameTestHelper helper) throws CommandSyntaxException {
+        villager(helper);
+        final var player = playerFacingVillager(helper);
+
+        helper.assertValueEqual(executeAsAdmin(helper, player, DigestCommand.NAME + " shop add nobody"), 0, "result");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void shopAddAndRemoveFailWithoutAVillagerInSight(GameTestHelper helper) throws CommandSyntaxException {
+        final var player = player(helper);
+        // Looking straight up, at nothing
+        player.setXRot(-90);
+
+        helper.assertValueEqual(executeAsAdmin(helper, player, DigestCommand.NAME + " shop add newsie"), 0, "add result");
+        helper.assertValueEqual(executeAsAdmin(helper, player, DigestCommand.NAME + " shop remove"), 0, "remove result");
         helper.succeed();
     }
 

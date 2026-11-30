@@ -10,18 +10,25 @@ import dev.seeruk.bundle.digest.book.BookConfig;
 import dev.seeruk.bundle.digest.book.DigestBooks;
 import dev.seeruk.bundle.digest.command.DigestCommand;
 import dev.seeruk.bundle.digest.lectern.DigestLecterns;
+import dev.seeruk.bundle.digest.shop.DigestShops;
+import dev.seeruk.bundle.digest.shop.TradeEvents;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import org.slf4j.Logger;
@@ -42,6 +49,8 @@ public class SeersDigest implements ModInitializer {
         final var config = ModConfig.load(MOD_ID, DigestConfig.CODEC);
         final var book = ModConfig.load(MOD_ID, BookConfig.FILE, BookConfig.CODEC);
         final var distribution = ModConfig.load(MOD_ID, DistributionConfig.FILE, DistributionConfig.CODEC);
+        final var clock = Clock.system(config.timezone());
+
         final var unknownGroups = book.unknownGroups(config.groups());
         if (!unknownGroups.isEmpty()) {
             throw new ConfigException(
@@ -52,16 +61,16 @@ public class SeersDigest implements ModInitializer {
                 )
             );
         }
+
         final var problems = BookChecks.problems(book, config);
         if (!problems.isEmpty()) {
             throw new ConfigException(
                 "%s.yml has placeholders that can't be shown:\n%s".formatted(BookConfig.FILE, String.join("\n", problems))
             );
         }
-        final var clock = Clock.system(config.timezone());
 
         CommandRegistrationCallback.EVENT.register((dispatcher, buildContext, selection) ->
-            DigestCommand.register(dispatcher, config, book, clock));
+            DigestCommand.register(dispatcher, config, book, distribution, clock));
 
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
             warnAboutUnknownStats(server, config);
@@ -69,7 +78,7 @@ public class SeersDigest implements ModInitializer {
             DigestStats.ensureObjectives(server);
             Moments.seed(server);
         });
-        ServerTickEvents.END_SERVER_TICK.register(server -> publishAndRecordEachSecond(server, config, clock));
+        ServerTickEvents.END_SERVER_TICK.register(server -> onEndServerTick(server, config, clock));
 
         DigestEvents.PUBLISHED.register((server, issue) -> {
             DigestBooks.warnIfTooLong(server, config, book, issue);
@@ -81,6 +90,16 @@ public class SeersDigest implements ModInitializer {
         DigestLecterns.init();
         UseBlockCallback.EVENT.register((player, level, hand, hit) ->
             openIfDigestLectern(player, level, hit.getBlockPos(), config, book, distribution));
+
+        // Shop villagers trade in issues, in place of Vanilla's trades, giving the full issue for
+        // the light book a trade shows, and lose their jobs when their shop's gone from the config
+        DigestShops.init();
+        UseEntityCallback.EVENT.register((player, level, hand, entity, hit) ->
+            openIfShop(player, hand, entity, book, distribution));
+        ServerEntityEvents.ENTITY_LOAD.register((entity, level) ->
+            DigestShops.makeJoblessIfShopGone(entity, distribution));
+        TradeEvents.RESULT.register((merchant, result) ->
+            DigestShops.fullIssue(merchant, result, config, book));
 
         // Handle events Digest tracks on its own
         PlayerEvents.ADVANCEMENT_MESSAGE.register((player, advancement, message) ->
@@ -98,16 +117,37 @@ public class SeersDigest implements ModInitializer {
             LOGGER.warn("Group '{}' uses '{}', which isn't a stat (yet), so it's counted as 0", group.id(), name)));
     }
 
-    // Once a second, so issues are published within a second of the schedule. It's checked from
-    // ticks, rather than on start-up, so an issue due while the server was stopped is only
-    // published once every mod has started, and can listen for it.
-    private static void publishAndRecordEachSecond(MinecraftServer server, DigestConfig config, Clock clock) {
-        if (server.getTickCount() % SharedConstants.TICKS_PER_SECOND != 0) {
-            return;
+    private static void onEndServerTick(MinecraftServer server, DigestConfig config, Clock clock) {
+        if (server.getTickCount() % SharedConstants.TICKS_PER_SECOND == 0) {
+            // Within a second of the schedule. It's checked from ticks, rather than on start-up, so
+            // an issue due while the server was stopped is only published once every mod has
+            // started, and can listen for it.
+            IssueSchedule.publishIfDue(server, config, clock);
+            DigestStats.recordNightSecond(server, config.nightHours(), clock);
+        }
+    }
+
+    private static InteractionResult openIfShop(
+        Player player,
+        InteractionHand hand,
+        Entity entity,
+        BookConfig book,
+        DistributionConfig distribution
+    ) {
+        if (!(player instanceof ServerPlayer serverPlayer) || !(entity instanceof Villager villager)) {
+            return InteractionResult.PASS;
+        }
+        final var shop = DigestShops.shop(villager, distribution);
+        if (shop.isEmpty()) {
+            return InteractionResult.PASS;
         }
 
-        IssueSchedule.publishIfDue(server, config, clock);
-        DigestStats.recordNightSecond(server, config.nightHours(), clock);
+        if (hand == InteractionHand.MAIN_HAND) {
+            DigestShops.open(serverPlayer, villager, shop.get(), book);
+        }
+
+        // Off-hand uses are taken too, so a shop never falls back to Vanilla's trading
+        return InteractionResult.SUCCESS;
     }
 
     private static InteractionResult openIfDigestLectern(

@@ -5,11 +5,8 @@ import com.mojang.serialization.JavaOps;
 import dev.seeruk.bundle.core.config.DistConfigs;
 import dev.seeruk.bundle.core.config.ModConfig;
 import dev.seeruk.bundle.core.stats.StatUnit;
-import dev.seeruk.bundle.core.time.Schedule;
 import org.junit.jupiter.api.Test;
 
-import java.time.DayOfWeek;
-import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.HashMap;
 import java.util.List;
@@ -44,16 +41,10 @@ public class DigestConfigTest {
     }
 
     @Test
-    void readsEverySetting() {
-        final var config = parse(Map.of(
-            "timezone", "Europe/London",
-            "groups", List.of(group("miner"))
-        )).getOrThrow();
-
-        assertEquals(ZoneId.of("Europe/London"), config.timezone());
-        assertEquals(Schedule.weekly(DayOfWeek.SUNDAY, LocalTime.of(18, 0)), config.schedule());
-        assertEquals(new NightHours(LocalTime.of(22, 0), LocalTime.of(4, 0)), config.nightHours());
-        assertEquals(List.of("miner"), config.groups().stream().map(DigestConfig.StatGroup::id).toList());
+    void readsTheTimeZone() {
+        // It's optional, and left out of the shipped config, so a mistake in its key isn't caught
+        // by reading that
+        assertEquals(ZoneId.of("Europe/London"), parse(Map.of("timezone", "Europe/London")).getOrThrow().timezone());
     }
 
     @Test

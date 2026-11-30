@@ -2,12 +2,15 @@ package dev.seeruk.bundle.digest.command;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.seeruk.bundle.core.command.CommandExecutors;
 import dev.seeruk.bundle.core.command.NamespacedCommands;
 import dev.seeruk.bundle.digest.Archive;
 import dev.seeruk.bundle.digest.DigestConfig;
+import dev.seeruk.bundle.digest.DistributionConfig;
+import dev.seeruk.bundle.digest.DistributionConfig.Shop;
 import dev.seeruk.bundle.digest.IssueSchedule;
 import dev.seeruk.bundle.digest.SeersDigest;
 import dev.seeruk.bundle.digest.api.Issue;
@@ -17,9 +20,13 @@ import dev.seeruk.bundle.digest.book.IssueDates;
 import dev.seeruk.bundle.digest.lectern.DigestLecterns;
 import dev.seeruk.bundle.digest.lectern.MarkResult;
 import dev.seeruk.bundle.digest.lectern.UnmarkResult;
+import dev.seeruk.bundle.digest.shop.AddResult;
+import dev.seeruk.bundle.digest.shop.DigestShops;
+import dev.seeruk.bundle.digest.shop.RemoveResult;
 import dev.seeruk.bundle.text.TextParsers;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.util.Prediction;
 
 import java.time.Clock;
@@ -33,7 +40,7 @@ import static dev.seeruk.bundle.core.command.CommandReplies.succeed;
 import static dev.seeruk.bundle.core.command.CommandReplies.succeedAndBroadcast;
 
 /**
- * {@code /digest}: managing the digest's issues and lecterns.
+ * {@code /digest}: managing the digest's issues, lecterns, and shops.
  */
 public final class DigestCommand {
     static final String NAME = "digest";
@@ -46,6 +53,7 @@ public final class DigestCommand {
         CommandDispatcher<CommandSourceStack> dispatcher,
         DigestConfig config,
         BookConfig book,
+        DistributionConfig distribution,
         Clock clock
     ) {
         NamespacedCommands.register(
@@ -69,6 +77,16 @@ public final class DigestCommand {
                         .executes(CommandExecutors.logged(context -> markLectern(context, book))))
                     .then(Commands.literal("remove")
                         .executes(CommandExecutors.logged(DigestCommand::unmarkLectern))))
+                .then(Commands.literal("shop")
+                    .then(Commands.literal("add")
+                        .then(Commands.argument("id", StringArgumentType.word())
+                            .suggests((context, builder) -> SharedSuggestionProvider.suggest(
+                                distribution.shops().stream().map(Shop::id),
+                                builder
+                            ))
+                            .executes(CommandExecutors.logged(context -> addShop(context, distribution)))))
+                    .then(Commands.literal("remove")
+                        .executes(CommandExecutors.logged(DigestCommand::removeShop))))
         );
     }
 
@@ -148,6 +166,40 @@ public final class DigestCommand {
             );
             case UnmarkResult.NotLookingAtDigestLectern _ -> fail(
                 source, TextParsers.parseAsTrusted("<red>Look at the lectern that shows issues</red>")
+            );
+        };
+    }
+
+    private static int addShop(CommandContext<CommandSourceStack> context, DistributionConfig distribution)
+        throws CommandSyntaxException {
+        final var source = context.getSource();
+        final var id = StringArgumentType.getString(context, "id");
+
+        return switch (DigestShops.add(source.getPlayerOrException(), distribution, id)) {
+            case AddResult.Added _ -> succeed(
+                source, TextParsers.parseAsTrusted("<green>The villager now sells issues for %s</green>".formatted(id))
+            );
+            case AddResult.UnknownShop _ -> fail(
+                source, TextParsers.parseAsTrusted("<red>There's no shop called %s</red>".formatted(id))
+            );
+            case AddResult.NotLookingAtVillager _ -> fail(
+                source, TextParsers.parseAsTrusted("<red>Look at the villager to sell issues</red>")
+            );
+            case AddResult.Baby _ -> fail(
+                source, TextParsers.parseAsTrusted("<red>Babies can't have jobs</red>")
+            );
+        };
+    }
+
+    private static int removeShop(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        final var source = context.getSource();
+
+        return switch (DigestShops.remove(source.getPlayerOrException())) {
+            case RemoveResult.Removed _ -> succeed(
+                source, TextParsers.parseAsTrusted("<green>The villager no longer sells issues</green>")
+            );
+            case RemoveResult.NotLookingAtShopVillager _ -> fail(
+                source, TextParsers.parseAsTrusted("<red>Look at the villager that sells issues</red>")
             );
         };
     }

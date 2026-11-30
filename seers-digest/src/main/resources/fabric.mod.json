@@ -17,6 +17,9 @@
             "dev.seeruk.bundle.digest.SeersDigest"
         ]
     },
+    "mixins": [
+        "seers-digest.mixins.json"
+    ],
     "depends": {
         "java": ">=25",
         "minecraft": "~26.3",

@@ -2,17 +2,21 @@ package dev.seeruk.bundle.digest.book;
 
 import dev.seeruk.bundle.digest.Archive;
 import dev.seeruk.bundle.digest.DigestConfig;
+import dev.seeruk.bundle.digest.SeersDigest;
 import dev.seeruk.bundle.digest.api.Issue;
 import dev.seeruk.bundle.text.ReadableColours;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.Filterable;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.WrittenBookContent;
 
 import java.util.List;
+import java.util.Optional;
 
 import static dev.seeruk.bundle.digest.SeersDigest.LOGGER;
 
@@ -22,6 +26,9 @@ import static dev.seeruk.bundle.digest.SeersDigest.LOGGER;
 public final class DigestBooks {
     // Vanilla's generation for a copy of a copy, which can't be copied again
     private static final int COPY_OF_COPY = 2;
+
+    // Where a light book keeps the number of the issue it's a copy of
+    private static final String ISSUE = SeersDigest.MOD_ID + ":issue";
 
     private DigestBooks() {}
 
@@ -43,6 +50,29 @@ public final class DigestBooks {
      */
     public static ItemStack blank(BookConfig book) {
         return written(book.title(), book.author(), List.of());
+    }
+
+    /**
+     * A copy of the issue without its pages, so it's small, but with its number (see
+     * {@link #issueOf}).
+     */
+    public static ItemStack light(BookConfig book, Issue issue) {
+        final var stack = written(book.title() + " #" + issue.number(), book.author(), List.of());
+        final var data = new CompoundTag();
+        data.putInt(ISSUE, issue.number());
+        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
+        return stack;
+    }
+
+    /**
+     * The number of the issue a light book (see {@link #light}) is a copy of, if it is one.
+     */
+    public static Optional<Integer> issueOf(ItemStack stack) {
+        final var data = stack.get(DataComponents.CUSTOM_DATA);
+        if (data == null) {
+            return Optional.empty();
+        }
+        return data.copyTag().getInt(ISSUE);
     }
 
     private static ItemStack written(String title, String author, List<Component> pages) {
