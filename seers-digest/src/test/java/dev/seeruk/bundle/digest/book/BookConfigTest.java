@@ -51,6 +51,7 @@ public class BookConfigTest {
             "cover", Map.of("template", "${title}"),
             "contents", Map.of("title", "Contents", "entry", "${section} - ${page}", "hover", "Go to page ${page}"),
             "continued", " (cont.)",
+            "name_hover", "Username: ${username}",
             "sections", List.of(FIXED)
         ));
         book.putAll(settings);

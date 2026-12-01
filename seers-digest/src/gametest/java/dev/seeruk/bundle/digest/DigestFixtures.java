@@ -187,6 +187,7 @@ public final class DigestFixtures implements ModInitializer {
                   entry: "${section} - ${page}"
                   hover: "Go to page ${page}"
                 continued: " (cont.)"
+                name_hover: "Username: ${username}"
                 sections:
                 - id: headlines
                   title: "Headlines"

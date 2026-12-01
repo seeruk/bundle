@@ -30,6 +30,7 @@ public final class StatSnapshots {
         UUIDUtil.STRING_CODEC,
         Codec.unboundedMap(Codec.STRING, Codec.INT)
     );
+
     private static final Codec<Snapshot> SNAPSHOT_CODEC = RecordCodecBuilder.create(instance -> instance.group(
         TimeCodecs.INSTANT.fieldOf("at").forGetter(Snapshot::at),
         VALUES_CODEC.fieldOf("values").forGetter(Snapshot::values)

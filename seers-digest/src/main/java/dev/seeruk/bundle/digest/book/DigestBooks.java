@@ -106,6 +106,6 @@ public final class DigestBooks {
 
     private static BookLayout.LaidOut layOut(MinecraftServer server, DigestConfig config, BookConfig book, Issue issue) {
         final var previous = Archive.get(server, issue.number() - 1);
-        return BookLayout.layOut(BookWriter.write(issue, previous, config, book, Lookups.of(server)));
+        return BookLayout.layOut(BookWriter.write(issue, previous, config, book, Lookups.of(server, book.nameHover())));
     }
 }

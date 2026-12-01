@@ -1,11 +1,11 @@
 package dev.seeruk.bundle.digest.book;
 
 import dev.seeruk.bundle.core.testing.TextChunks;
+import dev.seeruk.bundle.text.TextTemplate;
 import net.minecraft.ChatFormatting;
 import net.minecraft.SharedConstants;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.server.Bootstrap;
 import org.junit.jupiter.api.BeforeAll;
@@ -282,9 +282,7 @@ public class BookLayoutTest {
         assertEquals("Inhalt\nOne (S. 3)", book.pages().get(1).getString());
         assertEquals("One (Forts.)\n12", book.pages().get(3).getString());
         final var hovers = TextChunks.chunks(book.pages().get(1)).stream()
-            .map(chunk -> chunk.style().getHoverEvent())
-            .filter(HoverEvent.ShowText.class::isInstance)
-            .map(event -> ((HoverEvent.ShowText) event).value().getString())
+            .flatMap(chunk -> TextChunks.hoverText(chunk.style()).stream())
             .distinct()
             .toList();
         assertEquals(List.of("Seite 3"), hovers);
@@ -308,6 +306,24 @@ public class BookLayoutTest {
     }
 
     @Test
+    void keepsANamesHoverWhenItWrapsOntoTwoLines() {
+        final var nickname = Component.literal("a".repeat(15) + " " + "b".repeat(5));
+        final var hover = TextTemplate.parse("Username: ${username}");
+        final var name = Lookups.name(nickname, Optional.of(nickname), Optional.of("Alex"), hover);
+        final var book = BookLayout.layOut(book(List.of(section("One", Component.literal("Hi ").append(name)))));
+        final var page = book.pages().get(2);
+
+        // The name's split over two lines
+        assertEquals(List.of("One", "", "Hi " + "a".repeat(15), "b".repeat(5)), Arrays.asList(page.getString().split("\n")));
+        final var hovers = TextChunks.chunks(page).stream()
+            .filter(chunk -> chunk.text().contains("a") || chunk.text().contains("b"))
+            .map(chunk -> TextChunks.hoverText(chunk.style()).orElse("none"))
+            .distinct()
+            .toList();
+        assertEquals(List.of("Username: Alex"), hovers);
+    }
+
+    @Test
     void measuresBoldTitlesAsBold() {
         // 19 a's fit on a line, but only 16 bold ones do, as bold adds a pixel to each
         final var title = Component.literal("a".repeat(19)).withStyle(ChatFormatting.BOLD);
@@ -322,9 +338,7 @@ public class BookLayoutTest {
         final var book = BookLayout.layOut(book(List.of(section("One", entry(1)))));
 
         final var hovers = TextChunks.chunks(book.pages().get(1)).stream()
-            .map(chunk -> chunk.style().getHoverEvent())
-            .filter(HoverEvent.ShowText.class::isInstance)
-            .map(event -> ((HoverEvent.ShowText) event).value().getString())
+            .flatMap(chunk -> TextChunks.hoverText(chunk.style()).stream())
             .distinct()
             .toList();
 

@@ -1,6 +1,7 @@
 package dev.seeruk.bundle.core.testing;
 
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.Style;
 
 import java.util.ArrayList;
@@ -31,5 +32,15 @@ public final class TextChunks {
             }, Style.EMPTY
         );
         return chunks;
+    }
+
+    /**
+     * The text shown when the style's text is hovered, as plain text, if it shows any.
+     */
+    public static Optional<String> hoverText(Style style) {
+        if (!(style.getHoverEvent() instanceof HoverEvent.ShowText text)) {
+            return Optional.empty();
+        }
+        return Optional.of(text.value().getString());
     }
 }

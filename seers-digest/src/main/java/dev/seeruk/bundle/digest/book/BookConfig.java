@@ -30,6 +30,7 @@ import java.util.stream.Stream;
  * @param cover      The cover page.
  * @param contents   The contents page.
  * @param continued  Added to a section's title on each page it carries on to, in the title's style.
+ * @param nameHover  A player's name's tooltip, with {@code ${username}}.
  * @param sections   The book's sections, in order.
  */
 public record BookConfig(
@@ -39,6 +40,7 @@ public record BookConfig(
     Cover cover,
     Contents contents,
     String continued,
+    TextTemplate nameHover,
     List<Section> sections
 ) {
     /** The name of the book's config file, i.e. {@code book.yml}. */
@@ -70,6 +72,7 @@ public record BookConfig(
         Cover.CODEC.fieldOf("cover").forGetter(BookConfig::cover),
         Contents.CODEC.fieldOf("contents").forGetter(BookConfig::contents),
         Codec.STRING.fieldOf("continued").forGetter(BookConfig::continued),
+        TextTemplate.CODEC.fieldOf("name_hover").forGetter(BookConfig::nameHover),
         Section.CODEC.listOf().validate(BookConfig::uniqueIds).fieldOf("sections").forGetter(BookConfig::sections)
     ).apply(instance, BookConfig::new));
 

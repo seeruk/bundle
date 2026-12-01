@@ -51,6 +51,7 @@ public class BookChecksTest {
             "cover", Map.of("template", "${title} #${issue.number}"),
             "contents", Map.of("title", "Contents", "entry", "${section} - ${page}", "hover", "Go to page ${page}"),
             "continued", " (cont.)",
+            "name_hover", "Username: ${username}",
             "sections", sections
         ));
         book.putAll(settings);
@@ -107,6 +108,16 @@ public class BookChecksTest {
         final var book = book(List.of(), Map.of("cover", Map.of("template", "${page}")));
 
         assertEquals(List.of("In the cover, ${page}: there's nothing called page"), BookChecks.problems(book, CONFIG));
+    }
+
+    @Test
+    void findsValuesOtherThanTheUsernameInTheNameHover() {
+        final var book = book(List.of(), Map.of("name_hover", "${username} of ${title}"));
+
+        assertEquals(
+            List.of("In the name hover, ${title}: only ${username} can be used here"),
+            BookChecks.problems(book, CONFIG)
+        );
     }
 
     @Test

@@ -36,8 +36,8 @@ published, and the next issue starts from then. An issue due while the server's 
 published when it next starts.
 
 Issues are kept as numbers and moments rather than text, so the book is written whenever it's 
-created. Players are shown by their name now (or nickname, with [Seer's Nicks][1]), and changes to
-the book's config apply to old issues too.
+created. Players are shown by their name now (or nickname, with [Seer's Nicks][1], and their
+username on hover), and changes to the book's config apply to old issues too.
 
 Moments only count what the game announced in chat, so deaths need the `show_death_messages` game
 rule on. Firsts are seeded from players' advancements and stats when Digest is first added to a
@@ -118,6 +118,7 @@ or objective, e.g. a typo, or an objective from a mod that isn't installed.
 | `cover`       | See `book.dist.yml`   | The cover page's template, and whether it's centred.            |
 | `contents`    | See `book.dist.yml`   | The contents page's title, and each section's clickable entry.  |
 | `continued`   | ` (cont.)`            | Added to a section's title on each page it carries on to.       |
+| `name_hover`  | See `book.dist.yml`   | A nicknamed player's tooltip, with `${username}`.               |
 | `sections`    | See `book.dist.yml`   | The book's sections, in order (see below).                      |
 
 Templates use placeholders like `${issue.number}` or `${miner.total}`, and filters after a `|` to

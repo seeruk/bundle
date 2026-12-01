@@ -3,6 +3,7 @@ package dev.seeruk.bundle.digest.book;
 import dev.seeruk.bundle.core.config.TestConfigs;
 import dev.seeruk.bundle.core.stats.StatSelection;
 import dev.seeruk.bundle.core.stats.StatUnit;
+import dev.seeruk.bundle.core.testing.TextChunks;
 import dev.seeruk.bundle.core.time.Schedule;
 import dev.seeruk.bundle.digest.DigestConfig;
 import dev.seeruk.bundle.digest.DigestConfig.Comparison;
@@ -11,6 +12,7 @@ import dev.seeruk.bundle.digest.NightHours;
 import dev.seeruk.bundle.digest.api.Issue;
 import dev.seeruk.bundle.digest.api.Issue.GroupResult;
 import dev.seeruk.bundle.digest.api.Issue.PlayerTotal;
+import dev.seeruk.bundle.text.TextTemplate;
 import net.minecraft.SharedConstants;
 import net.minecraft.advancements.AdvancementType;
 import net.minecraft.network.chat.Component;
@@ -123,6 +125,7 @@ public class BookWriterTest {
                   entry: "${section} - ${page}"
                   hover: "Go to page ${page}"
                 continued: " (cont.)"
+                name_hover: "Username: ${username}"
                 sections:
                 %s""".formatted(cover, sections.indent(2)), BookConfig.CODEC
         );
@@ -373,6 +376,31 @@ public class BookWriterTest {
         );
 
         assertEquals(List.of("Alex led 2 with 5 of 8"), entries(written));
+    }
+
+    @Test
+    void keepsNamesHoversInTemplates() {
+        final var nickname = Component.literal("Seer");
+        final var hover = TextTemplate.parse("Username: ${username}");
+        final var lookup = new Lookups(
+            id -> Lookups.name(nickname, Optional.of(nickname), Optional.of("Alex"), hover),
+            id -> Optional.empty()
+        );
+        final var groups = Map.of("miner", new GroupResult(5, List.of(new PlayerTotal(SEER, 5))));
+        final var written = BookWriter.write(
+            issue(1, groups, List.of(), Issue.Moments.EMPTY),
+            Optional.empty(),
+            CONFIG,
+            book(fixed("[\"<bold>${miner.leader}</bold> led\"]")),
+            lookup
+        );
+
+        final var entry = written.sections().getFirst().entries().getFirst();
+        final var hovers = TextChunks.chunks(entry).stream()
+            .filter(chunk -> chunk.text().contains("Seer"))
+            .map(chunk -> TextChunks.hoverText(chunk.style()).orElse("none"))
+            .toList();
+        assertEquals(List.of("Username: Alex"), hovers);
     }
 
     @Test

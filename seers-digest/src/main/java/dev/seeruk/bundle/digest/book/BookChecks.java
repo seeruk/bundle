@@ -71,6 +71,7 @@ public final class BookChecks {
             List.of(base.with(page).with(Map.of("section", Text.of("Section"))))
         );
         check(problems, "the contents", contents.hover(), List.of(base.with(page)));
+        checkNameHover(problems, book.nameHover());
 
         for (final var section : book.sections()) {
             final var where = "section " + section.id();
@@ -109,6 +110,16 @@ public final class BookChecks {
             final var keyed = items.stream().filter(item -> item.keys().contains(key)).toList();
             check(problems, where, variations, itemVariables(listVariables, keyed));
         });
+    }
+
+    // Adds a problem for each placeholder in the name hover except `${username}`, its only value
+    private static void checkNameHover(List<String> problems, TextTemplate nameHover) {
+        nameHover.placeholders().stream()
+            .distinct()
+            .filter(placeholder -> !placeholder.equals("username"))
+            .forEach(placeholder -> problems.add(
+                "In the name hover, ${%s}: only ${username} can be used here".formatted(placeholder)
+            ));
     }
 
     // The list's values, with each item's own added

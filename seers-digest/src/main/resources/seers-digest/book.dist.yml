@@ -103,6 +103,10 @@ contents:
 # a title is cut short with "..." to fit in 3 lines, and this is cut short to fit in one.
 continued: " (cont.)"
 
+# Shown when a player's name is hovered, with ${username}, their Minecraft username. It's only
+# shown for players with another name (e.g. a nickname), when their username's known.
+name_hover: "Username: ${username}"
+
 # The book's sections, in order, each starting on a new page. Each has:
 #   id: identifies it, so it must be unique in the book.
 #   title: the section's displayed title.
