@@ -3,7 +3,6 @@ package dev.seeruk.bundle.core.storage;
 import com.mojang.serialization.Codec;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 
 import java.util.function.Supplier;
@@ -69,18 +68,5 @@ public final class WorldStorage<T> {
 
     private Holder<T> holder(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(type);
-    }
-
-    private static final class Holder<T> extends SavedData {
-        // Volatile, as the value can be read from any level's thread
-        private volatile T value;
-
-        private Holder(T value) {
-            this.value = value;
-        }
-
-        private T value() {
-            return value;
-        }
     }
 }

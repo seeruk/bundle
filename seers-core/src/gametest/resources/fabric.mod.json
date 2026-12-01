@@ -22,6 +22,7 @@
             "dev.seeruk.bundle.core.stats.StatPeriodsGameTest",
             "dev.seeruk.bundle.core.stats.StatSnapshotsGameTest",
             "dev.seeruk.bundle.core.storage.PlayerStorageGameTest",
+            "dev.seeruk.bundle.core.storage.KeyedWorldStorageGameTest",
             "dev.seeruk.bundle.core.storage.WorldStorageGameTest",
             "dev.seeruk.bundle.core.tablist.TabListGameTest",
             "dev.seeruk.bundle.core.tick.TickStatsGameTest"

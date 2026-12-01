@@ -1,0 +1,52 @@
+package dev.seeruk.bundle.core.storage;
+
+import com.mojang.serialization.Codec;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+
+import java.util.Optional;
+
+public class KeyedWorldStorageGameTest {
+    // Each test has its own storage, as the data is shared by the whole test server
+    private static KeyedWorldStorage<String> storage(String folder) {
+        return KeyedWorldStorage.create("seers-core-gametest", folder, Codec.STRING);
+    }
+
+    @GameTest
+    public void hasNothingUntilSomethingIsSaved(GameTestHelper helper) {
+        final var server = helper.getLevel().getServer();
+        final var storage = storage("keyed_nothing");
+
+        helper.assertValueEqual(storage.get(server, "1"), Optional.empty(), "value");
+        helper.assertFalse(storage.exists(server, "1"), "Key with no value exists");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void keepsEachKeysValueApart(GameTestHelper helper) {
+        final var server = helper.getLevel().getServer();
+        final var storage = storage("keyed_apart");
+
+        storage.set(server, "1", "first");
+        storage.set(server, "2", "second");
+        storage.set(server, "1", "first again");
+
+        helper.assertValueEqual(storage.get(server, "1"), Optional.of("first again"), "first key");
+        helper.assertValueEqual(storage.get(server, "2"), Optional.of("second"), "second key");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void existsOnceSetEvenBeforeItsSaved(GameTestHelper helper) {
+        final var server = helper.getLevel().getServer();
+        final var storage = storage("keyed_exists");
+
+        // Asking first remembers there's nothing, which setting it has to replace
+        helper.assertFalse(storage.exists(server, "1"), "Key existed before it was set");
+        storage.get(server, "1");
+        storage.set(server, "1", "set");
+
+        helper.assertTrue(storage.exists(server, "1"), "Key didn't exist once set");
+        helper.succeed();
+    }
+}
