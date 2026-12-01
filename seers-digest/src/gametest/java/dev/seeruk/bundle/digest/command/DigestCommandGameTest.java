@@ -13,6 +13,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.npc.villager.VillagerProfession;
 
+import net.minecraft.world.item.component.WrittenBookContent;
+
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
@@ -39,7 +41,8 @@ public class DigestCommandGameTest {
         final var at = Instant.parse("2026-11-22T18:00:00Z");
         Archive.add(
             server,
-            new Issue(number, at, at, Map.of(), List.of(player.getUUID()), List.of(), Issue.Moments.EMPTY)
+            new Issue(number, "Test Digest", "Tests", at, at, Map.of(), List.of(player.getUUID()), List.of(), Issue.Moments.EMPTY),
+            WrittenBookContent.EMPTY
         );
         return number;
     }

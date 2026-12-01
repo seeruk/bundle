@@ -10,6 +10,7 @@
             "dev.seeruk.bundle.digest.DigestFixtures"
         ],
         "fabric-gametest": [
+            "dev.seeruk.bundle.digest.ArchiveGameTest",
             "dev.seeruk.bundle.digest.DigestStatsGameTest",
             "dev.seeruk.bundle.digest.IssueAnnouncementsGameTest",
             "dev.seeruk.bundle.digest.IssueScheduleGameTest",

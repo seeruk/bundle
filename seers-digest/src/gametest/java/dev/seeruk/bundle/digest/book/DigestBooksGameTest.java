@@ -9,6 +9,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.TextColor;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.component.WrittenBookContent;
 import net.minecraft.world.scores.TeamColor;
 
 import java.time.Instant;
@@ -31,6 +32,8 @@ public class DigestBooksGameTest {
         final var server = helper.getLevel().getServer();
         return new Issue(
             Archive.nextIssueNumber(server),
+            "Test Digest",
+            "Tests",
             STARTED,
             ENDED,
             Map.of(),
@@ -38,6 +41,16 @@ public class DigestBooksGameTest {
             List.of(),
             Issue.Moments.EMPTY
         );
+    }
+
+    @GameTest
+    public void bookForPublishingIsLaidOutTheSameAsACopy(GameTestHelper helper) {
+        final var server = helper.getLevel().getServer();
+        final var issue = issue(helper, player(helper));
+        final var copy = DigestBooks.create(server, config(), book(), issue).get(DataComponents.WRITTEN_BOOK_CONTENT);
+
+        helper.assertValueEqual(DigestBooks.layOutForPublishing(server, config(), book(), issue), copy, "book");
+        helper.succeed();
     }
 
     @GameTest
@@ -73,13 +86,16 @@ public class DigestBooksGameTest {
         Archive.add(
             server, new Issue(
                 previous.number(),
+                "Test Digest",
+                "Tests",
                 STARTED,
                 ENDED,
                 Map.of(),
                 List.of(player.getUUID(), player(helper).getUUID(), player(helper).getUUID()),
                 List.of(),
                 Issue.Moments.EMPTY
-            )
+            ),
+            WrittenBookContent.EMPTY
         );
         // Pages are wrapped to fit, dropping the spaces they're wrapped at
         final var text = DigestBooks.create(server, config(), book(), issue(helper, player))
@@ -104,6 +120,8 @@ public class DigestBooksGameTest {
         final var base = issue(helper, player);
         final var issue = new Issue(
             base.number(),
+            base.title(),
+            base.author(),
             base.started(),
             base.ended(),
             base.groups(),
@@ -132,6 +150,8 @@ public class DigestBooksGameTest {
         final var earned = new Issue.Earned(player.getUUID(), "minecraft:story/mine_stone", STARTED);
         final var issue = new Issue(
             base.number(),
+            base.title(),
+            base.author(),
             base.started(),
             base.ended(),
             base.groups(),
@@ -165,6 +185,8 @@ public class DigestBooksGameTest {
             final var base = issue(helper, player);
             final var issue = new Issue(
                 base.number(),
+                base.title(),
+                base.author(),
                 base.started(),
                 base.ended(),
                 base.groups(),
@@ -215,6 +237,8 @@ public class DigestBooksGameTest {
         final var base = issue(helper, player);
         final var issue = new Issue(
             base.number(),
+            base.title(),
+            base.author(),
             base.started(),
             base.ended(),
             base.groups(),

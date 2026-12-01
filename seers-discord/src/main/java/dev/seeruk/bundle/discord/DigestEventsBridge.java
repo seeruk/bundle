@@ -11,7 +11,7 @@ final class DigestEventsBridge {
     private DigestEventsBridge() {}
 
     static void register(EventsConfig events) {
-        DigestEvents.PUBLISHED.register((server, issue, title) ->
-            DiscordRelay.digestPublished(issue.number(), title, events).ifPresent(DiscordBot::send));
+        DigestEvents.PUBLISHED.register((server, issue) ->
+            DiscordRelay.digestPublished(issue.number(), issue.title(), events).ifPresent(DiscordBot::send));
     }
 }

@@ -13,9 +13,9 @@ public final class DigestEvents {
      */
     public static final Event<Published> PUBLISHED = EventFactory.createArrayBacked(
         Published.class,
-        (listeners) -> (server, issue, title) -> {
+        (listeners) -> (server, issue) -> {
             for (Published listener : listeners) {
-                listener.onPublished(server, issue, title);
+                listener.onPublished(server, issue);
             }
         }
     );
@@ -27,8 +27,7 @@ public final class DigestEvents {
         /**
          * @param server The server it was published on.
          * @param issue  The issue.
-         * @param title  The digest's title, from {@code book.yml}.
          */
-        void onPublished(MinecraftServer server, Issue issue, String title);
+        void onPublished(MinecraftServer server, Issue issue);
     }
 }

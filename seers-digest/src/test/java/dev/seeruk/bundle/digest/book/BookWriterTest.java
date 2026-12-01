@@ -59,7 +59,7 @@ public class BookWriterTest {
     }
 
     private static Issue issue(int number, Map<String, GroupResult> groups, List<UUID> newPlayers, Issue.Moments moments) {
-        return new Issue(number, STARTED, ENDED, groups, List.of(SEER, ALEX), newPlayers, moments);
+        return new Issue(number, "Seer's Digest", "The Editors", STARTED, ENDED, groups, List.of(SEER, ALEX), newPlayers, moments);
     }
 
     private static Issue issue() {

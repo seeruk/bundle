@@ -18,10 +18,12 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * One issue of the digest, as numbers rather than text, so it can be shown however it's wanted,
- * whenever it's read. Players are kept by UUID, so they're shown with their names as they are now.
+ * One issue of the digest, as numbers rather than text, which its book is laid out from. Players
+ * are kept by UUID, and named when its book is laid out.
  *
  * @param number        Which issue it is, from 1.
+ * @param title         The digest's title it was published under, e.g. "Seer's Digest".
+ * @param author        Who it was published by.
  * @param started       When the time it covers started, i.e. when the last issue was published.
  * @param ended         When the time it covers ended, i.e. when it was published.
  * @param groups        Each stat group's results, by the group's ID.
@@ -31,6 +33,8 @@ import java.util.UUID;
  */
 public record Issue(
     int number,
+    String title,
+    String author,
     Instant started,
     Instant ended,
     Map<String, GroupResult> groups,
@@ -40,6 +44,8 @@ public record Issue(
 ) {
     public static final Codec<Issue> CODEC = RecordCodecBuilder.create(instance -> instance.group(
         Codec.INT.fieldOf("number").forGetter(Issue::number),
+        Codec.STRING.fieldOf("title").forGetter(Issue::title),
+        Codec.STRING.fieldOf("author").forGetter(Issue::author),
         TimeCodecs.INSTANT.fieldOf("started").forGetter(Issue::started),
         TimeCodecs.INSTANT.fieldOf("ended").forGetter(Issue::ended),
         Codec.unboundedMap(Codec.STRING, GroupResult.CODEC).fieldOf("groups").forGetter(Issue::groups),

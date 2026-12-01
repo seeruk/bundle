@@ -75,17 +75,11 @@ public class SeersDigest implements ModInitializer {
         CommandRegistrationCallback.EVENT.register((dispatcher, buildContext, selection) ->
             DigestCommand.register(dispatcher, config, book, distribution, clock));
 
-        ServerLifecycleEvents.SERVER_STARTED.register(server -> {
-            IssueSchedule.forgetOldPeriods(server);
-            DigestStats.ensureObjectives(server);
-            Moments.seed(server);
-        });
+        ServerLifecycleEvents.SERVER_STARTED.register(server -> onServerStarted(server, config, book));
         ServerTickEvents.END_SERVER_TICK.register(server -> onEndServerTick(server, config, book, clock));
 
-        DigestEvents.PUBLISHED.register((server, issue, title) -> {
-            DigestBooks.warnIfTooLong(server, config, book, issue);
-            IssueAnnouncements.announcePublished(server, distribution, book, issue);
-        });
+        DigestEvents.PUBLISHED.register((server, issue) ->
+            IssueAnnouncements.announcePublished(server, distribution, issue));
 
         // Digest lecterns open the latest issue, in place of Vanilla's use, so nothing can be put
         // on them or taken off them
@@ -97,7 +91,7 @@ public class SeersDigest implements ModInitializer {
         // the light book a trade shows, and lose their jobs when their shop's gone from the config
         DigestShops.init();
         UseEntityCallback.EVENT.register((player, level, hand, entity, hit) ->
-            openIfShop(player, hand, entity, book, distribution));
+            openIfShop(player, hand, entity, distribution));
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) ->
             DigestShops.makeJoblessIfShopGone(entity, distribution));
         TradeEvents.RESULT.register((merchant, result) ->
@@ -119,6 +113,13 @@ public class SeersDigest implements ModInitializer {
             LOGGER.warn("Group '{}' uses '{}', which isn't a stat (yet), so it's counted as 0", group.id(), name)));
     }
 
+    private static void onServerStarted(MinecraftServer server, DigestConfig config, BookConfig book) {
+        IssueSchedule.forgetOldPeriods(server);
+        DigestStats.ensureObjectives(server);
+        Moments.seed(server);
+        Archive.addMissingBooks(server, issue -> DigestBooks.layOutForPublishing(server, config, book, issue));
+    }
+
     private static void onEndServerTick(MinecraftServer server, DigestConfig config, BookConfig book, Clock clock) {
         // On the first tick, rather than on start-up, as other mods make their objectives then
         if (server.getTickCount() == 1) {
@@ -128,7 +129,13 @@ public class SeersDigest implements ModInitializer {
             // Within a second of the schedule. It's checked from ticks, rather than on start-up, so
             // an issue due while the server was stopped is only published once every mod has
             // started, and can listen for it.
-            IssueSchedule.publishIfDue(server, config, book.title(), clock);
+            IssueSchedule.publishIfDue(
+                server,
+                config,
+                book,
+                issue -> DigestBooks.layOutForPublishing(server, config, book, issue),
+                clock
+            );
             DigestStats.recordNightSecond(server, config.nightHours(), clock);
         }
     }
@@ -137,7 +144,6 @@ public class SeersDigest implements ModInitializer {
         Player player,
         InteractionHand hand,
         Entity entity,
-        BookConfig book,
         DistributionConfig distribution
     ) {
         if (!(player instanceof ServerPlayer serverPlayer) || !(entity instanceof Villager villager)) {
@@ -149,7 +155,7 @@ public class SeersDigest implements ModInitializer {
         }
 
         if (hand == InteractionHand.MAIN_HAND) {
-            DigestShops.open(serverPlayer, villager, shop.get(), book, distribution);
+            DigestShops.open(serverPlayer, villager, shop.get(), distribution);
         }
 
         // Off-hand uses are taken too, so a shop never falls back to Vanilla's trading

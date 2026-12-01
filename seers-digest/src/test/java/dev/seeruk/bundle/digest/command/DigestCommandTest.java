@@ -19,6 +19,8 @@ public class DigestCommandTest {
     void describesIssuesWithTheirDatesAsTheBookWritesThem() {
         final var issue = new Issue(
             3,
+            "Seer's Digest",
+            "The Editors",
             Instant.parse("2026-11-16T18:00:00Z"),
             Instant.parse("2026-11-23T18:00:00Z"),
             Map.of(),

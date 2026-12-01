@@ -40,7 +40,7 @@ public class IssuesTest {
         Set<UUID> playersAtStart,
         Issue.Moments moments
     ) {
-        return Issues.build(7, STARTED, ENDED, GROUPS, changes, playersAtStart, moments);
+        return Issues.build(7, "Seer's Digest", "The Editors", STARTED, ENDED, GROUPS, changes, playersAtStart, moments);
     }
 
     @Test

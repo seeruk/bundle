@@ -175,6 +175,8 @@ public final class BookChecks {
 
         return new Issue(
             number,
+            "Title",
+            "Author",
             FELL,
             BITTEN_AGAIN,
             groups,

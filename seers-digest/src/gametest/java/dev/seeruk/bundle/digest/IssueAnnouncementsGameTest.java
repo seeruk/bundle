@@ -11,7 +11,6 @@ import java.util.concurrent.ThreadLocalRandom;
 
 import static dev.seeruk.bundle.core.testing.TestPlayers.player;
 import static dev.seeruk.bundle.core.testing.TestPlayers.systemMessages;
-import static dev.seeruk.bundle.digest.DigestFixtures.book;
 import static dev.seeruk.bundle.digest.DigestFixtures.distribution;
 
 public class IssueAnnouncementsGameTest {
@@ -22,7 +21,7 @@ public class IssueAnnouncementsGameTest {
 
     private static Issue issue() {
         final var number = ThreadLocalRandom.current().nextInt(1_000_000, Integer.MAX_VALUE);
-        return new Issue(number, AT, AT, Map.of(), List.of(), List.of(), Issue.Moments.EMPTY);
+        return new Issue(number, "Test Digest", "Tests", AT, AT, Map.of(), List.of(), List.of(), Issue.Moments.EMPTY);
     }
 
     @GameTest
@@ -30,7 +29,7 @@ public class IssueAnnouncementsGameTest {
         final var player = player(helper);
         final var issue = issue();
 
-        IssueAnnouncements.announcePublished(helper.getLevel().getServer(), distribution(1, true), book(), issue);
+        IssueAnnouncements.announcePublished(helper.getLevel().getServer(), distribution(1, true), issue);
 
         final var expected = "Test Digest #" + issue.number() + " is out";
         helper.assertTrue(systemMessages(player).contains(expected), "Not announced: " + expected);
@@ -42,7 +41,7 @@ public class IssueAnnouncementsGameTest {
         final var player = player(helper);
         final var issue = issue();
 
-        IssueAnnouncements.announcePublished(helper.getLevel().getServer(), distribution(1, false), book(), issue);
+        IssueAnnouncements.announcePublished(helper.getLevel().getServer(), distribution(1, false), issue);
 
         final var expected = "Test Digest #" + issue.number() + " is out";
         helper.assertFalse(systemMessages(player).contains(expected), "Announced anyway");

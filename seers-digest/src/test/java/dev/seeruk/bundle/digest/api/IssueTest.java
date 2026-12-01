@@ -43,6 +43,8 @@ public class IssueTest {
         );
         final var issue = new Issue(
             1,
+            "Seer's Digest",
+            "The Editors",
             AT,
             AT,
             Map.of(),

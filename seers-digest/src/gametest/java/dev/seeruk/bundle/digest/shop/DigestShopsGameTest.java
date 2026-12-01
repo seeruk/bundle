@@ -12,6 +12,7 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.npc.villager.VillagerProfession;
 import net.minecraft.world.inventory.MerchantMenu;
+import net.minecraft.world.item.component.WrittenBookContent;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
@@ -21,7 +22,6 @@ import java.util.Map;
 import java.util.Optional;
 
 import static dev.seeruk.bundle.digest.DigestFixtures.VILLAGER;
-import static dev.seeruk.bundle.digest.DigestFixtures.book;
 import static dev.seeruk.bundle.digest.DigestFixtures.playerFacingVillager;
 import static dev.seeruk.bundle.digest.DigestFixtures.shop;
 import static dev.seeruk.bundle.digest.DigestFixtures.shops;
@@ -40,7 +40,8 @@ public class DigestShopsGameTest {
         final var number = Archive.nextIssueNumber(server);
         Archive.add(
             server,
-            new Issue(number, AT, AT, Map.of(), List.of(player.getUUID()), List.of(), Issue.Moments.EMPTY)
+            new Issue(number, "Test Digest", "Tests", AT, AT, Map.of(), List.of(player.getUUID()), List.of(), Issue.Moments.EMPTY),
+            WrittenBookContent.EMPTY
         );
         return number;
     }
@@ -117,7 +118,7 @@ public class DigestShopsGameTest {
         final var older = publish(helper, player);
         final var newer = publish(helper, player);
 
-        DigestShops.open(player, villager, shop(0, 1), book(), shops(shop(0, 1)));
+        DigestShops.open(player, villager, shop(0, 1), shops(shop(0, 1)));
 
         helper.assertTrue(player.containerMenu instanceof MerchantMenu, "Trading screen didn't open");
         final var offers = villager.getOffers();
@@ -146,7 +147,7 @@ public class DigestShopsGameTest {
         addShop(player);
         final var number = publish(helper, player);
 
-        DigestShops.open(player, villager, shop(0, 1), book(), shops(shop(0, 1)));
+        DigestShops.open(player, villager, shop(0, 1), shops(shop(0, 1)));
         final var menu = (MerchantMenu) player.containerMenu;
         menu.getSlot(0).set(new ItemStack(Items.EMERALD));
 
@@ -164,7 +165,7 @@ public class DigestShopsGameTest {
         addShop(player);
 
         // Far more issues back than there are
-        DigestShops.open(player, villager, shop(10_000, 10_000), book(), shops(shop(10_000, 10_000)));
+        DigestShops.open(player, villager, shop(10_000, 10_000), shops(shop(10_000, 10_000)));
 
         helper.assertTrue(player.containerMenu == player.inventoryMenu, "Trading screen opened");
         helper.succeed();

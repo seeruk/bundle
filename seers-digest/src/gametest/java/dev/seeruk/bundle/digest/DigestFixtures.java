@@ -53,7 +53,7 @@ public final class DigestFixtures implements ModInitializer {
 
     @Override
     public void onInitialize() {
-        DigestEvents.PUBLISHED.register((server, issue, title) -> PUBLISHED.record(issue));
+        DigestEvents.PUBLISHED.register((server, issue) -> PUBLISHED.record(issue));
     }
 
     /**

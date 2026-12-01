@@ -30,6 +30,8 @@ public final class Issues {
      * nobody's did. Every group is included, even one nobody scored in.
      *
      * @param number         The issue's number.
+     * @param title          The digest's title it's published under.
+     * @param author         Who it's published by.
      * @param started        When the time it covers started.
      * @param ended          When the time it covers ended.
      * @param groups         The stat groups to add up.
@@ -40,6 +42,8 @@ public final class Issues {
      */
     public static Optional<Issue> build(
         int number,
+        String title,
+        String author,
         Instant started,
         Instant ended,
         List<StatGroup> groups,
@@ -74,6 +78,16 @@ public final class Issues {
 
         // New players were active, but had no stats at all when the issue's time started
         final var newPlayers = active.stream().filter(player -> !playersAtStart.contains(player)).toList();
-        return Optional.of(new Issue(number, started, ended, Map.copyOf(results), active, newPlayers, moments));
+        return Optional.of(new Issue(
+            number,
+            title,
+            author,
+            started,
+            ended,
+            Map.copyOf(results),
+            active,
+            newPlayers,
+            moments
+        ));
     }
 }

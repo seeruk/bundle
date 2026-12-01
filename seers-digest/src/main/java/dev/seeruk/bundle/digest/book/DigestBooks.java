@@ -39,25 +39,37 @@ public final class DigestBooks {
      * can't be copied again.
      */
     public static ItemStack create(MinecraftServer server, DigestConfig config, BookConfig book, Issue issue) {
-        final var pages = layOut(server, config, book, issue).pages().stream()
-            .map(page -> ReadableColours.onLight(ReadableColours.BOOK_PAGE, page))
-            .toList();
-        return written(book.title() + " #" + issue.number(), book.author(), pages);
+        return stack(content(issue, pages(layOut(server, config, book, issue))));
+    }
+
+    /**
+     * The issue's book as it's published, laid out now as {@link #create} lays it out. Warns if
+     * it's too long to fit, so some of its sections are left out.
+     */
+    public static WrittenBookContent layOutForPublishing(
+        MinecraftServer server,
+        DigestConfig config,
+        BookConfig book,
+        Issue issue
+    ) {
+        final var laidOut = layOut(server, config, book, issue);
+        warnIfTooLong(issue, laidOut);
+        return content(issue, pages(laidOut));
     }
 
     /**
      * A written book with the book's title and author, but no pages.
      */
     public static ItemStack blank(BookConfig book) {
-        return written(book.title(), book.author(), List.of());
+        return stack(content(book.title(), book.author(), List.of()));
     }
 
     /**
      * A copy of the issue without its pages, so it's small, but with its number (see
      * {@link #issueOf}).
      */
-    public static ItemStack light(BookConfig book, Issue issue) {
-        final var stack = written(book.title() + " #" + issue.number(), book.author(), List.of());
+    public static ItemStack light(Issue issue) {
+        final var stack = stack(content(issue, List.of()));
         final var data = new CompoundTag();
         data.putInt(ISSUE, issue.number());
         stack.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
@@ -75,30 +87,40 @@ public final class DigestBooks {
         return data.copyTag().getInt(ISSUE);
     }
 
-    private static ItemStack written(String title, String author, List<Component> pages) {
-        final var stack = new ItemStack(Items.WRITTEN_BOOK);
-        stack.set(
-            DataComponents.WRITTEN_BOOK_CONTENT, new WrittenBookContent(
-                Filterable.passThrough(title),
-                author,
-                COPY_OF_COPY,
-                pages.stream().map(Filterable::passThrough).toList(),
-                true
-            )
+    // The laid-out pages, with colours too light for the page darkened
+    private static List<Component> pages(BookLayout.LaidOut laidOut) {
+        return laidOut.pages().stream()
+            .map(page -> ReadableColours.onLight(ReadableColours.BOOK_PAGE, page))
+            .toList();
+    }
+
+    // The issue's book with the given pages, titled with its number, e.g. "Seer's Digest #12"
+    private static WrittenBookContent content(Issue issue, List<Component> pages) {
+        return content(issue.title() + " #" + issue.number(), issue.author(), pages);
+    }
+
+    private static WrittenBookContent content(String title, String author, List<Component> pages) {
+        return new WrittenBookContent(
+            Filterable.passThrough(title),
+            author,
+            COPY_OF_COPY,
+            pages.stream().map(Filterable::passThrough).toList(),
+            true
         );
+    }
+
+    private static ItemStack stack(WrittenBookContent content) {
+        final var stack = new ItemStack(Items.WRITTEN_BOOK);
+        stack.set(DataComponents.WRITTEN_BOOK_CONTENT, content);
         return stack;
     }
 
-    /**
-     * Warns if the issue's book is too long to fit, so some of its sections are left out.
-     */
-    public static void warnIfTooLong(MinecraftServer server, DigestConfig config, BookConfig book, Issue issue) {
-        final var leftOut = layOut(server, config, book, issue).leftOut();
-        if (!leftOut.isEmpty()) {
+    private static void warnIfTooLong(Issue issue, BookLayout.LaidOut laidOut) {
+        if (!laidOut.leftOut().isEmpty()) {
             LOGGER.warn(
                 "Issue #{} is too long for one book, so its last {} sections are left out. Lower other sections' max_pages in {}.yml to make room for them",
                 issue.number(),
-                leftOut.size(),
+                laidOut.leftOut().size(),
                 BookConfig.FILE
             );
         }

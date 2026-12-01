@@ -1,7 +1,6 @@
 package dev.seeruk.bundle.digest;
 
 import dev.seeruk.bundle.digest.api.Issue;
-import dev.seeruk.bundle.digest.book.BookConfig;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 
@@ -19,7 +18,6 @@ public final class IssueAnnouncements {
     public static void announcePublished(
         MinecraftServer server,
         DistributionConfig distribution,
-        BookConfig book,
         Issue issue
     ) {
         final var announcement = distribution.announcement();
@@ -28,7 +26,7 @@ public final class IssueAnnouncements {
         }
 
         final var message = announcement.format().format(Map.of(
-            "title", Component.literal(book.title()),
+            "title", Component.literal(issue.title()),
             "number", Component.literal(String.valueOf(issue.number()))
         ));
         server.getPlayerList().broadcastSystemMessage(message, false);

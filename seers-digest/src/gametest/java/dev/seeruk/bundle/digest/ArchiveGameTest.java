@@ -1,0 +1,53 @@
+package dev.seeruk.bundle.digest;
+
+import dev.seeruk.bundle.digest.api.Issue;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.network.Filterable;
+import net.minecraft.world.item.component.WrittenBookContent;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+public class ArchiveGameTest {
+    // The archive is shared by the whole test server, so each test adds its own issues after the
+    // others'
+
+    private static final Instant AT = Instant.parse("2026-11-21T18:00:00Z");
+
+    private static Issue issue(MinecraftServer server) {
+        return new Issue(Archive.nextIssueNumber(server), "Test Digest", "Tests", AT, AT, Map.of(), List.of(), List.of(), Issue.Moments.EMPTY);
+    }
+
+    private static WrittenBookContent book(String title) {
+        return new WrittenBookContent(Filterable.passThrough(title), "Tests", 0, List.of(), true);
+    }
+
+    @GameTest
+    public void keepsEachIssuesBookAsItWasAdded(GameTestHelper helper) {
+        final var server = helper.getLevel().getServer();
+        final var first = issue(server);
+        Archive.add(server, first, book("First"));
+        final var second = issue(server);
+        Archive.add(server, second, book("Second"));
+
+        helper.assertValueEqual(Archive.book(server, first.number()), Optional.of(book("First")), "first");
+        helper.assertValueEqual(Archive.book(server, second.number()), Optional.of(book("Second")), "second");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void addsNoBooksToIssuesThatHaveOne(GameTestHelper helper) {
+        final var server = helper.getLevel().getServer();
+        final var issue = issue(server);
+        Archive.add(server, issue, book("Published"));
+
+        Archive.addMissingBooks(server, missing -> book("Laid out again"));
+
+        helper.assertValueEqual(Archive.book(server, issue.number()), Optional.of(book("Published")), "book");
+        helper.succeed();
+    }
+}

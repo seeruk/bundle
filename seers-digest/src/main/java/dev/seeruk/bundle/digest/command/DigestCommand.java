@@ -92,7 +92,15 @@ public final class DigestCommand {
 
     private static int publish(CommandContext<CommandSourceStack> context, DigestConfig config, BookConfig book, Clock clock) {
         final var source = context.getSource();
-        return IssueSchedule.publishNow(source.getServer(), config, book.title(), clock)
+        final var server = source.getServer();
+        final var published = IssueSchedule.publishNow(
+            server,
+            config,
+            book,
+            issue -> DigestBooks.layOutForPublishing(server, config, book, issue),
+            clock
+        );
+        return published
             .map(issue -> succeedAndBroadcast(
                 source, TextParsers.parseAsTrusted(
                     "<green>Published issue #%d</green>".formatted(issue.number())

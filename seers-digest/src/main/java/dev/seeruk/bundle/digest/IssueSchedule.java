@@ -4,12 +4,15 @@ import dev.seeruk.bundle.core.stats.AllPlayerStats;
 import dev.seeruk.bundle.core.stats.StatPeriods;
 import dev.seeruk.bundle.digest.api.DigestEvents;
 import dev.seeruk.bundle.digest.api.Issue;
+import dev.seeruk.bundle.digest.book.BookConfig;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.item.component.WrittenBookContent;
 
 import java.time.Clock;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Function;
 
 import static dev.seeruk.bundle.digest.SeersDigest.MOD_ID;
 
@@ -35,32 +38,46 @@ public final class IssueSchedule {
 
     /**
      * Publishes the current issue if the schedule has come round since it started (see
-     * {@link StatPeriods#endIfDue}), under the digest's title. Every issue, the first included,
-     * starts with no moments, as it only counts what happens from when it starts.
+     * {@link StatPeriods#endIfDue}), under the book's title and author, with its book from
+     * {@code books}. Every issue, the first included, starts with no moments, as it only counts
+     * what happens from when it starts.
      */
-    public static void publishIfDue(MinecraftServer server, DigestConfig config, String title, Clock clock) {
-        publishIfDue(server, config, title, ISSUE, clock);
+    public static void publishIfDue(
+        MinecraftServer server,
+        DigestConfig config,
+        BookConfig book,
+        Function<Issue, WrittenBookContent> books,
+        Clock clock
+    ) {
+        publishIfDue(server, config, book, books, ISSUE, clock);
     }
 
     /**
-     * Publishes the current issue now, rather than when the schedule says, under the digest's
-     * title, if anyone's been active since the last one. The next issue then covers from now,
-     * starting with no moments.
+     * Publishes the current issue now, rather than when the schedule says, under the book's title
+     * and author, with its book from {@code books}, if anyone's been active since the last one. The
+     * next issue then covers from now, starting with no moments.
      */
-    public static Optional<Issue> publishNow(MinecraftServer server, DigestConfig config, String title, Clock clock) {
-        return publishNow(server, config, title, ISSUE, clock);
+    public static Optional<Issue> publishNow(
+        MinecraftServer server,
+        DigestConfig config,
+        BookConfig book,
+        Function<Issue, WrittenBookContent> books,
+        Clock clock
+    ) {
+        return publishNow(server, config, book, books, ISSUE, clock);
     }
 
     static StatPeriods.Outcome publishIfDue(
         MinecraftServer server,
         DigestConfig config,
-        String title,
+        BookConfig book,
+        Function<Issue, WrittenBookContent> books,
         String period,
         Clock clock
     ) {
         final var outcome = PERIODS.endIfDue(
             server, period, config.schedule(), clock, ended ->
-                publish(server, config, title, period, ended)
+                publish(server, config, book, books, period, ended)
         );
         forgetMomentsIfStarted(server, outcome);
         return outcome;
@@ -69,7 +86,8 @@ public final class IssueSchedule {
     static Optional<Issue> publishNow(
         MinecraftServer server,
         DigestConfig config,
-        String title,
+        BookConfig book,
+        Function<Issue, WrittenBookContent> books,
         String period,
         Clock clock
     ) {
@@ -78,7 +96,7 @@ public final class IssueSchedule {
         final var published = new AtomicReference<Issue>();
         final var outcome = PERIODS.endNow(
             server, period, config.schedule(), clock, ended ->
-                publish(server, config, title, period, ended).ifPresent(published::set)
+                publish(server, config, book, books, period, ended).ifPresent(published::set)
         );
         forgetMomentsIfStarted(server, outcome);
         return Optional.ofNullable(published.get());
@@ -92,16 +110,19 @@ public final class IssueSchedule {
         }
     }
 
-    // Makes the issue, then archives it and fires the event, unless nobody was active
+    // Makes the issue, then archives it with its book and fires the event, unless nobody was active
     private static Optional<Issue> publish(
         MinecraftServer server,
         DigestConfig config,
-        String title,
+        BookConfig book,
+        Function<Issue, WrittenBookContent> books,
         String period,
         StatPeriods.Ended ended
     ) {
         final var issue = Issues.build(
             Archive.nextIssueNumber(server),
+            book.title(),
+            book.author(),
             ended.started(),
             ended.ended(),
             config.groups(),
@@ -111,8 +132,8 @@ public final class IssueSchedule {
         );
 
         issue.ifPresent(found -> {
-            Archive.add(server, found);
-            DigestEvents.PUBLISHED.invoker().onPublished(server, found, title);
+            Archive.add(server, found, books.apply(found));
+            DigestEvents.PUBLISHED.invoker().onPublished(server, found);
         });
         return issue;
     }

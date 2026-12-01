@@ -136,14 +136,13 @@ public final class DigestShops {
         ServerPlayer player,
         Villager villager,
         Shop shop,
-        BookConfig book,
         DistributionConfig distribution
     ) {
         if (villager.isTrading()) {
             return;
         }
 
-        final var offers = offers(player.level().getServer(), shop, book);
+        final var offers = offers(player.level().getServer(), shop);
         if (offers.isEmpty()) {
             villager.setUnhappyCounter(UNHAPPY_TICKS);
             player.sendOverlayMessage(distribution.messages().nothingForSale().format(Map.of()));
@@ -158,7 +157,7 @@ public final class DigestShops {
 
     // A trade for each issue the shop sells, newest first, each a light book (see
     // `DigestBooks.light`) priced by how much older it is than the shop's newest
-    private static MerchantOffers offers(MinecraftServer server, Shop shop, BookConfig book) {
+    private static MerchantOffers offers(MinecraftServer server, Shop shop) {
         final var issues = Archive.all(server);
         final var newest = shop.issues().newest();
         // The shop's oldest, or the oldest there is, if there aren't that many yet
@@ -166,17 +165,17 @@ public final class DigestShops {
         final var offers = new MerchantOffers();
         for (var back = newest; back <= oldest; back++) {
             final var issue = issues.get(issues.size() - 1 - back);
-            offers.add(offer(shop, book, issue, back - newest));
+            offers.add(offer(shop, issue, back - newest));
         }
         return offers;
     }
 
     // Never runs out, gives the villager no experience, and has no price multiplier, so its price
     // never changes
-    private static MerchantOffer offer(Shop shop, BookConfig book, Issue issue, int older) {
+    private static MerchantOffer offer(Shop shop, Issue issue, int older) {
         final var costs = shop.price().costs(older);
         final var second = costs.stream().skip(1).findFirst();
-        return new MerchantOffer(costs.getFirst(), second, DigestBooks.light(book, issue), 0, Integer.MAX_VALUE, 0, 0);
+        return new MerchantOffer(costs.getFirst(), second, DigestBooks.light(issue), 0, Integer.MAX_VALUE, 0, 0);
     }
 
     /**

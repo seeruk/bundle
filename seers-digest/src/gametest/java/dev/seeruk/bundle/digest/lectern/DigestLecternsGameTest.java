@@ -42,7 +42,8 @@ public class DigestLecternsGameTest {
         final var number = Archive.nextIssueNumber(server);
         Archive.add(
             server,
-            new Issue(number, AT, AT, Map.of(), List.of(player.getUUID()), List.of(), Issue.Moments.EMPTY)
+            new Issue(number, "Test Digest", "Tests", AT, AT, Map.of(), List.of(player.getUUID()), List.of(), Issue.Moments.EMPTY),
+            WrittenBookContent.EMPTY
         );
         return number;
     }

@@ -181,9 +181,9 @@ public final class BookWriter {
     }
 
     /**
-     * The values every template can show: the book's, the issue's, and the same for the previous
-     * issue as {@code previous.*}. Each of the issue's numbers has its previous one too, for
-     * filters like {@code change}.
+     * The values every template can show: the issue's title and author, its other values, and the
+     * previous issue's as {@code previous.*}. Each of the issue's numbers has its previous one too,
+     * for filters like {@code change}.
      */
     static Variables variables(
         Issue issue,
@@ -193,8 +193,8 @@ public final class BookWriter {
         Function<UUID, Component> names
     ) {
         final var values = new HashMap<String, Value>();
-        values.put("title", Text.of(book.title()));
-        values.put("author", Text.of(book.author()));
+        values.put("title", Text.of(issue.title()));
+        values.put("author", Text.of(issue.author()));
 
         final var current = issueValues(issue, config, book, names);
         final var before = previous.map(last -> issueValues(last, config, book, names)).orElse(Map.of());

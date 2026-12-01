@@ -1,22 +1,32 @@
 package dev.seeruk.bundle.digest;
 
+import dev.seeruk.bundle.core.storage.KeyedWorldStorage;
 import dev.seeruk.bundle.core.storage.WorldStorage;
 import dev.seeruk.bundle.digest.api.Issue;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.item.component.WrittenBookContent;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Function;
 
 import static dev.seeruk.bundle.digest.SeersDigest.MOD_ID;
 
 /**
- * Every issue that's been published, kept forever, so any can be read again.
+ * Every issue that's been published, with its book as it was published, kept forever, so any can
+ * be read again.
  */
 public final class Archive {
     // Oldest first
     private static final WorldStorage<List<Issue>> ISSUES = WorldStorage.create(
         MOD_ID, "issues", Issue.CODEC.listOf(), List::of
+    );
+
+    // Each issue's book, by its number, each in its own file, so publishing one doesn't save the
+    // rest again
+    private static final KeyedWorldStorage<WrittenBookContent> BOOKS = KeyedWorldStorage.create(
+        MOD_ID, "books", WrittenBookContent.CODEC
     );
 
     private Archive() {}
@@ -38,19 +48,42 @@ public final class Archive {
     }
 
     /**
+     * The issue's book, as it was published, if it's been published.
+     */
+    public static Optional<WrittenBookContent> book(MinecraftServer server, int number) {
+        return BOOKS.get(server, key(number));
+    }
+
+    /**
      * The number the next issue should have.
      */
     public static int nextIssueNumber(MinecraftServer server) {
         return latest(server).map(issue -> issue.number() + 1).orElse(1);
     }
 
-    public static void add(MinecraftServer server, Issue issue) {
-        ISSUES.update(
-            server, issues -> {
-                final var updated = new ArrayList<>(issues);
-                updated.add(issue);
-                return List.copyOf(updated);
-            }
-        );
+    /**
+     * Adds the issue to the archive, with its book as it's published.
+     */
+    public static void add(MinecraftServer server, Issue issue, WrittenBookContent book) {
+        BOOKS.set(server, key(issue.number()), book);
+        ISSUES.update(server, issues -> {
+            final var updated = new ArrayList<>(issues);
+            updated.add(issue);
+            return List.copyOf(updated);
+        });
+    }
+
+    /**
+     * Saves a book from {@code books} for each issue without one, e.g. because the server stopped
+     * before it was saved.
+     */
+    public static void addMissingBooks(MinecraftServer server, Function<Issue, WrittenBookContent> books) {
+        all(server).stream()
+            .filter(issue -> !BOOKS.exists(server, key(issue.number())))
+            .forEach(issue -> BOOKS.set(server, key(issue.number()), books.apply(issue)));
+    }
+
+    private static String key(int number) {
+        return Integer.toString(number);
     }
 }
