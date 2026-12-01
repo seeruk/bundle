@@ -1,9 +1,10 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { Resvg } from "@resvg/resvg-js";
 
-const scriptDir = dirname(new URL(import.meta.url).pathname);
+const scriptDir = dirname(fileURLToPath(import.meta.url));
 const symbolDir = dirname(createRequire(import.meta.url).resolve("pixelarticons/svg/clock.svg"));
 
 const config = JSON.parse(readFileSync(resolve(scriptDir, "icons.json"), "utf8"));

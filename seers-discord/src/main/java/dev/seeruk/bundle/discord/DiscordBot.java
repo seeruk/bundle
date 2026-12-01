@@ -21,6 +21,7 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.TimeoutException;
 import java.util.function.Consumer;
 
 import static dev.seeruk.bundle.discord.SeersDiscord.LOGGER;
@@ -47,6 +48,8 @@ public final class DiscordBot {
     );
 
     private static final Duration SHUTDOWN_TIMEOUT = Duration.ofSeconds(5);
+    private static final int FIRST_WEBHOOK_RETRY_SECONDS = 2;
+    private static final int MAX_WEBHOOK_RETRY_SECONDS = 60;
 
     // How long reading the webhook's avatar can take, e.g. if it's a URL that doesn't respond
     private static final int AVATAR_TIMEOUT_MILLIS = 10_000;
@@ -187,7 +190,11 @@ public final class DiscordBot {
 
         final var channel = usableChannel(connected, config.channelId());
         channel.ifPresent(found -> addCommands(found, config.discord().commands()));
-        ready(connected, channel.flatMap(found -> findOrCreateWebhook(connected, found)));
+        if (channel.isPresent()) {
+            setUpWebhook(connected, channel.get());
+        } else {
+            ready(connected, Optional.empty());
+        }
     }
 
     /**
@@ -241,34 +248,59 @@ public final class DiscordBot {
             );
     }
 
-    /**
-     * The webhook the bot made in the channel before, or a new one if there isn't one, looking as
-     * it's configured to. Logs what went wrong if neither works.
-     */
-    private static Optional<Webhook> findOrCreateWebhook(JDA connected, TextChannel channel) {
-        try {
-            final var self = connected.getSelfUser().getIdLong();
-            final var current = profile;
-            final var found = channel.retrieveWebhooks().complete().stream()
-                .filter(existing -> existing.getOwnerAsUser() != null && existing.getOwnerAsUser().getIdLong() == self)
-                .filter(existing -> existing.getToken() != null)
-                .findFirst()
-                .orElseGet(() -> channel.createWebhook(current.name()).complete());
-
-            updateProfile(connected, found, current);
-            return Optional.of(found);
-        } catch (RuntimeException e) {
-            // If we're signalling some kind of change to our JDA instance (e.g. shutting down),
-            // then it's not worth logging an error.
-            if (isCurrent(connected)) {
-                LOGGER.error(
-                    "Couldn't set up a webhook in #{}, so messages can't be sent to Discord",
-                    channel.getName(),
-                    e
-                );
+    // Runs on a background thread while the bounded message queue waits for a webhook.
+    private static void setUpWebhook(JDA connected, TextChannel channel) {
+        var delay = FIRST_WEBHOOK_RETRY_SECONDS;
+        while (isCurrent(connected)) {
+            final Webhook found;
+            try {
+                found = findOrCreateWebhook(connected, channel);
+            } catch (RuntimeException e) {
+                if (!isCurrent(connected)) {
+                    return;
+                }
+                if (!canRetryWebhookSetup(e)) {
+                    LOGGER.error("Couldn't set up a webhook in #{}", channel.getName(), e);
+                    break;
+                }
+                LOGGER.warn("Couldn't set up a webhook in #{}. Retrying in {}s", channel.getName(), delay, e);
+                try {
+                    Thread.sleep(Duration.ofSeconds(delay));
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    break;
+                }
+                delay = Math.min(delay * 2, MAX_WEBHOOK_RETRY_SECONDS);
+                continue;
             }
-            return Optional.empty();
+
+            ready(connected, Optional.of(found));
+            return;
         }
+        ready(connected, Optional.empty());
+    }
+
+    static boolean canRetryWebhookSetup(RuntimeException failure) {
+        if (failure instanceof ErrorResponseException error) {
+            final var response = error.getResponse();
+            if ((response.code >= 500 && response.code < 600) || response.isRateLimit()) {
+                return true;
+            }
+        }
+        return failure.getCause() instanceof IOException || failure.getCause() instanceof TimeoutException;
+    }
+
+    private static Webhook findOrCreateWebhook(JDA connected, TextChannel channel) {
+        final var self = connected.getSelfUser().getIdLong();
+        final var current = profile;
+        final var found = channel.retrieveWebhooks().complete().stream()
+            .filter(existing -> existing.getOwnerAsUser() != null && existing.getOwnerAsUser().getIdLong() == self)
+            .filter(existing -> existing.getToken() != null)
+            .findFirst()
+            .orElseGet(() -> channel.createWebhook(current.name()).complete());
+
+        updateProfile(connected, found, current);
+        return found;
     }
 
     /**
@@ -320,8 +352,12 @@ public final class DiscordBot {
      * @param unsent  The message that couldn't be sent through it.
      */
     private static void replaceWebhook(Webhook deleted, WebhookMessage unsent) {
+        final var connected = deleted.getJDA();
         final Webhook current;
         synchronized (LOCK) {
+            if (jda != connected) {
+                return;
+            }
             current = webhook;
             if (current == deleted) {
                 webhook = null;
@@ -345,11 +381,9 @@ public final class DiscordBot {
 
         LOGGER.warn("The bot's webhook in #{} was deleted. Creating a new one", deleted.getChannel().getName());
 
-        final var connected = deleted.getJDA();
         final var channel = deleted.getChannel().asTextChannel();
 
-        Thread.ofVirtual().name("seers-discord-webhook").start(() ->
-            ready(connected, findOrCreateWebhook(connected, channel)));
+        Thread.ofVirtual().name("seers-discord-webhook").start(() -> setUpWebhook(connected, channel));
     }
 
     /**

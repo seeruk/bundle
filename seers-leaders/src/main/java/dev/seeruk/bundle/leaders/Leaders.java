@@ -1,7 +1,6 @@
 package dev.seeruk.bundle.leaders;
 
 import com.mojang.serialization.Codec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.seeruk.bundle.core.stats.AllPlayerStats;
 import dev.seeruk.bundle.core.storage.WorldStorage;
 import dev.seeruk.bundle.leaders.Leaderboard.Standing;
@@ -27,21 +26,15 @@ public final class Leaders {
     // Each category's ranked players, by category ID. Concurrent, as it's read from many threads.
     private static final Map<String, List<Standing>> BOARDS = new ConcurrentHashMap<>();
 
-    // Each category's leader as of the last refresh, kept so restarting doesn't count as a change
-    private static final WorldStorage<Map<String, Leader>> LEADERS = WorldStorage.create(
-        MOD_ID, "leaders", Codec.unboundedMap(Codec.STRING, Leader.CODEC), Map::of
+    // The full player order as of the last refresh, so ties keep their order after a restart.
+    private static final WorldStorage<Map<String, List<UUID>>> RANKINGS = WorldStorage.create(
+        MOD_ID, "leaders", Codec.unboundedMap(Codec.STRING, UUIDUtil.STRING_CODEC.listOf()), Map::of
     );
 
     // Each periodic category's ranked players when its last period ended, by category ID
     private static final WorldStorage<Map<String, List<Standing>>> RESULTS = WorldStorage.create(
         MOD_ID, "results", Codec.unboundedMap(Codec.STRING, Standing.CODEC.listOf()), Map::of
     );
-
-    private record Leader(Optional<UUID> player) {
-        private static final Codec<Leader> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            UUIDUtil.STRING_CODEC.optionalFieldOf("player").forGetter(Leader::player)
-        ).apply(instance, Leader::new));
-    }
 
     private Leaders() {}
 
@@ -61,9 +54,11 @@ public final class Leaders {
                 .map(period -> sinceStart.computeIfAbsent(period, ignored -> Periods.sinceStart(server, period, stats)))
                 .orElse(stats);
 
-            final var board = rank(category, counted);
+            final var previous = Optional.ofNullable(RANKINGS.get(server).get(category.id()));
+            final var board = rank(category, counted, previous.orElse(List.of()));
             BOARDS.put(category.id(), board);
-            recordLeader(server, category, board.stream().findFirst().map(Standing::player)).ifPresent(changes::add);
+            recordRanking(server, category, previous, board.stream().map(Standing::player).toList())
+                .ifPresent(changes::add);
         }
 
         LeaderAnnouncements.announce(server, config, changes);
@@ -113,11 +108,12 @@ public final class Leaders {
     }
 
     // Ranks players by their totals in the category. Ties keep the order from the last refresh.
-    private static List<Standing> rank(Category category, Map<UUID, Map<String, Integer>> counted) {
+    private static List<Standing> rank(
+        Category category, Map<UUID, Map<String, Integer>> counted, List<UUID> previous
+    ) {
         final var totals = new HashMap<UUID, Long>();
         counted.forEach((player, values) -> totals.put(player, category.stats().sum(values)));
 
-        final var previous = BOARDS.getOrDefault(category.id(), List.of()).stream().map(Standing::player).toList();
         return Leaderboard.rank(totals, previous);
     }
 
@@ -125,31 +121,32 @@ public final class Leaders {
         return seat.rank() <= board.size() ? Optional.of(board.get(seat.rank() - 1)) : Optional.empty();
     }
 
-    // Saves the category's leader, and returns the change if it's someone else (or nobody) now
-    private static Optional<LeaderEvents.Change> recordLeader(MinecraftServer server, Category category, Optional<UUID> leader) {
-        // Nothing recorded means the category has never been ranked, which isn't a change. A
-        // recorded leader of nobody is, so the first person to score in a category is a change.
-        final var recorded = Optional.ofNullable(LEADERS.get(server).get(category.id())).map(Leader::player);
-        if (recorded.equals(Optional.of(leader))) {
+    // Saves the full order and returns a change if the first place belongs to someone else now.
+    private static Optional<LeaderEvents.Change> recordRanking(
+        MinecraftServer server, Category category, Optional<List<UUID>> previous, List<UUID> ranking
+    ) {
+        if (previous.filter(ranking::equals).isPresent()) {
             return Optional.empty();
         }
 
-        LEADERS.update(
-            server, leaders -> {
-                final var updated = new HashMap<>(leaders);
-                updated.put(category.id(), new Leader(leader));
+        RANKINGS.update(
+            server, rankings -> {
+                final var updated = new HashMap<>(rankings);
+                updated.put(category.id(), ranking);
                 return Map.copyOf(updated);
             }
         );
 
-        return recorded.map(previous -> {
+        final var leader = ranking.stream().findFirst();
+        // A new category starts quietly. A previously empty category can gain a leader.
+        return previous.map(players -> players.stream().findFirst()).filter(old -> !old.equals(leader)).map(old -> {
             // Only someone taking the lead from someone else is news. Being first in an empty
             // category isn't, and nor is a period starting again with nobody in the lead.
-            final var announceable = previous.isPresent() && leader.isPresent() && category.announceChanges();
+            final var announceable = old.isPresent() && leader.isPresent() && category.announceChanges();
             final var change = new LeaderEvents.Change(
                 category.id(),
                 category.displayTitle(),
-                previous,
+                old,
                 leader,
                 announceable
             );
@@ -168,6 +165,16 @@ public final class Leaders {
             final var kept = new HashMap<>(results);
             kept.keySet().retainAll(ids);
             RESULTS.set(server, Map.copyOf(kept));
+        }
+    }
+
+    static void forgetRemovedRankings(MinecraftServer server, LeadersConfig config) {
+        final var ids = config.categories().stream().map(Category::id).toList();
+        final var rankings = RANKINGS.get(server);
+        if (!ids.containsAll(rankings.keySet())) {
+            final var kept = new HashMap<>(rankings);
+            kept.keySet().retainAll(ids);
+            RANKINGS.set(server, Map.copyOf(kept));
         }
     }
 }

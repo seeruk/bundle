@@ -33,3 +33,10 @@ purpose of making my other mods easier to write and maintain.
 
 There are no promises of backwards compatibility with this library, so if you're using it in your
 own mods, you should be aware that it may change and break your code at any time...
+
+## Offline scoreboard stats
+
+Seer's Leaders and Seer's Digest use Vanilla's profile cache to match saved scoreboard scores to
+offline players. Vanilla saves up to 1,000 profiles across restarts. If a player's profile is
+missing from the cache, their scoreboard totals are omitted until the server learns their username
+again. Their scores remain in the scoreboard.

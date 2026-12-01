@@ -48,29 +48,19 @@ public class StatSnapshotsGameTest {
     }
 
     @GameTest
-    public void holdersOfTheSameMomentShareSnapshot(GameTestHelper helper) {
+    public void holdersOfTheSameMomentAndStatsShareSnapshot(GameTestHelper helper) {
         final var server = helper.getLevel().getServer();
         final var player = player(helper);
         final var at = uniqueMoment();
 
-        // If not super clear, we're holding the same moment here, and below, and ensuring that the
-        // second holder gets the result from the first, instead of recalculating something that
-        // already exists before it should. To get a new value, this moment would need to be
-        // released (and then automatically deleted), choose a different moment (besides the point
-        // of this test), or move the first holder to a different moment (similar to release).
         player.awardStat(Stats.CUSTOM.get(Stats.JUMP), 3);
         StatSnapshots.hold(server, "test:shares_first", at);
-
-        player.awardStat(Stats.CUSTOM.get(Stats.JUMP), 2);
         StatSnapshots.hold(server, "test:shares_second", at);
 
-        helper.assertValueEqual(
-            StatSnapshots.held(
-                server,
-                "test:shares_second"
-            ).map(found -> found.values().get(player.getUUID()).get(JUMP)),
-            Optional.of(3),
-            "jumps"
+        helper.assertTrue(
+            StatSnapshots.held(server, "test:shares_first").orElseThrow()
+                == StatSnapshots.held(server, "test:shares_second").orElseThrow(),
+            "The holders should share the same snapshot"
         );
         helper.succeed();
     }

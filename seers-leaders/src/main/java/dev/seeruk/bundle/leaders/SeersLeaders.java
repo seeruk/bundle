@@ -34,6 +34,7 @@ public class SeersLeaders implements ModInitializer {
 
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
             Leaders.forgetRemovedResults(server, config);
+            Leaders.forgetRemovedRankings(server, config);
             Periods.forgetRemoved(server, config);
             Leaders.refresh(server, config);
         });

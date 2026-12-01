@@ -25,9 +25,10 @@ abstract class ServerGamePacketListenerImplMixin {
         method = "handlePlayerKnownMovement",
         at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerPlayer;resetLastActionTime()V")
     )
-    private boolean afk$ignoreMovement(ServerPlayer player) {
-        // Players moving themselves press keys, which counts anyway
-        return false;
+    private boolean afk$countMovementWithInput(ServerPlayer player) {
+        // The client only sends a new input packet when the pressed keys change.
+        final var input = player.getLastClientInput();
+        return input.forward() || input.backward() || input.left() || input.right() || input.jump();
     }
 
     @Inject(

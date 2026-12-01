@@ -217,6 +217,42 @@ public class StatPeriodsGameTest {
     }
 
     @GameTest
+    public void sameSecondRolloverUsesTheStatsAtTheBoundary(GameTestHelper helper) {
+        final var server = helper.getLevel().getServer();
+        final var objective = addObjective(server, "stat_periods_same_second");
+        final var stat = "scoreboard:stat_periods_same_second";
+        final var player = player(helper);
+        final var clock = at(uniqueDay());
+
+        try {
+            setScore(player, objective, 2);
+            PERIODS.endNow(server, "same_second", DAILY, clock, ended -> {});
+            PERIODS.endNow(server, "still_running", DAILY, clock, ended -> {});
+            helper.assertTrue(
+                StatSnapshots.held(server, "stat-periods-test:same_second").orElseThrow()
+                    == StatSnapshots.held(server, "stat-periods-test:still_running").orElseThrow(),
+                "Periods with the same starting stats should share a snapshot"
+            );
+            setScore(player, objective, 5);
+
+            PERIODS.endNow(server, "same_second", DAILY, clock, ended -> {
+                final var before = PERIODS.sinceStart(server, "same_second", AllPlayerStats.read(server));
+                helper.assertValueEqual(before.get(player.getUUID()).get(stat), 3, "old period points");
+                setScore(player, objective, 6);
+            });
+
+            final var current = AllPlayerStats.read(server);
+            final var rolledOver = PERIODS.sinceStart(server, "same_second", current);
+            final var stillRunning = PERIODS.sinceStart(server, "still_running", current);
+            helper.assertValueEqual(rolledOver.get(player.getUUID()).get(stat), 1, "new period points");
+            helper.assertValueEqual(stillRunning.get(player.getUUID()).get(stat), 4, "other period points");
+        } finally {
+            server.getScoreboard().removeObjective(objective);
+        }
+        helper.succeed();
+    }
+
+    @GameTest
     public void endNowStartsAPeriodThatHasntStarted(GameTestHelper helper) {
         final var server = helper.getLevel().getServer();
         final var endings = new ArrayList<Ended>();

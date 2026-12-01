@@ -5,6 +5,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.UUIDUtil;
 
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -38,17 +39,17 @@ public final class Leaderboard {
      * @param previous Players in the order they were last ranked.
      */
     public static List<Standing> rank(Map<UUID, Long> totals, List<UUID> previous) {
+        final var ranks = new HashMap<UUID, Integer>();
+        for (var index = 0; index < previous.size(); index++) {
+            ranks.putIfAbsent(previous.get(index), index);
+        }
+
         return totals.entrySet().stream()
             .filter(entry -> entry.getValue() > 0)
             .map(entry -> new Standing(entry.getKey(), entry.getValue()))
             .sorted(Comparator.comparingLong(Standing::value).reversed()
-                .thenComparingInt(standing -> previousIndex(previous, standing.player()))
+                .thenComparingInt(standing -> ranks.getOrDefault(standing.player(), Integer.MAX_VALUE))
                 .thenComparing(Standing::player))
             .toList();
-    }
-
-    private static int previousIndex(List<UUID> previous, UUID player) {
-        final var index = previous.indexOf(player);
-        return index >= 0 ? index : Integer.MAX_VALUE;
     }
 }

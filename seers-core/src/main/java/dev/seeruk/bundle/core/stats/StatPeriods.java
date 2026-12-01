@@ -23,8 +23,8 @@ import java.util.function.Consumer;
  * {@link Schedule} comes round, when the next starts straight away. What's happened in a period is
  * players' current stats compared with a snapshot taken when it started (see {@link StatChanges}).
  *
- * <p>Snapshots are shared (see {@link StatSnapshots}), so periods that start at the same moment, in
- * any mod, and whatever they're called, share one.
+ * <p>Periods that start at the same moment with identical stats share a snapshot, including across
+ * mods (see {@link StatSnapshots}).
  */
 public final class StatPeriods {
     // The schedule each period was started on, by its full ID (e.g. "seers-leaders:monthly"), so a
@@ -101,7 +101,7 @@ public final class StatPeriods {
         if (started.isEmpty()
             || !schedule.equals(SCHEDULES.get(server).get(holder(id)))
             || started.get().isAfter(now.toInstant())) {
-            start(server, id, schedule, secondOf(now));
+            start(server, id, schedule, secondOf(now), AllPlayerStats.read(server));
             return Outcome.STARTED;
         }
 
@@ -109,8 +109,8 @@ public final class StatPeriods {
             return Outcome.UNCHANGED;
         }
 
-        ending.accept(new Ended(started.get(), latest, missedWholePeriod(schedule, started.get(), latest, now)));
-        start(server, id, schedule, latest);
+        rollOver(server, id, schedule,
+            new Ended(started.get(), latest, missedWholePeriod(schedule, started.get(), latest, now)), ending);
         return Outcome.ENDED;
     }
 
@@ -134,12 +134,11 @@ public final class StatPeriods {
         final var now = ZonedDateTime.now(clock);
         final var started = StatSnapshots.held(server, holder(id)).map(StatSnapshots.Snapshot::at);
         if (started.isEmpty()) {
-            start(server, id, schedule, secondOf(now));
+            start(server, id, schedule, secondOf(now), AllPlayerStats.read(server));
             return Outcome.STARTED;
         }
 
-        ending.accept(new Ended(started.get(), secondOf(now), false));
-        start(server, id, schedule, secondOf(now));
+        rollOver(server, id, schedule, new Ended(started.get(), secondOf(now), false), ending);
         return Outcome.ENDED;
     }
 
@@ -193,8 +192,7 @@ public final class StatPeriods {
         return forgotten;
     }
 
-    // The second it is now. Periods started in the same second (e.g. by different mods, as the
-    // server starts) share a snapshot, which they wouldn't if they started a few nanoseconds apart.
+    // Period boundaries are reported to the second.
     private static Instant secondOf(ZonedDateTime now) {
         return now.toInstant().truncatedTo(ChronoUnit.SECONDS);
     }
@@ -206,8 +204,19 @@ public final class StatPeriods {
         return before.isAfter(started);
     }
 
-    private void start(MinecraftServer server, String id, Schedule schedule, Instant at) {
-        StatSnapshots.hold(server, holder(id), at);
+    private void rollOver(
+        MinecraftServer server, String id, Schedule schedule, Ended ended, Consumer<Ended> ending
+    ) {
+        // Stats changed by the callback belong to the new period.
+        final var baseline = AllPlayerStats.read(server);
+        ending.accept(ended);
+        start(server, id, schedule, ended.ended(), baseline);
+    }
+
+    private void start(
+        MinecraftServer server, String id, Schedule schedule, Instant at, Map<UUID, Map<String, Integer>> baseline
+    ) {
+        StatSnapshots.hold(server, holder(id), at, baseline);
         SCHEDULES.update(
             server, schedules -> {
                 final var updated = new HashMap<>(schedules);

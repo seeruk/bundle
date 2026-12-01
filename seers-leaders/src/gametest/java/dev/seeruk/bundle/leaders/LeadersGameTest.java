@@ -5,9 +5,11 @@ import dev.seeruk.bundle.leaders.LeadersFixtures.Changed;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.players.NameAndId;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import static dev.seeruk.bundle.core.testing.StatScores.addObjective;
 import static dev.seeruk.bundle.core.testing.StatScores.setScore;
@@ -137,6 +139,39 @@ public class LeadersGameTest {
             server.getScoreboard().removeObjective(objective);
         }
 
+        helper.succeed();
+    }
+
+    @GameTest
+    public void tiedRanksSurviveClearingTheInMemoryBoard(GameTestHelper helper) {
+        final var server = helper.getLevel().getServer();
+        final var objective = addObjective(server, "leaders_saved_order");
+        final var config = config("saved_order", objective);
+        final var first = player(helper, new NameAndId(new UUID(0, 3), "saved_order_3"));
+        final var second = player(helper, new NameAndId(new UUID(0, 2), "saved_order_2"));
+        final var third = player(helper, new NameAndId(new UUID(0, 1), "saved_order_1"));
+
+        try {
+            setScore(first, objective, 5);
+            setScore(second, objective, 4);
+            setScore(third, objective, 3);
+            Leaders.refresh(server, config);
+
+            setScore(second, objective, 5);
+            setScore(third, objective, 5);
+            Leaders.clear();
+            Leaders.refresh(server, config);
+
+            helper.assertValueEqual(Leaders.standing(new Seat("saved_order", 1)),
+                Optional.of(new Standing(first.getUUID(), 5)), "first");
+            helper.assertValueEqual(Leaders.standing(new Seat("saved_order", 2)),
+                Optional.of(new Standing(second.getUUID(), 5)), "second");
+            helper.assertValueEqual(Leaders.standing(new Seat("saved_order", 3)),
+                Optional.of(new Standing(third.getUUID(), 5)), "third");
+            helper.assertValueEqual(eventsFor("saved_order"), List.of(), "events");
+        } finally {
+            server.getScoreboard().removeObjective(objective);
+        }
         helper.succeed();
     }
 

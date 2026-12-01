@@ -12,6 +12,7 @@ import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -21,23 +22,25 @@ import java.util.stream.Collectors;
  * says what's happened since.
  *
  * <p>Snapshots are kept for as long as something holds them. A holder is anything that needs one,
- * named so it's unique, e.g. {@code seers-leaders:monthly}. Holders of the same moment share one
- * snapshot, and a snapshot nothing holds any more is deleted.
+ * named so it's unique, e.g. {@code seers-leaders:monthly}. Holders can share a snapshot, and a
+ * snapshot nothing holds any more is deleted.
  */
 public final class StatSnapshots {
     private static final Codec<Map<UUID, Map<String, Integer>>> VALUES_CODEC = Codec.unboundedMap(
         UUIDUtil.STRING_CODEC,
         Codec.unboundedMap(Codec.STRING, Codec.INT)
     );
+    private static final Codec<Snapshot> SNAPSHOT_CODEC = RecordCodecBuilder.create(instance -> instance.group(
+        TimeCodecs.INSTANT.fieldOf("at").forGetter(Snapshot::at),
+        VALUES_CODEC.fieldOf("values").forGetter(Snapshot::values)
+    ).apply(instance, Snapshot::new));
 
-    /**
-     * @param holders   The moment each holder holds a snapshot of.
-     * @param snapshots Every player's stats, by the moment they stand for.
-     */
-    private record Stored(Map<String, Instant> holders, Map<Instant, Map<UUID, Map<String, Integer>>> snapshots) {
+    // A snapshot's ID is independent of the time it represents. Two periods can start in the
+    // same second with different totals.
+    private record Stored(Map<String, UUID> holders, Map<UUID, Snapshot> snapshots) {
         private static final Codec<Stored> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            Codec.unboundedMap(Codec.STRING, TimeCodecs.INSTANT).fieldOf("holders").forGetter(Stored::holders),
-            Codec.unboundedMap(TimeCodecs.INSTANT, VALUES_CODEC).fieldOf("snapshots").forGetter(Stored::snapshots)
+            Codec.unboundedMap(Codec.STRING, UUIDUtil.STRING_CODEC).fieldOf("holders").forGetter(Stored::holders),
+            Codec.unboundedMap(UUIDUtil.STRING_CODEC, SNAPSHOT_CODEC).fieldOf("snapshots").forGetter(Stored::snapshots)
         ).apply(instance, Stored::new));
     }
 
@@ -56,16 +59,31 @@ public final class StatSnapshots {
     private StatSnapshots() {}
 
     /**
-     * Makes the holder hold a snapshot standing for {@code at}, instead of any it held before. If
-     * there isn't one for that moment yet, it's taken from players' current stats.
+     * Makes the holder hold a snapshot of players' current stats, standing for {@code at}.
      */
     public static void hold(MinecraftServer server, String holder, Instant at) {
-        final var stored = STORED.get(server);
-        final var holders = new HashMap<>(stored.holders());
-        holders.put(holder, at);
+        hold(server, holder, at, AllPlayerStats.read(server));
+    }
 
+    /**
+     * Holds the stats captured for a period boundary. Reuses a snapshot if both its moment
+     * and its stats match.
+     */
+    static void hold(MinecraftServer server, String holder, Instant at, Map<UUID, Map<String, Integer>> stats) {
+        final var stored = STORED.get(server);
         final var snapshots = new HashMap<>(stored.snapshots());
-        snapshots.computeIfAbsent(at, ignored -> copyOf(AllPlayerStats.read(server)));
+        final var id = stored.snapshots().entrySet().stream()
+            .filter(entry -> entry.getValue().at().equals(at))
+            .filter(entry -> entry.getValue().values().equals(stats))
+            .map(Map.Entry::getKey)
+            .findFirst()
+            .orElseGet(() -> {
+                final var key = UUID.randomUUID();
+                snapshots.put(key, new Snapshot(at, copyOf(stats)));
+                return key;
+            });
+        final var holders = new HashMap<>(stored.holders());
+        holders.put(holder, id);
         STORED.set(server, pruned(holders, snapshots));
     }
 
@@ -74,8 +92,7 @@ public final class StatSnapshots {
      */
     public static Optional<Snapshot> held(MinecraftServer server, String holder) {
         final var stored = STORED.get(server);
-        return Optional.ofNullable(stored.holders().get(holder))
-            .map(at -> new Snapshot(at, stored.snapshots().get(at)));
+        return Optional.ofNullable(stored.holders().get(holder)).map(stored.snapshots()::get);
     }
 
     /**
@@ -91,9 +108,10 @@ public final class StatSnapshots {
     }
 
     // Leaves out snapshots that nothing holds
-    private static Stored pruned(Map<String, Instant> holders, Map<Instant, Map<UUID, Map<String, Integer>>> snapshots) {
+    private static Stored pruned(Map<String, UUID> holders, Map<UUID, Snapshot> snapshots) {
+        final var referenced = Set.copyOf(holders.values());
         final var held = Map.copyOf(snapshots.entrySet().stream()
-            .filter(entry -> holders.containsValue(entry.getKey()))
+            .filter(entry -> referenced.contains(entry.getKey()))
             .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue)));
         return new Stored(Map.copyOf(holders), held);
     }
