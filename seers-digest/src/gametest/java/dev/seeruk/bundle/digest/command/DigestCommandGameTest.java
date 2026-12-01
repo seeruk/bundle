@@ -12,14 +12,12 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.npc.villager.VillagerProfession;
-
 import net.minecraft.world.item.component.WrittenBookContent;
 
 import java.time.Clock;
-import java.time.Instant;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 
 import static dev.seeruk.bundle.core.testing.TestCommands.adminSource;
 import static dev.seeruk.bundle.core.testing.TestCommands.execute;
@@ -29,32 +27,18 @@ import static dev.seeruk.bundle.core.testing.TestPlayers.systemMessages;
 import static dev.seeruk.bundle.digest.DigestFixtures.LECTERN;
 import static dev.seeruk.bundle.digest.DigestFixtures.playerFacingLectern;
 import static dev.seeruk.bundle.digest.DigestFixtures.playerFacingVillager;
+import static dev.seeruk.bundle.digest.DigestFixtures.publish;
 import static dev.seeruk.bundle.digest.DigestFixtures.villager;
 
 public class DigestCommandGameTest {
     // The command uses the server's config and schedule, which other tests don't touch
 
-    // Archives an issue where only the player was active, returning its number
-    private static int archive(GameTestHelper helper, ServerPlayer player) {
-        final var server = helper.getLevel().getServer();
-        final var number = Archive.nextIssueNumber(server);
-        final var at = Instant.parse("2026-11-22T18:00:00Z");
-        Archive.add(
-            server,
-            new Issue(number, "Test Digest", "Tests", at, at, Map.of(), List.of(player.getUUID()), List.of(), Issue.Moments.EMPTY),
-            WrittenBookContent.EMPTY
-        );
-        return number;
-    }
-
-    // The cover of the book the player was given, as plain text
-    private static String cover(ServerPlayer player) {
+    // The book the player was given, if they were given one
+    private static Optional<WrittenBookContent> given(ServerPlayer player) {
         return player.getInventory().getNonEquipmentItems().stream()
             .map(stack -> stack.get(DataComponents.WRITTEN_BOOK_CONTENT))
             .filter(Objects::nonNull)
-            .findFirst()
-            .map(content -> content.pages().getFirst().raw().getString())
-            .orElse("");
+            .findFirst();
     }
 
     @GameTest
@@ -92,7 +76,7 @@ public class DigestCommandGameTest {
     @GameTest
     public void listShowsEachIssue(GameTestHelper helper) throws CommandSyntaxException {
         final var player = player(helper);
-        final var number = archive(helper, player);
+        final var number = publish(helper, player);
 
         // Run without suppressing what it says, so it can be read
         final var dispatcher = helper.getLevel().getServer().getCommands().getDispatcher();
@@ -108,22 +92,30 @@ public class DigestCommandGameTest {
     @GameTest
     public void bookGivesTheNumberedIssue(GameTestHelper helper) throws CommandSyntaxException {
         final var player = player(helper);
-        final var number = archive(helper, player);
+        final var number = publish(helper, player);
         // So the numbered issue isn't the latest
-        archive(helper, player);
+        publish(helper, player);
 
         helper.assertValueEqual(executeAsAdmin(helper, player, DigestCommand.NAME + " book " + number), 1, "result");
-        helper.assertTrue(cover(player).contains("issue #" + number), "Wrong issue given: " + cover(player));
+        // The tests' book config isn't the server's, so a match shows it wasn't laid out again
+        helper.assertValueEqual(given(player), Archive.book(helper.getLevel().getServer(), number), "book");
         helper.succeed();
     }
 
     @GameTest
-    public void bookGivesTheLatestIssueWithoutANumber(GameTestHelper helper) throws CommandSyntaxException {
+    public void bookWithoutANumberPreviewsTheNextIssue(GameTestHelper helper) throws CommandSyntaxException {
+        final var server = helper.getLevel().getServer();
         final var player = player(helper);
-        final var number = archive(helper, player);
+        // Publishing once first makes sure the server's issue has started, as in
+        // `publishPublishesWhatHappened`, and dying makes the player active in the next one
+        executeAsAdmin(helper, player, DigestCommand.NAME + " publish");
+        Moments.recordDeath(player, helper.getLevel().damageSources().fall(), Component.literal("Fell"), Clock.systemUTC());
+        final var next = Archive.nextIssueNumber(server);
 
         helper.assertValueEqual(executeAsAdmin(helper, player, DigestCommand.NAME + " book"), 1, "result");
-        helper.assertTrue(cover(player).contains("issue #" + number), "Wrong issue given: " + cover(player));
+        final var title = given(player).map(book -> book.title().raw()).orElse("");
+        helper.assertTrue(title.endsWith(" #" + next), "Wrong issue previewed: " + title);
+        helper.assertValueEqual(Archive.nextIssueNumber(server), next, "next number, as nothing was published");
         helper.succeed();
     }
 

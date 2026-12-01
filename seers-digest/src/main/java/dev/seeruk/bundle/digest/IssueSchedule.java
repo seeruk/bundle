@@ -9,6 +9,8 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.component.WrittenBookContent;
 
 import java.time.Clock;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
@@ -67,6 +69,16 @@ public final class IssueSchedule {
         return publishNow(server, config, book, books, ISSUE, clock);
     }
 
+    /**
+     * The current issue as it would be if it were published now, under the book's title and author,
+     * without publishing it, if the current issue has started and anyone's been active since the
+     * last one.
+     */
+    public static Optional<Issue> upcoming(MinecraftServer server, DigestConfig config, BookConfig book, Clock clock) {
+        final var now = clock.instant().truncatedTo(ChronoUnit.SECONDS);
+        return PERIODS.started(server, ISSUE).flatMap(started -> build(server, config, book, ISSUE, started, now));
+    }
+
     static StatPeriods.Outcome publishIfDue(
         MinecraftServer server,
         DigestConfig config,
@@ -119,22 +131,34 @@ public final class IssueSchedule {
         String period,
         StatPeriods.Ended ended
     ) {
-        final var issue = Issues.build(
-            Archive.nextIssueNumber(server),
-            book.title(),
-            book.author(),
-            ended.started(),
-            ended.ended(),
-            config.groups(),
-            PERIODS.sinceStart(server, period, AllPlayerStats.read(server)),
-            PERIODS.playersAtStart(server, period),
-            Moments.pending(server)
-        );
-
+        final var issue = build(server, config, book, period, ended.started(), ended.ended());
         issue.ifPresent(found -> {
             Archive.add(server, found, books.apply(found));
             DigestEvents.PUBLISHED.invoker().onPublished(server, found);
         });
         return issue;
+    }
+
+    // The issue covering the period from `started` to `ended`, numbered after the latest, unless
+    // nobody was active
+    private static Optional<Issue> build(
+        MinecraftServer server,
+        DigestConfig config,
+        BookConfig book,
+        String period,
+        Instant started,
+        Instant ended
+    ) {
+        return Issues.build(
+            Archive.nextIssueNumber(server),
+            book.title(),
+            book.author(),
+            started,
+            ended,
+            config.groups(),
+            PERIODS.sinceStart(server, period, AllPlayerStats.read(server)),
+            PERIODS.playersAtStart(server, period),
+            Moments.pending(server)
+        );
     }
 }

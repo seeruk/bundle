@@ -44,12 +44,12 @@ public class DigestBooksGameTest {
     }
 
     @GameTest
-    public void bookForPublishingIsLaidOutTheSameAsACopy(GameTestHelper helper) {
+    public void previewIsLaidOutAsTheIssueWouldBePublished(GameTestHelper helper) {
         final var server = helper.getLevel().getServer();
         final var issue = issue(helper, player(helper));
-        final var copy = DigestBooks.create(server, config(), book(), issue).get(DataComponents.WRITTEN_BOOK_CONTENT);
+        final var preview = DigestBooks.preview(server, config(), book(), issue).get(DataComponents.WRITTEN_BOOK_CONTENT);
 
-        helper.assertValueEqual(DigestBooks.layOutForPublishing(server, config(), book(), issue), copy, "book");
+        helper.assertValueEqual(preview, DigestBooks.layOutForPublishing(server, config(), book(), issue), "book");
         helper.succeed();
     }
 
@@ -57,8 +57,7 @@ public class DigestBooksGameTest {
     public void bookHasTheIssuesTitleAndTheConfiguredAuthorAndCover(GameTestHelper helper) {
         final var server = helper.getLevel().getServer();
         final var issue = issue(helper, player(helper));
-        final var content = DigestBooks.create(server, config(), book(), issue)
-            .get(DataComponents.WRITTEN_BOOK_CONTENT);
+        final var content = DigestBooks.layOutForPublishing(server, config(), book(), issue);
 
         helper.assertValueEqual(content.title().raw(), "Test Digest #" + issue.number(), "title");
         helper.assertValueEqual(content.generation(), 2, "generation, as a copy of a copy");
@@ -98,8 +97,7 @@ public class DigestBooksGameTest {
             WrittenBookContent.EMPTY
         );
         // Pages are wrapped to fit, dropping the spaces they're wrapped at
-        final var text = DigestBooks.create(server, config(), book(), issue(helper, player))
-            .get(DataComponents.WRITTEN_BOOK_CONTENT)
+        final var text = DigestBooks.layOutForPublishing(server, config(), book(), issue(helper, player))
             .pages().stream()
             .map(page -> page.raw().getString().replace("\n", " "))
             .toList();
@@ -129,8 +127,7 @@ public class DigestBooksGameTest {
             List.of(player.getUUID()),
             base.moments()
         );
-        final var names = DigestBooks.create(server, config(), book(), issue)
-            .get(DataComponents.WRITTEN_BOOK_CONTENT)
+        final var names = DigestBooks.layOutForPublishing(server, config(), book(), issue)
             .pages().stream()
             .flatMap(page -> TextChunks.chunks(page.raw()).stream())
             .filter(chunk -> chunk.text().equals(player.getGameProfile().name()))
@@ -159,8 +156,7 @@ public class DigestBooksGameTest {
             base.newPlayers(),
             new Issue.Moments(List.of(), List.of(earned), List.of())
         );
-        final var text = DigestBooks.create(server, config(), book(), issue)
-            .get(DataComponents.WRITTEN_BOOK_CONTENT)
+        final var text = DigestBooks.layOutForPublishing(server, config(), book(), issue)
             .pages().stream()
             .map(page -> page.raw().getString())
             .toList();
@@ -194,8 +190,7 @@ public class DigestBooksGameTest {
                 List.of(player.getUUID()),
                 base.moments()
             );
-            final var colours = DigestBooks.create(server, config(), book(), issue)
-                .get(DataComponents.WRITTEN_BOOK_CONTENT)
+            final var colours = DigestBooks.layOutForPublishing(server, config(), book(), issue)
                 .pages().stream()
                 .flatMap(page -> TextChunks.chunks(page.raw()).stream())
                 .filter(chunk -> chunk.text().contains(player.getGameProfile().name()))
@@ -246,12 +241,12 @@ public class DigestBooksGameTest {
             base.newPlayers(),
             new Issue.Moments(deaths, List.of(), List.of())
         );
-        final var content = DigestBooks.create(
+        final var content = DigestBooks.layOutForPublishing(
             server,
             config(),
             book(),
             issue
-        ).get(DataComponents.WRITTEN_BOOK_CONTENT);
+        );
 
         final var contents = content.pages().get(1).raw().getString();
         helper.assertTrue(

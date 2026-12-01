@@ -13,6 +13,7 @@ import dev.seeruk.bundle.digest.DistributionConfig.Shop;
 import dev.seeruk.bundle.digest.api.DigestEvents;
 import dev.seeruk.bundle.digest.api.Issue;
 import dev.seeruk.bundle.digest.book.BookConfig;
+import dev.seeruk.bundle.digest.book.DigestBooks;
 import dev.seeruk.bundle.text.TextTemplate;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
@@ -28,9 +29,11 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.scores.Objective;
 
+import java.time.Instant;
 import java.time.LocalTime;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 
 import static dev.seeruk.bundle.core.testing.TestPlayers.player;
 import static dev.seeruk.bundle.core.testing.TestTimes.DAILY;
@@ -132,6 +135,28 @@ public final class DigestFixtures implements ModInitializer {
             new Issues(newest, oldest),
             new Price(BuiltInRegistries.ITEM.wrapAsHolder(Items.EMERALD), 1, 1)
         );
+    }
+
+    /**
+     * Publishes an issue where only the player was active, numbered after every issue so far, with
+     * its book laid out from {@link #config()} and {@link #book()}, and returns its number.
+     */
+    public static int publish(GameTestHelper helper, ServerPlayer player) {
+        final var server = helper.getLevel().getServer();
+        final var at = Instant.parse("2026-11-22T18:00:00Z");
+        final var issue = new Issue(
+            Archive.nextIssueNumber(server),
+            "Test Digest",
+            "Tests",
+            at,
+            at,
+            Map.of(),
+            List.of(player.getUUID()),
+            List.of(),
+            Issue.Moments.EMPTY
+        );
+        Archive.add(server, issue, DigestBooks.layOutForPublishing(server, config(), book(), issue));
+        return issue.number();
     }
 
     /**

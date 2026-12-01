@@ -27,11 +27,12 @@ import dev.seeruk.bundle.text.TextParsers;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Prediction;
+import net.minecraft.world.item.ItemStack;
 
 import java.time.Clock;
 import java.time.ZoneId;
-import java.util.Optional;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
@@ -64,13 +65,11 @@ public final class DigestCommand {
                 .then(Commands.literal("list")
                     .executes(CommandExecutors.logged(context -> list(context, clock))))
                 .then(Commands.literal("book")
-                    .executes(CommandExecutors.logged(context -> giveBook(context, config, book, Optional.empty())))
+                    .executes(CommandExecutors.logged(context -> givePreview(context, config, book, clock)))
                     .then(Commands.argument("number", IntegerArgumentType.integer(1))
-                        .executes(CommandExecutors.logged(context -> giveBook(
+                        .executes(CommandExecutors.logged(context -> giveIssue(
                             context,
-                            config,
-                            book,
-                            Optional.of(IntegerArgumentType.getInteger(context, "number"))
+                            IntegerArgumentType.getInteger(context, "number")
                         )))))
                 .then(Commands.literal("lectern")
                     .then(Commands.literal("add")
@@ -113,36 +112,59 @@ public final class DigestCommand {
             ));
     }
 
-    // Gives the player running it the numbered issue's book, or the latest issue's
-    private static int giveBook(
+    // Gives the player running it the numbered issue's book, as it was published
+    private static int giveIssue(CommandContext<CommandSourceStack> context, int number) throws CommandSyntaxException {
+        final var source = context.getSource();
+        final var player = source.getPlayerOrException();
+        if (Archive.get(source.getServer(), number).isEmpty()) {
+            return fail(source, TextParsers.parseAsTrusted("<red>There's no issue #%d</red>".formatted(number)));
+        }
+
+        final var copy = DigestBooks.copy(source.getServer(), number);
+        if (copy.isEmpty()) {
+            return fail(
+                source, TextParsers.parseAsTrusted(
+                    "<red>Issue #%d's book is missing, so it'll be laid out again when the server next starts</red>"
+                        .formatted(number)
+                )
+            );
+        }
+
+        give(player, copy.get());
+        return succeed(source, TextParsers.parseAsTrusted("<green>Gave you issue #%d</green>".formatted(number)));
+    }
+
+    // Gives the player running it the upcoming issue's book, as it would be published now
+    private static int givePreview(
         CommandContext<CommandSourceStack> context,
         DigestConfig config,
         BookConfig book,
-        Optional<Integer> number
+        Clock clock
     )
         throws CommandSyntaxException {
         final var source = context.getSource();
         final var player = source.getPlayerOrException();
-        final var issue = number
-            .map(found -> Archive.get(source.getServer(), found))
-            .orElseGet(() -> Archive.latest(source.getServer()));
-
-        if (issue.isEmpty()) {
-            return fail(
-                source, TextParsers.parseAsTrusted(number
-                    .map("<red>There's no issue #%d</red>"::formatted)
-                    .orElse("<red>No issues have been published yet</red>"))
+        final var upcoming = IssueSchedule.upcoming(source.getServer(), config, book, clock);
+        if (upcoming.isEmpty()) {
+            return succeed(
+                source, TextParsers.parseAsTrusted(
+                    "<yellow>Nobody's been active since the last issue, so there's nothing to preview</yellow>"
+                )
             );
         }
 
-        // Dropped at their feet if their inventory is full
-        player.getInventory().placeItemBackInInventory(
-            DigestBooks.create(source.getServer(), config, book, issue.get()),
-            Prediction.SERVER_ONLY
-        );
+        give(player, DigestBooks.preview(source.getServer(), config, book, upcoming.get()));
         return succeed(
-            source, TextParsers.parseAsTrusted("<green>Gave you issue #%d</green>".formatted(issue.get().number()))
+            source, TextParsers.parseAsTrusted(
+                "<green>Gave you a preview of issue #%d, as it would be if it were published now</green>"
+                    .formatted(upcoming.get().number())
+            )
         );
+    }
+
+    // Dropped at their feet if their inventory is full
+    private static void give(ServerPlayer player, ItemStack stack) {
+        player.getInventory().placeItemBackInInventory(stack, Prediction.SERVER_ONLY);
     }
 
     private static int markLectern(CommandContext<CommandSourceStack> context, BookConfig book)

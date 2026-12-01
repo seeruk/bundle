@@ -1,7 +1,6 @@
 package dev.seeruk.bundle.digest.shop;
 
 import dev.seeruk.bundle.digest.Archive;
-import dev.seeruk.bundle.digest.api.Issue;
 import dev.seeruk.bundle.digest.book.DigestBooks;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.component.DataComponents;
@@ -12,17 +11,15 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.npc.villager.VillagerProfession;
 import net.minecraft.world.inventory.MerchantMenu;
-import net.minecraft.world.item.component.WrittenBookContent;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-import java.time.Instant;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 
 import static dev.seeruk.bundle.digest.DigestFixtures.VILLAGER;
 import static dev.seeruk.bundle.digest.DigestFixtures.playerFacingVillager;
+import static dev.seeruk.bundle.digest.DigestFixtures.publish;
 import static dev.seeruk.bundle.digest.DigestFixtures.shop;
 import static dev.seeruk.bundle.digest.DigestFixtures.shops;
 import static dev.seeruk.bundle.digest.DigestFixtures.villager;
@@ -31,20 +28,6 @@ public class DigestShopsGameTest {
     // The archive is shared by every test, so each test publishes its own issues, and only opens
     // shops straight after, before another test can publish more. The test shop sells the latest 2
     // issues, so a test that publishes 2 knows what it'll offer.
-
-    private static final Instant AT = Instant.parse("2026-11-22T18:00:00Z");
-
-    // Publishes an issue where only the player was active, returning its number
-    private static int publish(GameTestHelper helper, ServerPlayer player) {
-        final var server = helper.getLevel().getServer();
-        final var number = Archive.nextIssueNumber(server);
-        Archive.add(
-            server,
-            new Issue(number, "Test Digest", "Tests", AT, AT, Map.of(), List.of(player.getUUID()), List.of(), Issue.Moments.EMPTY),
-            WrittenBookContent.EMPTY
-        );
-        return number;
-    }
 
     // Makes the villager in front of the player the test shop's
     private static void addShop(ServerPlayer player) {
@@ -141,7 +124,7 @@ public class DigestShopsGameTest {
     }
 
     @GameTest
-    public void buyingAnIssueGivesTheFullIssue(GameTestHelper helper) {
+    public void buyingAnIssueGivesItsPublishedBook(GameTestHelper helper) {
         final var villager = villager(helper);
         final var player = playerFacingVillager(helper);
         addShop(player);
@@ -151,10 +134,9 @@ public class DigestShopsGameTest {
         final var menu = (MerchantMenu) player.containerMenu;
         menu.getSlot(0).set(new ItemStack(Items.EMERALD));
 
-        // The full issue is written with the server's own book, not the tests'
+        // The tests' book config isn't the server's, so a match shows it wasn't laid out again
         final var content = menu.getSlot(2).getItem().get(DataComponents.WRITTEN_BOOK_CONTENT);
-        helper.assertTrue(content.title().raw().endsWith(" #" + number), "Wrong issue: " + content.title().raw());
-        helper.assertFalse(content.pages().isEmpty(), "The issue has no pages");
+        helper.assertValueEqual(Optional.ofNullable(content), Archive.book(helper.getLevel().getServer(), number), "book");
         helper.succeed();
     }
 

@@ -85,7 +85,7 @@ public class SeersDigest implements ModInitializer {
         // on them or taken off them
         DigestLecterns.init();
         UseBlockCallback.EVENT.register((player, level, hand, hit) ->
-            openIfDigestLectern(player, level, hit.getBlockPos(), config, book, distribution));
+            openIfDigestLectern(player, level, hit.getBlockPos(), distribution));
 
         // Shop villagers trade in issues, in place of Vanilla's trades, giving the full issue for
         // the light book a trade shows, and lose their jobs when their shop's gone from the config
@@ -94,8 +94,7 @@ public class SeersDigest implements ModInitializer {
             openIfShop(player, hand, entity, distribution));
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) ->
             DigestShops.makeJoblessIfShopGone(entity, distribution));
-        TradeEvents.RESULT.register((merchant, result) ->
-            DigestShops.fullIssue(merchant, result, config, book));
+        TradeEvents.RESULT.register(DigestShops::fullIssue);
 
         // Handle events Digest tracks on its own
         PlayerEvents.ADVANCEMENT_MESSAGE.register((player, advancement, message) ->
@@ -166,15 +165,13 @@ public class SeersDigest implements ModInitializer {
         Player player,
         Level level,
         BlockPos pos,
-        DigestConfig config,
-        BookConfig book,
         DistributionConfig distribution
     ) {
         if (!(player instanceof ServerPlayer serverPlayer) || !DigestLecterns.isMarked(level, pos)) {
             return InteractionResult.PASS;
         }
 
-        DigestLecterns.open(serverPlayer, pos, config, book, distribution);
+        DigestLecterns.open(serverPlayer, pos, distribution);
         return InteractionResult.SUCCESS;
     }
 }

@@ -1,7 +1,6 @@
 package dev.seeruk.bundle.digest.lectern;
 
 import dev.seeruk.bundle.digest.Archive;
-import dev.seeruk.bundle.digest.DigestConfig;
 import dev.seeruk.bundle.digest.DistributionConfig;
 import dev.seeruk.bundle.digest.SeersDigest;
 import dev.seeruk.bundle.digest.book.BookConfig;
@@ -81,31 +80,30 @@ public final class DigestLecterns {
     }
 
     /**
-     * Shows the player the latest issue at the lectern, or tells them nothing's been published
-     * yet.
+     * Shows the player the latest issue at the lectern, as it was published, or tells them
+     * nothing's been published yet. They're told the same if the latest issue's book is missing,
+     * until the server next starts and lays it out again.
      */
     public static void open(
         ServerPlayer player,
         BlockPos pos,
-        DigestConfig config,
-        BookConfig book,
         DistributionConfig distribution
     ) {
         final var server = player.level().getServer();
         final var latest = Archive.latest(server);
-        if (latest.isEmpty()) {
+        final var copy = latest.flatMap(found -> DigestBooks.copy(server, found.number()));
+        if (copy.isEmpty()) {
             player.sendOverlayMessage(distribution.messages().nothingPublished().format(Map.of()));
             return;
         }
 
         final var issue = latest.get();
-        final var copy = DigestBooks.create(server, config, book, issue);
         player.openMenu(new SimpleMenuProvider(
             (containerId, inventory, opener) -> new DigestLecternMenu(
                 containerId,
                 pos,
                 issue,
-                copy,
+                copy.get(),
                 distribution.copiesPerPlayer(),
                 distribution.messages()
             ),

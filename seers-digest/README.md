@@ -35,9 +35,11 @@ added to it, and the issue is saved with the world, forever. If nobody's been ac
 published, and the next issue starts from then. An issue due while the server's stopped is
 published when it next starts.
 
-Issues are kept as numbers and moments rather than text, so the book is written whenever it's 
-created. Players are shown by their name now (or nickname, with [Seer's Nicks][1], and their
-username on hover), and changes to the book's config apply to old issues too.
+Each issue's book is written once, when the issue's published, and saved with the world, so every
+copy of an issue is the same, whenever it's picked up. A collector's copy bought months later is
+just like one picked up on the day. Players are shown by the name they had then (or nickname, with
+[Seer's Nicks][1], and their username on hover). Changes to the book's config only apply to issues
+published after them, and `/digest book` shows what the next issue would look like now.
 
 Moments only count what the game announced in chat, so deaths need the `show_death_messages` game
 rule on. Firsts are seeded from players' advancements and stats when Digest is first added to a
@@ -184,7 +186,7 @@ Commands are only for admins (permission level 2).
 |---------------------------|--------------------------------------------------------------------------|
 | `/digest publish`         | Publishes the current issue now. The next one covers from now.           |
 | `/digest list`            | Lists every issue, with its dates and how many players were active.      |
-| `/digest book [number]`   | Gives you an issue's book, the latest by default.                        |
+| `/digest book [number]`   | Gives you an issue's book, or without a number, a preview of the next.   |
 | `/digest lectern add`     | Makes the empty lectern you're looking at show the latest issue.         |
 | `/digest lectern remove`  | Makes the lectern you're looking at an ordinary lectern again.           |
 | `/digest shop add <id>`   | Makes the villager you're looking at sell issues for the shop.           |

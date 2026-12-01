@@ -1,7 +1,6 @@
 package dev.seeruk.bundle.digest.lectern;
 
 import dev.seeruk.bundle.digest.Archive;
-import dev.seeruk.bundle.digest.api.Issue;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
@@ -16,41 +15,25 @@ import net.minecraft.world.level.block.entity.LecternBlockEntity;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
-import java.time.Instant;
-import java.util.List;
-import java.util.Map;
+import java.util.Optional;
 
 import static dev.seeruk.bundle.digest.DigestFixtures.LECTERN;
 import static dev.seeruk.bundle.digest.DigestFixtures.book;
-import static dev.seeruk.bundle.digest.DigestFixtures.config;
 import static dev.seeruk.bundle.digest.DigestFixtures.distribution;
 import static dev.seeruk.bundle.digest.DigestFixtures.playerFacingLectern;
+import static dev.seeruk.bundle.digest.DigestFixtures.publish;
 
 public class DigestLecternsGameTest {
     // The archive is shared by every test, so each test publishes its own issue, and only opens
     // lecterns straight after, before another test can publish one
 
-    private static final Instant AT = Instant.parse("2026-11-22T18:00:00Z");
-
     private static LecternBlockEntity lectern(GameTestHelper helper) {
         return helper.getBlockEntity(LECTERN, LecternBlockEntity.class);
     }
 
-    // Publishes an issue where only the player was active, returning its number
-    private static int publish(GameTestHelper helper, ServerPlayer player) {
-        final var server = helper.getLevel().getServer();
-        final var number = Archive.nextIssueNumber(server);
-        Archive.add(
-            server,
-            new Issue(number, "Test Digest", "Tests", AT, AT, Map.of(), List.of(player.getUUID()), List.of(), Issue.Moments.EMPTY),
-            WrittenBookContent.EMPTY
-        );
-        return number;
-    }
-
     // Marks the lectern the player's looking at, and opens it for them, returning its menu
     private static LecternMenu open(GameTestHelper helper, ServerPlayer player, int copiesPerPlayer) {
-        DigestLecterns.open(player, helper.absolutePos(LECTERN), config(), book(), distribution(copiesPerPlayer, true));
+        DigestLecterns.open(player, helper.absolutePos(LECTERN), distribution(copiesPerPlayer, true));
         return (LecternMenu) player.containerMenu;
     }
 
@@ -138,9 +121,12 @@ public class DigestLecternsGameTest {
         if (!(player.containerMenu instanceof DigestLecternMenu menu)) {
             throw helper.assertionException("Lectern didn't open");
         }
-        // Using it goes through the server's own book, not the tests'
-        final var title = content(menu.getBook()).title().raw();
-        helper.assertTrue(title.endsWith(" #" + number), "Wrong issue shown: " + title);
+        // The tests' book config isn't the server's, so a match shows it wasn't laid out again
+        helper.assertValueEqual(
+            Optional.of(content(menu.getBook())),
+            Archive.book(helper.getLevel().getServer(), number),
+            "book"
+        );
         helper.succeed();
     }
 

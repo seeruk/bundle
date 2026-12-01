@@ -2,12 +2,10 @@ package dev.seeruk.bundle.digest.shop;
 
 import com.mojang.serialization.Codec;
 import dev.seeruk.bundle.digest.Archive;
-import dev.seeruk.bundle.digest.DigestConfig;
 import dev.seeruk.bundle.digest.DistributionConfig;
 import dev.seeruk.bundle.digest.DistributionConfig.Shop;
 import dev.seeruk.bundle.digest.SeersDigest;
 import dev.seeruk.bundle.digest.api.Issue;
-import dev.seeruk.bundle.digest.book.BookConfig;
 import dev.seeruk.bundle.digest.book.DigestBooks;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
@@ -179,19 +177,20 @@ public final class DigestShops {
     }
 
     /**
-     * The full issue in place of a light book (see {@link DigestBooks#light}) from a villager's
-     * trade, or the result as it is if it isn't one.
+     * The issue's book as it was published, in place of a light book from a villager's trade (see
+     * {@link DigestBooks#light}), or nothing if its book is missing, so it can't be bought. Any
+     * other result is left as it is.
      */
-    public static ItemStack fullIssue(Merchant merchant, ItemStack result, DigestConfig config, BookConfig book) {
+    public static ItemStack fullIssue(Merchant merchant, ItemStack result) {
         if (!(merchant instanceof Villager villager) || !(villager.level() instanceof ServerLevel level)) {
             return result;
         }
 
-        final var server = level.getServer();
-        return DigestBooks.issueOf(result)
-            .flatMap(number -> Archive.get(server, number))
-            .map(issue -> DigestBooks.create(server, config, book, issue))
-            .orElse(result);
+        final var number = DigestBooks.issueOf(result);
+        if (number.isEmpty()) {
+            return result;
+        }
+        return DigestBooks.copy(level.getServer(), number.get()).orElse(ItemStack.EMPTY);
     }
 
     private static Optional<Villager> villagerInSight(ServerPlayer player) {

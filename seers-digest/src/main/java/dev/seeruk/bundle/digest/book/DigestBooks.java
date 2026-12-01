@@ -21,7 +21,8 @@ import java.util.Optional;
 import static dev.seeruk.bundle.digest.SeersDigest.LOGGER;
 
 /**
- * Issues' books, made each time they're needed, so changing how books look changes old issues too.
+ * Issues' books, and copies of them. An issue's book is laid out once, when it's published, so
+ * every copy of it is the same, however long after it's made.
  */
 public final class DigestBooks {
     // Vanilla's generation for a copy of a copy, which can't be copied again
@@ -33,18 +34,17 @@ public final class DigestBooks {
     private DigestBooks() {}
 
     /**
-     * A written book of the issue, compared with the one before it in the archive, with players
-     * and advancements shown as they are now, and colours too light for the page darkened. It's
-     * titled with the issue's number, e.g. "Seer's Digest #12", and is a copy of a copy, so it
-     * can't be copied again.
+     * A copy of the issue's book as it was published, if it's been saved.
      */
-    public static ItemStack create(MinecraftServer server, DigestConfig config, BookConfig book, Issue issue) {
-        return stack(content(issue, pages(layOut(server, config, book, issue))));
+    public static Optional<ItemStack> copy(MinecraftServer server, int number) {
+        return Archive.book(server, number).map(DigestBooks::stack);
     }
 
     /**
-     * The issue's book as it's published, laid out now as {@link #create} lays it out. Warns if
-     * it's too long to fit, so some of its sections are left out.
+     * The issue's book as it's published: compared with the one before it in the archive, with
+     * players and advancements shown as they are now, and colours too light for the page darkened.
+     * It's titled with the issue's number, e.g. "Seer's Digest #12", and is a copy of a copy, so it
+     * can't be copied again. Warns if it's too long to fit, so some of its sections are left out.
      */
     public static WrittenBookContent layOutForPublishing(
         MinecraftServer server,
@@ -55,6 +55,14 @@ public final class DigestBooks {
         final var laidOut = layOut(server, config, book, issue);
         warnIfTooLong(issue, laidOut);
         return content(issue, pages(laidOut));
+    }
+
+    /**
+     * A copy of the issue's book as it would be published now (see {@link #layOutForPublishing}),
+     * e.g. for an issue that hasn't been published yet.
+     */
+    public static ItemStack preview(MinecraftServer server, DigestConfig config, BookConfig book, Issue issue) {
+        return stack(content(issue, pages(layOut(server, config, book, issue))));
     }
 
     /**

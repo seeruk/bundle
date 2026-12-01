@@ -14,6 +14,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -94,7 +95,7 @@ public final class StatPeriods {
         // The last time the schedule came round (at or before now). If the period started before
         // this, the schedule's come round since, so it ends here.
         final var latest = schedule.latestAtOrBefore(now);
-        final var started = StatSnapshots.held(server, holder(id)).map(StatSnapshots.Snapshot::at);
+        final var started = started(server, id);
 
         // The new period is started from now, as that's when its stats are counted from. Starting
         // it from the schedule's last moment would claim it covered time that it didn't cover.
@@ -132,7 +133,7 @@ public final class StatPeriods {
         Consumer<Ended> ending
     ) {
         final var now = ZonedDateTime.now(clock);
-        final var started = StatSnapshots.held(server, holder(id)).map(StatSnapshots.Snapshot::at);
+        final var started = started(server, id);
         if (started.isEmpty()) {
             start(server, id, schedule, secondOf(now), AllPlayerStats.read(server));
             return Outcome.STARTED;
@@ -140,6 +141,13 @@ public final class StatPeriods {
 
         rollOver(server, id, schedule, new Ended(started.get(), secondOf(now), false), ending);
         return Outcome.ENDED;
+    }
+
+    /**
+     * When the period started, if it has.
+     */
+    public Optional<Instant> started(MinecraftServer server, String id) {
+        return StatSnapshots.held(server, holder(id)).map(StatSnapshots.Snapshot::at);
     }
 
     /**
