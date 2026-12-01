@@ -2,7 +2,6 @@ package dev.seeruk.bundle.resourcezones.reset;
 
 import com.mojang.serialization.Codec;
 import dev.seeruk.bundle.core.storage.PlayerStorage;
-import dev.seeruk.bundle.core.storage.WorldStorage;
 import dev.seeruk.bundle.resourcezones.ResourceZones;
 import dev.seeruk.bundle.resourcezones.ResourceZonesConfig;
 import dev.seeruk.bundle.resourcezones.api.ResourceZoneEvents;
@@ -31,13 +30,6 @@ import static dev.seeruk.bundle.resourcezones.SeersResourceZones.MOD_ID;
  * are no longer stored in region files.
  */
 public final class ZoneResets {
-    private static final WorldStorage<ResetHistory> HISTORY = WorldStorage.create(
-        MOD_ID,
-        "zone_resets",
-        ResetHistory.CODEC,
-        () -> ResetHistory.EMPTY
-    );
-
     // The reset count each player last saw, when they last joined
     private static final PlayerStorage<Integer> SEEN = PlayerStorage.create(MOD_ID, "resets_seen", Codec.INT, () -> 0);
 
@@ -47,8 +39,11 @@ public final class ZoneResets {
 
     private ZoneResets() {}
 
+    /**
+     * Returns an immutable snapshot of the reset history.
+     */
     public static ResetHistory history(MinecraftServer server) {
-        return HISTORY.get(server);
+        return ZoneResetData.get(server).snapshot();
     }
 
     /**
@@ -58,14 +53,9 @@ public final class ZoneResets {
         final var server = level.getServer();
         final var dimension = level.dimension();
         final var pos = chunk.getPos();
-        if (!ResourceZones.contains(server, dimension, pos) || HISTORY.get(server).generated().contains(
-            dimension,
-            pos
-        )) {
-            return;
+        if (ResourceZones.contains(server, dimension, pos)) {
+            ZoneResetData.get(server).rememberGenerated(dimension, pos);
         }
-
-        HISTORY.update(server, history -> history.withGenerated(dimension, pos));
     }
 
     /**
@@ -82,7 +72,7 @@ public final class ZoneResets {
         final var existing = new HashSet<>(RegionFiles.stored(RegionFiles.folder(server, dimension), zone));
         zone.stream().filter(chunk -> level.hasChunk(chunk.x(), chunk.z())).forEach(existing::add);
 
-        HISTORY.update(server, history -> history.withRefreshedGenerated(dimension, zone, existing));
+        ZoneResetData.get(server).update(history -> history.withRefreshedGenerated(dimension, zone, existing));
     }
 
     /**
@@ -90,7 +80,7 @@ public final class ZoneResets {
      */
     public static void findResets(MinecraftServer server, ServerLevel level) {
         final var dimension = level.dimension();
-        final var history = HISTORY.get(server);
+        final var history = history(server);
         final var generated = history.generated().in(dimension);
         if (generated.isEmpty()) {
             return;
@@ -123,7 +113,7 @@ public final class ZoneResets {
             return;
         }
 
-        HISTORY.update(server, history -> history.withReset(chunks));
+        ZoneResetData.get(server).update(history -> history.withReset(chunks));
         ResourceZoneEvents.RESET.invoker().onReset(server, chunks);
     }
 
@@ -134,8 +124,7 @@ public final class ZoneResets {
      */
     public static void moveIfChunkReset(ServerPlayer player, ResourceZonesConfig.Reset config) {
         final var level = player.level();
-        final var history = HISTORY.get(level.getServer());
-        if (history.wasResetSince(level.dimension(), player.chunkPosition(), SEEN.get(player))) {
+        if (history(level.getServer()).wasResetSince(level.dimension(), player.chunkPosition(), SEEN.get(player))) {
             // Without using up a respawn anchor's charge
             final var respawn = player.findRespawnPositionAndUseSpawnBlock(false, TeleportTransition.DO_NOTHING);
 
@@ -154,7 +143,7 @@ public final class ZoneResets {
      * moved for resets after this.
      */
     public static void markResetsSeen(ServerPlayer player) {
-        SEEN.set(player, HISTORY.get(player.level().getServer()).resets());
+        SEEN.set(player, history(player.level().getServer()).resets());
     }
 
     /**
