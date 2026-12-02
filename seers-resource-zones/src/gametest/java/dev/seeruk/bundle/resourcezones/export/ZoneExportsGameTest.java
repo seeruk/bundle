@@ -26,7 +26,7 @@ public class ZoneExportsGameTest {
         ResourceZones.add(server, dimension, new ChunkPos(1, 2));
         ResourceZones.add(server, dimension, new ChunkPos(-40, 3));
 
-        ZoneExports.export(server, FOLDER, dimension);
+        ZoneExports.export(server, FOLDER, dimension).join();
 
         helper.assertValueEqual(read(helper, FOLDER, dimension), "-2;0;-40;3\n0;0;1;2\n", "file");
         helper.succeed();
@@ -36,21 +36,21 @@ public class ZoneExportsGameTest {
     public void writesAnEmptyFileWithoutChunks(GameTestHelper helper) throws IOException {
         final var dimension = dimension("empty");
 
-        ZoneExports.export(helper.getLevel().getServer(), FOLDER, dimension);
+        ZoneExports.export(helper.getLevel().getServer(), FOLDER, dimension).join();
 
         helper.assertValueEqual(read(helper, FOLDER, dimension), "", "file");
         helper.succeed();
     }
 
     @GameTest
-    public void writesTheConfiguredFolderWhenZonesChange(GameTestHelper helper) throws IOException {
+    public void writesTheConfiguredFolderWhenZonesChange(GameTestHelper helper) {
         final var folder = ModConfig.load(SeersResourceZones.MOD_ID, ResourceZonesConfig.CODEC).export().folder();
         final var dimension = dimension("changed");
 
         ResourceZones.add(helper.getLevel().getServer(), dimension, new ChunkPos(5, 6));
 
-        helper.assertValueEqual(read(helper, folder, dimension), "0;0;5;6\n", "file");
-        helper.succeed();
+        // Written on another thread, as nothing waits for it
+        helper.succeedWhen(() -> helper.assertValueEqual(readIfWritten(helper, folder, dimension), "0;0;5;6\n", "file"));
     }
 
     @GameTest
@@ -58,7 +58,7 @@ public class ZoneExportsGameTest {
         final var server = helper.getLevel().getServer();
         final var dimension = dimension("outside");
 
-        ZoneExports.export(server, "../" + FOLDER, dimension);
+        ZoneExports.export(server, "../" + FOLDER, dimension).join();
 
         helper.assertFalse(
             Files.exists(server.getServerDirectory().resolve(ZoneCsv.path("../" + FOLDER, dimension))),
@@ -77,5 +77,14 @@ public class ZoneExportsGameTest {
     private static String read(GameTestHelper helper, String folder, ResourceKey<Level> dimension) throws IOException {
         final var directory = helper.getLevel().getServer().getServerDirectory();
         return Files.readString(directory.resolve(ZoneCsv.path(folder, dimension)));
+    }
+
+    // The file's contents, or nothing if it hasn't been written yet
+    private static String readIfWritten(GameTestHelper helper, String folder, ResourceKey<Level> dimension) {
+        try {
+            return read(helper, folder, dimension);
+        } catch (IOException e) {
+            return "";
+        }
     }
 }

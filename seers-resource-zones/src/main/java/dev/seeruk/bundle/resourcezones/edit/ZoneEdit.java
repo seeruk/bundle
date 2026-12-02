@@ -49,6 +49,10 @@ public record ZoneEdit(EditMode mode, Map<ResourceKey<Level>, Map<ChunkPos, Bool
         }
 
         final var adding = mode == EditMode.ADD;
+        if (alreadyMarked(dimension, chunk, saved, adding)) {
+            return this;
+        }
+
         final var changes = new HashMap<>(in(dimension));
         if (saved.contains(chunk) == adding) {
             changes.remove(chunk);
@@ -64,6 +68,16 @@ public record ZoneEdit(EditMode mode, Map<ResourceKey<Level>, Map<ChunkPos, Bool
         }
 
         return new ZoneEdit(mode, updated);
+    }
+
+    // Whether marking the chunk would change nothing: it's saved as the mode would mark it, with
+    // no change to it, or it's already changed as the mode would mark it
+    private boolean alreadyMarked(ResourceKey<Level> dimension, ChunkPos chunk, Set<ChunkPos> saved, boolean adding) {
+        final var change = in(dimension).get(chunk);
+        if (saved.contains(chunk) == adding) {
+            return change == null;
+        }
+        return change != null && change == adding;
     }
 
     /**

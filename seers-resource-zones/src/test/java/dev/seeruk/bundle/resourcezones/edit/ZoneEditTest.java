@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
 public class ZoneEditTest {
     private static final ChunkPos CHUNK = new ChunkPos(1, -2);
@@ -46,6 +47,16 @@ public class ZoneEditTest {
 
             assertEquals(Map.of(), added.pending());
             assertEquals(Map.of(), removed.pending());
+        }
+
+        @Test
+        void givesBackTheSameEditWhenNothingChanges() {
+            final var started = ZoneEdit.start(EditMode.ADD);
+            final var added = started.mark(Level.OVERWORLD, CHUNK, Set.of());
+
+            // Already in a zone, then already marked to be added
+            assertSame(started, started.mark(Level.OVERWORLD, CHUNK, Set.of(CHUNK)));
+            assertSame(added, added.mark(Level.OVERWORLD, CHUNK, Set.of()));
         }
 
         @Test
