@@ -111,6 +111,17 @@ public class GameRelayTest {
     }
 
     @Test
+    void shouldReserveSpaceForTheMarkerWhenOnlyTheLineLimitIsExceeded() {
+        final var firstLines = "x\n".repeat(GameRelay.MESSAGE.lines() - 1);
+        final var lastLine = "a".repeat(GameRelay.MESSAGE.length() - firstLines.length() - 3);
+        final var text = messageText(relay(message(firstLines + lastLine + "\ny")).orElseThrow());
+        final var expected = firstLines + lastLine.substring(0, lastLine.length() - 3) + GameRelay.TOO_LONG;
+
+        assertEquals(expected, text);
+        assertEquals(GameRelay.MESSAGE.length(), text.length());
+    }
+
+    @Test
     void shouldNotCutMessagesWithLinesThatFit() {
         final var fits = String.join("\n", Collections.nCopies(GameRelay.MESSAGE.lines(), "Line"));
 

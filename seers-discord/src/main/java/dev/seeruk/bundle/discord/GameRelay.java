@@ -91,24 +91,24 @@ public final class GameRelay {
      */
     private static Component shortened(Component text, Limit limit, Component tooLong) {
         final var plain = text.getString();
-        var cut = Integer.MAX_VALUE;
-
-        // Too long, so cut to leave room for TOO_LONG
-        if (TextComponents.length(plain) > limit.length()) {
-            cut = limit.length() - TOO_LONG.length();
-        }
-
-        // Too many lines, so cut at the end of the last line that's allowed, if that's sooner
         final var extraLine = lineBreak(plain, limit.lines());
-        if (extraLine >= 0) {
-            cut = Math.min(cut, TextComponents.length(plain.substring(0, extraLine)));
-        }
-
-        if (cut == Integer.MAX_VALUE) {
+        if (extraLine < 0 && TextComponents.length(plain) <= limit.length()) {
             return text;
         }
 
-        return Component.empty().append(TextComponents.truncate(text, cut)).append(tooLong);
+        // Leaves room for the marker, even when only the line limit was exceeded
+        final var budget = limit.length() - TextComponents.length(tooLong.getString());
+        if (extraLine < 0) {
+            return cut(text, budget, tooLong);
+        }
+
+        // Too many lines, so cut at the end of the last line that's allowed, if that's sooner
+        return cut(text, Math.min(budget, TextComponents.length(plain.substring(0, extraLine))), tooLong);
+    }
+
+    // The text cut to `length`, followed by the marker
+    private static Component cut(Component text, int length, Component tooLong) {
+        return Component.empty().append(TextComponents.truncate(text, length)).append(tooLong);
     }
 
     /**
