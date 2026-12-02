@@ -53,10 +53,11 @@ public final class TextComponents {
      * never inside a character.
      */
     public static List<Component> wrap(Component line, int maxLength) {
-        final var characters = characterBreaks(line.getString()).length - 1;
-        final var widths = new int[characters];
+        final var text = line.getString();
+        final var breaks = characterBreaks(text);
+        final var widths = new int[breaks.length - 1];
         Arrays.fill(widths, 1);
-        return wrap(line, widths, maxLength);
+        return wrap(line, chunks(line), text, breaks, widths, maxLength);
     }
 
     /**
@@ -64,36 +65,43 @@ public final class TextComponents {
      * {@link TextWidths}), keeping its styling, and breaking lines as {@link #wrap} does.
      */
     public static List<Component> wrapToWidth(Component line, int maxWidth) {
-        // Whether each UTF-16 unit of the text is bold, so each character is measured by the style
-        // it starts in, even if it's split across differently styled chunks
-        final var bold = new ArrayList<Boolean>();
-        chunks(line).forEach(chunk -> chunk.text().chars().forEach(unit -> bold.add(chunk.style().isBold())));
-
+        final var chunks = chunks(line);
         final var text = line.getString();
         final var breaks = characterBreaks(text);
         final var widths = new int[breaks.length - 1];
+
+        // Each character is measured by the style of the chunk it starts in, even if it's split
+        // across differently styled chunks. `chunkEnd` is where the current chunk ends in the text.
+        var chunk = 0;
+        var chunkEnd = chunks.isEmpty() ? 0 : chunks.getFirst().text().length();
         for (var character = 0; character < widths.length; character++) {
             final var start = breaks[character];
-            widths[character] = TextWidths.characterWidth(
-                text.substring(start, breaks[character + 1]),
-                bold.get(start)
-            );
+            while (start >= chunkEnd) {
+                chunk++;
+                chunkEnd += chunks.get(chunk).text().length();
+            }
+            final var bold = chunks.get(chunk).style().isBold();
+            widths[character] = TextWidths.characterWidth(text, start, breaks[character + 1], bold);
         }
-        return wrap(line, widths, maxWidth);
+        return wrap(line, chunks, text, breaks, widths, maxWidth);
     }
 
-    // Wraps the line so each is at most max wide, given how wide each of its characters is. At
-    // least one character goes on each line, so a character wider than a line can't loop forever.
-    private static List<Component> wrap(Component line, int[] widths, int max) {
-        final var text = line.getString();
-        // Where each character starts in the text, and where the text ends
-        final var breaks = characterBreaks(text);
+    // Wraps the line into lines at most `max` wide, given its chunks, its text, where each of its
+    // characters starts (and where it ends), and how wide each character is. At least one
+    // character goes on each line, so a character wider than a line can't loop forever.
+    private static List<Component> wrap(
+        Component line,
+        List<Chunk> chunks,
+        String text,
+        int[] breaks,
+        int[] widths,
+        int max
+    ) {
         final var characters = breaks.length - 1;
         if (Arrays.stream(widths).sum() <= max) {
             return List.of(line);
         }
 
-        final var chunks = chunks(line);
         final var lines = new ArrayList<Component>();
         var start = 0;
         var end = fits(widths, start, max);
@@ -178,6 +186,12 @@ public final class TextComponents {
     }
 
     private static int[] characterBreaks(String text) {
+        // Each printable ASCII character is a whole character on its own, so text of only those is
+        // split at every `char`, without a `BreakIterator`, which is slower
+        if (text.chars().allMatch(unit -> unit >= ' ' && unit <= '~')) {
+            return IntStream.rangeClosed(0, text.length()).toArray();
+        }
+
         final var iterator = BreakIterator.getCharacterInstance(Locale.ROOT);
         iterator.setText(text);
 

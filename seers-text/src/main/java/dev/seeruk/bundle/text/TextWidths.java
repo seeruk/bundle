@@ -47,7 +47,7 @@ public final class TextWidths {
         var width = 0;
         var start = characters.first();
         for (var end = characters.next(); end != BreakIterator.DONE; start = end, end = characters.next()) {
-            width += characterWidth(text.substring(start, end), bold);
+            width += characterWidth(text, start, end, bold);
         }
         return width;
     }
@@ -67,10 +67,12 @@ public final class TextWidths {
     }
 
     /**
-     * How wide one character is, in pixels, including a character made of several (e.g. an emoji).
+     * How wide the character from {@code start} to {@code end} in the text is, in pixels, including
+     * a character made of several (e.g. an emoji).
      */
-    static int characterWidth(String character, boolean bold) {
-        final var ascii = character.length() == 1 && character.charAt(0) >= ' ' && character.charAt(0) <= '~';
-        return (ascii ? ASCII[character.charAt(0) - ' '] : DEFAULT_WIDTH) + (bold ? 1 : 0);
+    static int characterWidth(String text, int start, int end, boolean bold) {
+        final var first = text.charAt(start);
+        final var ascii = end - start == 1 && first >= ' ' && first <= '~';
+        return (ascii ? ASCII[first - ' '] : DEFAULT_WIDTH) + (bold ? 1 : 0);
     }
 }

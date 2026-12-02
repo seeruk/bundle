@@ -181,6 +181,18 @@ public class TextComponentsTest {
                     List.of(List.of(chunk("a", BOLD)), List.of(chunk("a", BOLD)))
                 ),
                 Arguments.of(
+                    // A bold "é" (10 pixels, as a character outside ASCII) with its accent in the
+                    // next chunk, then a plain "é" (9 pixels), which only fit together if the
+                    // first is measured as plain
+                    "Measures an accented letter as bold when its accent is in a plain chunk after it",
+                    Component.empty().append(literal("e", BOLD)).append(literal("́é", Style.EMPTY)),
+                    18,
+                    List.of(
+                        List.of(chunk("e", BOLD), chunk("́", Style.EMPTY)),
+                        List.of(chunk("é", Style.EMPTY))
+                    )
+                ),
+                Arguments.of(
                     "Keeps styles across the wrap point",
                     Component.empty().append(literal("Red ", RED)).append(literal("text", RED.withBold(true))),
                     30,

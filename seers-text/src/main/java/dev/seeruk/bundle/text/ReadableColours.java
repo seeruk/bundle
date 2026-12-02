@@ -5,6 +5,7 @@ import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.TextColor;
 
 import java.util.Optional;
+import java.util.stream.IntStream;
 
 /**
  * Text's colours darkened where they'd be hard to read on a light background, like a book's page,
@@ -19,6 +20,10 @@ public final class ReadableColours {
     // dark aqua stands out the least of its dark colours on a book's page, just over this, so
     // Vanilla's dark colours are kept.
     static final double MIN_CONTRAST = 2.7;
+
+    // Each 8-bit channel value's linear light (see `luminance`), worked out once, as colours are
+    // checked many times while they're darkened
+    private static final double[] LINEAR = IntStream.range(0, 256).mapToDouble(ReadableColours::linear).toArray();
 
     private ReadableColours() {}
 
@@ -49,7 +54,8 @@ public final class ReadableColours {
      * The colour, or the lightest darker version of it that stands out enough from the background.
      */
     static TextColor readable(TextColor colour, int background) {
-        if (contrast(colour.getValue(), background) >= MIN_CONTRAST) {
+        final var backgroundLuminance = luminance(background);
+        if (luminanceContrast(luminance(colour.getValue()), backgroundLuminance) >= MIN_CONTRAST) {
             return colour;
         }
 
@@ -57,7 +63,7 @@ public final class ReadableColours {
         // always is on a light background
         for (var step = 1; step <= 100; step++) {
             final var darker = scale(colour.getValue(), 1 - step / 100.0);
-            if (contrast(darker, background) >= MIN_CONTRAST) {
+            if (luminanceContrast(luminance(darker), backgroundLuminance) >= MIN_CONTRAST) {
                 return TextColor.fromRgb(darker);
             }
         }
@@ -69,18 +75,24 @@ public final class ReadableColours {
      * same) to 21 (black and white).
      */
     static double contrast(int first, int second) {
-        final var lighter = Math.max(luminance(first), luminance(second));
-        final var darker = Math.min(luminance(first), luminance(second));
+        return luminanceContrast(luminance(first), luminance(second));
+    }
+
+    // The contrast ratio between two colours, given their luminances (see `luminance`)
+    private static double luminanceContrast(double first, double second) {
+        final var lighter = Math.max(first, second);
+        final var darker = Math.min(first, second);
         return (lighter + 0.05) / (darker + 0.05);
     }
 
     // How bright the colour looks, from 0 (black) to 1 (white), as WCAG defines it
     private static double luminance(int rgb) {
-        return 0.2126 * linear(rgb >> 16) + 0.7152 * linear(rgb >> 8) + 0.0722 * linear(rgb);
+        return 0.2126 * LINEAR[(rgb >> 16) & 0xFF] + 0.7152 * LINEAR[(rgb >> 8) & 0xFF] + 0.0722 * LINEAR[rgb & 0xFF];
     }
 
+    // The channel value's linear light, from 0 to 1, as WCAG defines it
     private static double linear(int channel) {
-        final var value = (channel & 0xFF) / 255.0;
+        final var value = channel / 255.0;
         return value <= 0.03928 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4);
     }
 
