@@ -13,6 +13,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
@@ -96,13 +97,17 @@ public class AllPlayerStatsGameTest {
     public void readIncludesOnlinePlayersScores(GameTestHelper helper) {
         final var server = helper.getLevel().getServer();
         final var player = player(helper);
-        final var objective = addObjective(server, "all_player_stats_online");
+        final var first = addObjective(server, "all_player_stats_online_1");
+        final var second = addObjective(server, "all_player_stats_online_2");
 
         try {
-            server.getScoreboard().getOrCreatePlayerScore(player, objective).set(5);
-            helper.assertValueEqual(value(server, player.getUUID(), "scoreboard:all_player_stats_online"), 5, "score");
+            server.getScoreboard().getOrCreatePlayerScore(player, first).set(5);
+            server.getScoreboard().getOrCreatePlayerScore(player, second).set(6);
+            helper.assertValueEqual(value(server, player.getUUID(), "scoreboard:all_player_stats_online_1"), 5, "first");
+            helper.assertValueEqual(value(server, player.getUUID(), "scoreboard:all_player_stats_online_2"), 6, "second");
         } finally {
-            server.getScoreboard().removeObjective(objective);
+            server.getScoreboard().removeObjective(first);
+            server.getScoreboard().removeObjective(second);
         }
 
         helper.succeed();
@@ -121,6 +126,28 @@ public class AllPlayerStatsGameTest {
             server.getScoreboard().getOrCreatePlayerScore(ScoreHolder.forNameOnly(player.name()), objective).set(9);
 
             helper.assertValueEqual(value(server, player.id(), "scoreboard:all_player_stats_offline"), 9, "score");
+        } finally {
+            server.getScoreboard().removeObjective(objective);
+            Files.deleteIfExists(file);
+        }
+
+        helper.succeed();
+    }
+
+    @GameTest
+    public void readMatchesScoreHoldersToUsernamesIgnoringCase(GameTestHelper helper) throws IOException {
+        final var server = helper.getLevel().getServer();
+        final var player = new NameAndId(UUID.randomUUID(), "Offline_" + UUID.randomUUID().toString().substring(0, 8));
+        final var file = statsFile(server, player.id());
+        final var objective = addObjective(server, "all_player_stats_case");
+
+        try {
+            writeJumps(file, 1, FileTime.fromMillis(1_000_000));
+            server.services().nameToIdCache().add(player);
+            final var holder = ScoreHolder.forNameOnly(player.name().toLowerCase(Locale.ROOT));
+            server.getScoreboard().getOrCreatePlayerScore(holder, objective).set(6);
+
+            helper.assertValueEqual(value(server, player.id(), "scoreboard:all_player_stats_case"), 6, "score");
         } finally {
             server.getScoreboard().removeObjective(objective);
             Files.deleteIfExists(file);

@@ -13,6 +13,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -42,8 +43,8 @@ public final class AllPlayerStats {
 
     /**
      * Returns each player's stat values by UUID, for every player who's online or has a stats file.
-     * Scores are only included for score holders named after one of those players. Every call
-     * gives new maps, which nothing else holds.
+     * Scores are only included for score holders named after one of those players. None of the
+     * maps can be changed, so they can be kept without being copied.
      */
     public static Map<UUID, Map<String, Integer>> read(MinecraftServer server) {
         final var values = new HashMap<UUID, Map<String, Integer>>();
@@ -54,13 +55,15 @@ public final class AllPlayerStats {
         OFFLINE.keySet().retainAll(offlineIds); // Prune as players come and go.
 
         // Offline and online players are handled exclusively, and cannot collide.
-        offlineIds.forEach(id ->
-            fileStats(server, id).ifPresent(stats -> values.put(id, new HashMap<>(stats))));
-        online.forEach(player -> values.put(player.getUUID(), statValues(player.getStats())));
+        offlineIds.forEach(id -> fileStats(server, id).ifPresent(stats -> values.put(id, stats)));
+        online.forEach(player -> values.put(
+            player.getUUID(),
+            Collections.unmodifiableMap(statValues(player.getStats()))
+        ));
 
         // Adding scoreboard scores is the same for online or offline players.
-        addScores(server, values);
-        return values;
+        scores(server, values.keySet()).forEach((id, scored) -> values.put(id, withScores(values.get(id), scored)));
+        return Collections.unmodifiableMap(values);
     }
 
     /**
@@ -132,25 +135,35 @@ public final class AllPlayerStats {
         return values;
     }
 
-    /**
-     * Adds scoreboard scores to the given map, so they can be used alongside player stats. Scores
-     * are prefixed with {@link #SCOREBOARD_PREFIX}.
-     */
-    private static void addScores(MinecraftServer server, Map<UUID, Map<String, Integer>> values) {
+    // Each player's scoreboard scores, named with `SCOREBOARD_PREFIX`, by UUID, for the players who
+    // have any. Score holders are matched to players by username, ignoring case.
+    private static Map<UUID, Map<String, Integer>> scores(MinecraftServer server, Set<UUID> players) {
         final var idsByName = new HashMap<String, UUID>();
-        values.keySet().forEach(id -> PlayerNames.username(server, id).ifPresent(name -> idsByName.put(
+        players.forEach(id -> PlayerNames.username(server, id).ifPresent(name -> idsByName.put(
             name.toLowerCase(Locale.ROOT),
             id
         )));
 
         final var scoreboard = server.getScoreboard();
-        for (final var objective : scoreboard.getObjectives()) {
-            for (final var entry : scoreboard.listPlayerScores(objective)) {
-                final var id = idsByName.get(entry.owner().toLowerCase(Locale.ROOT));
-                if (id != null) {
-                    values.get(id).put(SCOREBOARD_PREFIX + objective.getName(), entry.value());
-                }
+        final var scores = new HashMap<UUID, Map<String, Integer>>();
+        for (final var holder : scoreboard.getTrackedPlayers()) {
+            final var id = idsByName.get(holder.getScoreboardName().toLowerCase(Locale.ROOT));
+            if (id == null) {
+                continue;
+            }
+
+            final var named = scores.computeIfAbsent(id, ignored -> new HashMap<>());
+            for (final var score : scoreboard.listPlayerScores(holder).object2IntEntrySet()) {
+                named.put(SCOREBOARD_PREFIX + score.getKey().getName(), score.getIntValue());
             }
         }
+        return scores;
+    }
+
+    // The stats with the scores added, as a new map that can't be changed
+    private static Map<String, Integer> withScores(Map<String, Integer> stats, Map<String, Integer> scores) {
+        final var combined = new HashMap<>(stats);
+        combined.putAll(scores);
+        return Collections.unmodifiableMap(combined);
     }
 }
