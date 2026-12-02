@@ -58,6 +58,29 @@ tasks.withType<Test>().configureEach {
     workingDir(junitDir)
 }
 
+// Benchmarks are tests tagged "benchmark" (see core's `BenchmarkTest`), left out of the usual test
+// run, as they take a while. `./gradlew :<mod>:benchmark` runs a mod's, and shows their results.
+tasks.named<Test>("test") {
+    useJUnitPlatform { excludeTags("benchmark") }
+}
+
+tasks.register<Test>("benchmark") {
+    group = "verification"
+    description = "Runs the mod's benchmarks, and shows how long each took"
+
+    val test = sourceSets.test.get()
+    testClassesDirs = test.output.classesDirs
+    classpath = test.runtimeClasspath
+    useJUnitPlatform { includeTags("benchmark") }
+    // Each class in a JVM of its own, so its first benchmark's first run is cold
+    forkEvery = 1
+
+    // Every run is timed again, so results are never taken from an earlier run
+    outputs.upToDateWhen { false }
+    testLogging.showStandardStreams = true
+    systemProperty("bundle.benchmarks.dir", layout.buildDirectory.dir("benchmarks").get().asFile.absolutePath)
+}
+
 val hasGameTests = file("src/gametest").exists()
 val hasClientGameTests =
     file("src/gametest/java").walkTopDown()
