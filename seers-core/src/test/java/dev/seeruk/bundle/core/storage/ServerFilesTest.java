@@ -15,8 +15,11 @@ import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Stream;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class ServerFilesTest {
     @TempDir
@@ -97,6 +100,32 @@ public class ServerFilesTest {
             try (var files = Files.list(folder)) {
                 assertEquals(List.of(), files.toList());
             }
+        }
+    }
+
+    @Nested
+    class Delete {
+        @Test
+        void deletesTheFile() throws IOException {
+            ServerFiles.write(folder, "exports/zones.csv", "Testing");
+
+            ServerFiles.delete(folder, "exports/zones.csv");
+
+            assertFalse(Files.exists(folder.resolve("exports/zones.csv")));
+        }
+
+        @Test
+        void ignoresAFileThatIsNotThere() {
+            assertDoesNotThrow(() -> ServerFiles.delete(folder, "zones.csv"));
+        }
+
+        @Test
+        void shouldNotDeleteOutsideTheFolder() throws IOException {
+            final var outside = folder.resolve("zones.csv");
+            Files.writeString(outside, "Testing");
+
+            assertThrows(IOException.class, () -> ServerFiles.delete(folder.resolve("server"), "../zones.csv"));
+            assertTrue(Files.exists(outside));
         }
     }
 }

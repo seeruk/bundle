@@ -37,6 +37,15 @@ public final class ServerFiles {
         write(server.getServerDirectory(), path, contents);
     }
 
+    /**
+     * Deletes a file, if it's there.
+     *
+     * @throws IOException if the file can't be deleted, or the path is outside the server's folder
+     */
+    public static void delete(MinecraftServer server, String path) throws IOException {
+        delete(server.getServerDirectory(), path);
+    }
+
     static Optional<Path> resolve(Path folder, String path) {
         final var base = folder.toAbsolutePath().normalize();
         try {
@@ -59,6 +68,13 @@ public final class ServerFiles {
         } finally {
             Files.deleteIfExists(temp);
         }
+    }
+
+    static void delete(Path folder, String path) throws IOException {
+        final var file = resolve(folder, path)
+            .orElseThrow(() -> new IOException("Not deleting " + path + ", as it's outside the server's folder"));
+
+        Files.deleteIfExists(file);
     }
 
     private static void move(Path from, Path to) throws IOException {

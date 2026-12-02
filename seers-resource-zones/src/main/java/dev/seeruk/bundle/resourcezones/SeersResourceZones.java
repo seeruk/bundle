@@ -56,6 +56,7 @@ public class SeersResourceZones implements ModInitializer {
         final var exportFolder = config.export().folder();
         ServerLifecycleEvents.SERVER_STARTED.register(server -> ZoneExports.exportAll(server, exportFolder));
         ResourceZoneEvents.CHANGED.register((server, dimension) -> ZoneExports.export(server, exportFolder, dimension));
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> ZoneExports.finishPending());
 
         // Zone resets, found as levels load, before chunks are, and recorded on server started
         final var reset = config.reset();

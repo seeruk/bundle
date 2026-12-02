@@ -14,6 +14,7 @@ import net.minecraft.world.level.Level;
 
 import java.io.IOException;
 import java.nio.file.Files;
+import java.util.concurrent.Future;
 
 // Each test exports its own made-up dimension, so no other test's chunks end up in its file
 public class ZoneExportsGameTest {
@@ -43,17 +44,19 @@ public class ZoneExportsGameTest {
     }
 
     @GameTest
-    public void writesExportsInTheOrderTheyreAskedFor(GameTestHelper helper) throws IOException {
+    public void drainsQueuedExportsInOrder(GameTestHelper helper) throws IOException {
         final var server = helper.getLevel().getServer();
         final var dimension = dimension("ordered");
         ResourceZones.add(server, dimension, new ChunkPos(1, 1));
         ZoneExports.export(server, FOLDER, dimension);
         ResourceZones.add(server, dimension, new ChunkPos(2, 2));
+        ResourceZones.remove(server, dimension, new ChunkPos(1, 1));
 
-        ZoneExports.export(server, FOLDER, dimension).join();
+        final var latest = ZoneExports.export(server, FOLDER, dimension);
+        ZoneExports.finishPending();
 
-        // The later export, with both chunks, is the one left
-        helper.assertValueEqual(read(helper, FOLDER, dimension), "0;0;1;1\n0;0;2;2\n", "file");
+        helper.assertValueEqual(latest.state(), Future.State.SUCCESS, "latest export");
+        helper.assertValueEqual(read(helper, FOLDER, dimension), "0;0;2;2\n", "file");
         helper.succeed();
     }
 
@@ -73,7 +76,9 @@ public class ZoneExportsGameTest {
         final var server = helper.getLevel().getServer();
         final var dimension = dimension("outside");
 
-        ZoneExports.export(server, "../" + FOLDER, dimension).join();
+        final var failed = ZoneExports.export(server, "../" + FOLDER, dimension);
+        ZoneExports.finishPending();
+        helper.assertTrue(failed.isCompletedExceptionally(), "The invalid export should report its failure");
 
         helper.assertFalse(
             Files.exists(server.getServerDirectory().resolve(ZoneCsv.path("../" + FOLDER, dimension))),
