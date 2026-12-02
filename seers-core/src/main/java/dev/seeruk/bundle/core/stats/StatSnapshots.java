@@ -118,45 +118,43 @@ public final class StatSnapshots {
 
     /**
      * Deletes the saved snapshots that nothing holds. It must run as the server starts, before
-     * anything's held or released, while the holders are as they were saved. If the holders can't
-     * be read, or nothing's saved them yet, no snapshot is deleted.
-     *
-     * <p>If a held snapshot has no saved file (e.g. Vanilla couldn't write it), an error is logged,
-     * and no snapshot is deleted, so the ones from before are kept for recovering it by hand.
+     * anything's held or released. The holders and the snapshots they hold are read from their
+     * files, which must all decode in full for anything to be deleted. If the holders' file is
+     * missing or doesn't, nothing is deleted. If a held snapshot's file is missing or doesn't, an
+     * error naming its holders is logged too, so older snapshots are kept for recovering it by
+     * hand.
      */
     public static void deleteUnheld(MinecraftServer server) {
-        final var holders = HOLDERS.getIfPresent(server);
+        final var holders = HOLDERS.readSaved(server);
         if (holders.isEmpty()) {
             return;
         }
 
-        final Set<String> saved;
-        try {
-            saved = SNAPSHOTS.savedKeys(server);
-        } catch (IOException e) {
-            LOGGER.warn("Couldn't list the saved stat snapshots, so any nothing holds are left until the next start", e);
-            return;
-        }
-
-        final var missing = holdersWithoutSnapshot(holders.get(), saved);
-        if (!missing.isEmpty()) {
+        final var held = holders.get().values().stream().map(StatSnapshots::key).collect(Collectors.toSet());
+        final var unreadable = held.stream()
+            .filter(key -> SNAPSHOTS.readSaved(server, key).isEmpty())
+            .collect(Collectors.toSet());
+        if (!unreadable.isEmpty()) {
             LOGGER.error(
-                "The stat snapshots held by {} weren't saved, so no unheld snapshots are deleted, in case they're needed",
-                missing
+                "Couldn't read the saved stat snapshots held by {}, so all snapshots are kept for recovery",
+                holdersOf(holders.get(), unreadable)
             );
             return;
         }
 
-        final var held = holders.get().values().stream().map(StatSnapshots::key).collect(Collectors.toSet());
-        saved.stream()
-            .filter(key -> !held.contains(key))
-            .forEach(key -> SNAPSHOTS.remove(server, key));
+        try {
+            SNAPSHOTS.savedKeys(server).stream()
+                .filter(key -> !held.contains(key))
+                .forEach(key -> SNAPSHOTS.remove(server, key));
+        } catch (IOException e) {
+            LOGGER.warn("Couldn't list the saved stat snapshots, so any nothing holds are left until the next start", e);
+        }
     }
 
-    // The holders whose snapshot isn't among the `saved` snapshots' keys, in order of name
-    private static List<String> holdersWithoutSnapshot(Map<String, UUID> holders, Set<String> saved) {
+    // The holders of the snapshots with the given keys, in order of name
+    private static List<String> holdersOf(Map<String, UUID> holders, Set<String> keys) {
         return holders.entrySet().stream()
-            .filter(entry -> !saved.contains(key(entry.getValue())))
+            .filter(entry -> keys.contains(key(entry.getValue())))
             .map(Map.Entry::getKey)
             .sorted()
             .toList();

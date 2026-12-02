@@ -45,11 +45,11 @@ public final class WorldStorage<T> {
     }
 
     /**
-     * The value, if one's been set or saved, and can be read. Unlike {@link #get}, this never
-     * falls back to the defaults.
+     * The value as it's saved in its file, ignoring any change since. Empty if there's no file, or
+     * if it doesn't decode in full, which is logged as an error.
      */
-    public Optional<T> getIfPresent(MinecraftServer server) {
-        return Optional.ofNullable(server.overworld().getDataStorage().get(type)).map(Holder::value);
+    public Optional<T> readSaved(MinecraftServer server) {
+        return SavedDataFiles.read(server, type);
     }
 
     /**

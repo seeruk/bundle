@@ -65,6 +65,17 @@ public final class KeyedWorldStorage<T> {
     }
 
     /**
+     * The key's value as it's saved in its file, ignoring any change since. Empty if there's no
+     * file, or if it doesn't decode in full, which is logged as an error.
+     *
+     * @param server The server whose world the data is saved with.
+     * @param key    The key, as in {@link #get}.
+     */
+    public Optional<T> readSaved(MinecraftServer server, String key) {
+        return SavedDataFiles.read(server, type(key));
+    }
+
+    /**
      * Replaces the key's value, and marks it to be saved.
      *
      * @param server The server whose world the data is saved with.

@@ -2,13 +2,18 @@ package dev.seeruk.bundle.core.stats;
 
 import com.mojang.serialization.Codec;
 import dev.seeruk.bundle.core.SeersCore;
+import dev.seeruk.bundle.core.mixin.SavedDataStorageAccessor;
 import dev.seeruk.bundle.core.storage.KeyedWorldStorage;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.NbtAccounter;
+import net.minecraft.nbt.NbtIo;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.stats.Stats;
 
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Instant;
 import java.util.HashSet;
 import java.util.Map;
@@ -39,6 +44,31 @@ public class StatSnapshotsGameTest {
 
     private static void save(MinecraftServer server) {
         server.overworld().getDataStorage().saveAndJoin();
+    }
+
+    // The files of the snapshot a holder held, and of the one that replaced it
+    private record Replacement(Path previous, Path current) {}
+
+    // Makes the holder hold a snapshot, then another, saving after each, so both have files
+    private static Replacement saveReplacement(MinecraftServer server, String holder) throws IOException {
+        StatSnapshots.hold(server, holder, uniqueMoment());
+        save(server);
+        final var previous = savedSnapshot(server, holder);
+        StatSnapshots.hold(server, holder, uniqueMoment());
+        save(server);
+        return new Replacement(previous, savedSnapshot(server, holder));
+    }
+
+    // The file of the snapshot the holder holds, as the saved holders say
+    private static Path savedSnapshot(MinecraftServer server, String holder) throws IOException {
+        final var index = NbtIo.readCompressed(savedDataFile(server, "stat_snapshot_holders"), NbtAccounter.unlimitedHeap());
+        final var id = index.getCompoundOrEmpty("data").getString(holder).orElseThrow();
+        return savedDataFile(server, "stat_snapshots/" + id);
+    }
+
+    private static Path savedDataFile(MinecraftServer server, String name) {
+        final var storage = (SavedDataStorageAccessor) server.overworld().getDataStorage();
+        return storage.invokeGetDataFile(SeersCore.id(name));
     }
 
     // Fails the test unless the change is refused, i.e. throws an UnsupportedOperationException,
@@ -143,22 +173,58 @@ public class StatSnapshotsGameTest {
     }
 
     @GameTest
-    public void deleteUnheldDeletesNothingIfAHeldSnapshotWasntSaved(GameTestHelper helper) throws IOException {
+    public void deleteUnheldKeepsOldSnapshotsIfAHeldOneIsMissing(GameTestHelper helper) throws IOException {
         final var server = helper.getLevel().getServer();
-        // Saved first, so only this test's snapshots are saved after
-        save(server);
-        final var before = savedSnapshots(server);
-        StatSnapshots.hold(server, "test:unsaved", uniqueMoment());
-        save(server);
-        final var unheld = new HashSet<>(savedSnapshots(server));
-        unheld.removeAll(before);
+        final var replacement = saveReplacement(server, "test:missing");
+        final var contents = Files.readAllBytes(replacement.current());
+        try {
+            // As if saving it had failed, though the saved holders still hold it
+            Files.delete(replacement.current());
+            StatSnapshots.deleteUnheld(server);
 
-        // Moving the holder leaves its first snapshot unheld, and its new one isn't saved, as if
-        // saving it had failed
-        StatSnapshots.hold(server, "test:unsaved", uniqueMoment());
-        StatSnapshots.deleteUnheld(server);
+            helper.assertTrue(Files.exists(replacement.previous()), "The old snapshot was deleted");
+        } finally {
+            Files.write(replacement.current(), contents);
+        }
+        helper.succeed();
+    }
 
-        helper.assertTrue(savedSnapshots(server).containsAll(unheld), "An unheld snapshot was deleted");
+    @GameTest
+    public void deleteUnheldKeepsOldSnapshotsIfAHeldOneIsCutOff(GameTestHelper helper) throws IOException {
+        final var server = helper.getLevel().getServer();
+        final var replacement = saveReplacement(server, "test:cut_off");
+        final var contents = Files.readAllBytes(replacement.current());
+        try {
+            // As if the server stopped part-way through saving it, leaving only a gzip header
+            Files.write(replacement.current(), new byte[] {0x1f, (byte) 0x8b});
+            StatSnapshots.deleteUnheld(server);
+
+            helper.assertTrue(Files.exists(replacement.previous()), "The old snapshot was deleted");
+        } finally {
+            Files.write(replacement.current(), contents);
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void deleteUnheldKeepsOldSnapshotsIfTheHoldersPartlyDecode(GameTestHelper helper) throws IOException {
+        final var server = helper.getLevel().getServer();
+        final var replacement = saveReplacement(server, "test:partial_index");
+        final var index = savedDataFile(server, "stat_snapshot_holders");
+        final var contents = Files.readAllBytes(index);
+        try {
+            // A holder Vanilla would drop on loading, keeping the rest, so the replacement would
+            // look like the only snapshot still held
+            final var corrupted = NbtIo.readCompressed(index, NbtAccounter.unlimitedHeap());
+            corrupted.getCompound("data").orElseThrow().putString("test:invalid", "invalid snapshot id");
+            NbtIo.writeCompressed(corrupted, index);
+
+            StatSnapshots.deleteUnheld(server);
+
+            helper.assertTrue(Files.exists(replacement.previous()), "The old snapshot was deleted");
+        } finally {
+            Files.write(index, contents);
+        }
         helper.succeed();
     }
 
