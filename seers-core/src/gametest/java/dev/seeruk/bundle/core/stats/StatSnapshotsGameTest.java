@@ -143,6 +143,26 @@ public class StatSnapshotsGameTest {
     }
 
     @GameTest
+    public void deleteUnheldDeletesNothingIfAHeldSnapshotWasntSaved(GameTestHelper helper) throws IOException {
+        final var server = helper.getLevel().getServer();
+        // Saved first, so only this test's snapshots are saved after
+        save(server);
+        final var before = savedSnapshots(server);
+        StatSnapshots.hold(server, "test:unsaved", uniqueMoment());
+        save(server);
+        final var unheld = new HashSet<>(savedSnapshots(server));
+        unheld.removeAll(before);
+
+        // Moving the holder leaves its first snapshot unheld, and its new one isn't saved, as if
+        // saving it had failed
+        StatSnapshots.hold(server, "test:unsaved", uniqueMoment());
+        StatSnapshots.deleteUnheld(server);
+
+        helper.assertTrue(savedSnapshots(server).containsAll(unheld), "An unheld snapshot was deleted");
+        helper.succeed();
+    }
+
+    @GameTest
     public void releaseStopsHolding(GameTestHelper helper) {
         final var server = helper.getLevel().getServer();
         StatSnapshots.hold(server, "test:releases", uniqueMoment());

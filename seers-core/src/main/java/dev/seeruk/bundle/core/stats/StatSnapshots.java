@@ -13,8 +13,10 @@ import java.io.IOException;
 import java.time.Instant;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -118,6 +120,9 @@ public final class StatSnapshots {
      * Deletes the saved snapshots that nothing holds. It must run as the server starts, before
      * anything's held or released, while the holders are as they were saved. If the holders can't
      * be read, or nothing's saved them yet, no snapshot is deleted.
+     *
+     * <p>If a held snapshot has no saved file (e.g. Vanilla couldn't write it), an error is logged,
+     * and no snapshot is deleted, so the ones from before are kept for recovering it by hand.
      */
     public static void deleteUnheld(MinecraftServer server) {
         final var holders = HOLDERS.getIfPresent(server);
@@ -125,14 +130,36 @@ public final class StatSnapshots {
             return;
         }
 
-        final var held = holders.get().values().stream().map(StatSnapshots::key).collect(Collectors.toSet());
+        final Set<String> saved;
         try {
-            SNAPSHOTS.savedKeys(server).stream()
-                .filter(key -> !held.contains(key))
-                .forEach(key -> SNAPSHOTS.remove(server, key));
+            saved = SNAPSHOTS.savedKeys(server);
         } catch (IOException e) {
             LOGGER.warn("Couldn't list the saved stat snapshots, so any nothing holds are left until the next start", e);
+            return;
         }
+
+        final var missing = holdersWithoutSnapshot(holders.get(), saved);
+        if (!missing.isEmpty()) {
+            LOGGER.error(
+                "The stat snapshots held by {} weren't saved, so no unheld snapshots are deleted, in case they're needed",
+                missing
+            );
+            return;
+        }
+
+        final var held = holders.get().values().stream().map(StatSnapshots::key).collect(Collectors.toSet());
+        saved.stream()
+            .filter(key -> !held.contains(key))
+            .forEach(key -> SNAPSHOTS.remove(server, key));
+    }
+
+    // The holders whose snapshot isn't among the `saved` snapshots' keys, in order of name
+    private static List<String> holdersWithoutSnapshot(Map<String, UUID> holders, Set<String> saved) {
+        return holders.entrySet().stream()
+            .filter(entry -> !saved.contains(key(entry.getValue())))
+            .map(Map.Entry::getKey)
+            .sorted()
+            .toList();
     }
 
     // The ID of a held snapshot that stands for the same moment, with the same stats, if any
