@@ -46,40 +46,48 @@ public final class Leaders {
 
     /**
      * Ranks every category again from players' current stats (see {@link #refresh(MinecraftServer,
-     * LeadersConfig, List, Map)}).
+     * LeadersConfig, List, Map)}), and returns their new boards.
      */
-    public static void refresh(MinecraftServer server, LeadersConfig config) {
-        refresh(server, config, config.categories(), AllPlayerStats.read(server));
+    public static Map<String, List<Standing>> refresh(MinecraftServer server, LeadersConfig config) {
+        return refresh(server, config, config.categories(), AllPlayerStats.read(server));
     }
 
     /**
-     * Ranks the categories again from the stats, firing {@link LeaderEvents#CHANGED} for any with a
-     * new leader and announcing them together, then updates loaded leader mannequins.
+     * Ranks the categories again from the stats, and saves each one's full order. Then fires
+     * {@link LeaderEvents#CHANGED} for any with a new leader, announces them together, and updates
+     * loaded leader mannequins. Returns the categories' new boards, by category ID.
      *
      * @param server     The server.
      * @param config     The config the categories are from.
      * @param categories The categories to rank.
      * @param stats      Every player's stats, as they are now (see {@link AllPlayerStats#read}).
      */
-    public static void refresh(
+    public static Map<String, List<Standing>> refresh(
         MinecraftServer server,
         LeadersConfig config,
         List<Category> categories,
         Map<UUID, Map<String, Integer>> stats
     ) {
         final var totals = totals(server, categories, stats);
+        final var rankings = RANKINGS.get(server);
+        final var boards = new HashMap<String, List<Standing>>();
+        final var ranked = new HashMap<String, List<UUID>>();
         final var changes = new ArrayList<LeaderEvents.Change>();
-
         for (final var category : categories) {
-            final var previous = Optional.ofNullable(RANKINGS.get(server).get(category.id()));
+            final var previous = Optional.ofNullable(rankings.get(category.id()));
             final var board = Leaderboard.rank(totals.get(category.id()), previous.orElse(List.of()));
-            BOARDS.put(category.id(), board);
-            recordRanking(server, category, previous, board.stream().map(Standing::player).toList())
-                .ifPresent(changes::add);
+            final var players = board.stream().map(Standing::player).toList();
+            boards.put(category.id(), board);
+            ranked.put(category.id(), players);
+            leaderChange(category, previous, players).ifPresent(changes::add);
         }
 
+        BOARDS.putAll(boards);
+        saveRankings(server, rankings, ranked);
+        changes.forEach(change -> LeaderEvents.CHANGED.invoker().onLeaderChanged(server, change));
         LeaderAnnouncements.announce(server, config, changes);
         LeaderMannequins.showAll(config);
+        return Map.copyOf(boards);
     }
 
     /**
@@ -97,14 +105,23 @@ public final class Leaders {
     }
 
     /**
-     * Saves the period's categories' boards, as of the last refresh, as their final results,
-     * replacing the last period's. Returns the winner of each that anyone scored in.
+     * Saves the categories' boards as their final results, replacing the last period's. Returns the
+     * winner of each that anyone scored in.
+     *
+     * @param server     The server.
+     * @param categories The categories whose period has ended.
+     * @param boards     Each category's board as the period ended, by category ID (see
+     *                   {@link #refresh}).
      */
-    public static List<LeaderEvents.Winner> saveFinalResults(MinecraftServer server, LeadersConfig config, String period) {
+    public static List<LeaderEvents.Winner> saveFinalResults(
+        MinecraftServer server,
+        List<Category> categories,
+        Map<String, List<Standing>> boards
+    ) {
         final var results = new HashMap<>(RESULTS.get(server));
         final var winners = new ArrayList<LeaderEvents.Winner>();
-        for (final var category : config.categoriesIn(period)) {
-            final var board = BOARDS.getOrDefault(category.id(), List.of());
+        for (final var category : categories) {
+            final var board = boards.getOrDefault(category.id(), List.of());
             // Only as many ranks as a seat can show are kept, so the saved data stays small
             results.put(category.id(), List.copyOf(board.subList(0, Math.min(board.size(), Seat.MAX_RANK))));
             board.stream().findFirst().ifPresent(winner -> winners.add(new LeaderEvents.Winner(
@@ -169,37 +186,30 @@ public final class Leaders {
         return seat.rank() <= board.size() ? Optional.of(board.get(seat.rank() - 1)) : Optional.empty();
     }
 
-    // Saves the full order and returns a change if the first place belongs to someone else now.
-    private static Optional<LeaderEvents.Change> recordRanking(
-        MinecraftServer server, Category category, Optional<List<UUID>> previous, List<UUID> ranking
+    // Saves each ranked category's full order, by category ID, if any changed
+    private static void saveRankings(
+        MinecraftServer server,
+        Map<String, List<UUID>> saved,
+        Map<String, List<UUID>> ranked
     ) {
-        if (previous.filter(ranking::equals).isPresent()) {
-            return Optional.empty();
+        final var updated = new HashMap<>(saved);
+        updated.putAll(ranked);
+        if (!updated.equals(saved)) {
+            RANKINGS.set(server, Map.copyOf(updated));
         }
+    }
 
-        RANKINGS.update(
-            server, rankings -> {
-                final var updated = new HashMap<>(rankings);
-                updated.put(category.id(), ranking);
-                return Map.copyOf(updated);
-            }
-        );
-
+    // The change of leader, if the first place belongs to someone else now. A new category starts
+    // quietly. A previously empty category can gain a leader.
+    private static Optional<LeaderEvents.Change> leaderChange(
+        Category category, Optional<List<UUID>> previous, List<UUID> ranking
+    ) {
         final var leader = ranking.stream().findFirst();
-        // A new category starts quietly. A previously empty category can gain a leader.
         return previous.map(players -> players.stream().findFirst()).filter(old -> !old.equals(leader)).map(old -> {
             // Only someone taking the lead from someone else is news. Being first in an empty
             // category isn't, and nor is a period starting again with nobody in the lead.
             final var announceable = old.isPresent() && leader.isPresent() && category.announceChanges();
-            final var change = new LeaderEvents.Change(
-                category.id(),
-                category.displayTitle(),
-                old,
-                leader,
-                announceable
-            );
-            LeaderEvents.CHANGED.invoker().onLeaderChanged(server, change);
-            return change;
+            return new LeaderEvents.Change(category.id(), category.displayTitle(), old, leader, announceable);
         });
     }
 

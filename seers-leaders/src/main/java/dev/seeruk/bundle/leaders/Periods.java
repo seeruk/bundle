@@ -81,8 +81,9 @@ public final class Periods {
         boolean stale,
         Map<UUID, Map<String, Integer>> stats
     ) {
-        Leaders.refresh(server, config, config.categoriesIn(period.id()), stats);
-        final var winners = Leaders.saveFinalResults(server, config, period.id());
+        final var categories = config.categoriesIn(period.id());
+        final var boards = Leaders.refresh(server, config, categories, stats);
+        final var winners = Leaders.saveFinalResults(server, categories, boards);
         final var end = new LeaderEvents.PeriodEnd(
             period.id(),
             period.displayTitle(),
