@@ -1,5 +1,6 @@
 package dev.seeruk.bundle.digest.command;
 
+import dev.seeruk.bundle.digest.IssueSummary;
 import dev.seeruk.bundle.digest.api.Issue;
 import org.junit.jupiter.api.Test;
 
@@ -29,7 +30,7 @@ public class DigestCommandTest {
             Issue.Moments.EMPTY
         );
 
-        final var described = DigestCommand.describe(issue, ZoneOffset.UTC);
+        final var described = DigestCommand.describe(IssueSummary.of(issue), ZoneOffset.UTC);
 
         assertTrue(described.contains("16 to 23 Nov 2026"), "Dates aren't as the book writes them: " + described);
     }

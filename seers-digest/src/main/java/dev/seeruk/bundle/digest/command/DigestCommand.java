@@ -12,6 +12,7 @@ import dev.seeruk.bundle.digest.DigestConfig;
 import dev.seeruk.bundle.digest.DistributionConfig;
 import dev.seeruk.bundle.digest.DistributionConfig.Shop;
 import dev.seeruk.bundle.digest.IssueSchedule;
+import dev.seeruk.bundle.digest.IssueSummary;
 import dev.seeruk.bundle.digest.SeersDigest;
 import dev.seeruk.bundle.digest.api.Issue;
 import dev.seeruk.bundle.digest.book.BookConfig;
@@ -235,7 +236,7 @@ public final class DigestCommand {
     }
 
     private static int list(CommandContext<CommandSourceStack> context, Clock clock) {
-        final var issues = Archive.all(context.getSource().getServer());
+        final var issues = Archive.summaries(context.getSource().getServer());
         if (issues.isEmpty()) {
             return succeed(
                 context.getSource(), TextParsers.parseAsTrusted(
@@ -251,13 +252,13 @@ public final class DigestCommand {
     }
 
     // e.g. "#3: 16 to 23 Nov 2026, 12 players (2 new)"
-    static String describe(Issue issue, ZoneId zone) {
+    static String describe(IssueSummary issue, ZoneId zone) {
         return "<gold>#%d</gold>: %s, %d %s (%d new)".formatted(
             issue.number(),
             IssueDates.between(issue.started(), issue.ended(), zone),
-            issue.activePlayers().size(),
-            issue.activePlayers().size() == 1 ? "player" : "players",
-            issue.newPlayers().size()
+            issue.activePlayers(),
+            issue.activePlayers() == 1 ? "player" : "players",
+            issue.newPlayers()
         );
     }
 }

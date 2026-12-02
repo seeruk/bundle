@@ -2,6 +2,7 @@ package dev.seeruk.bundle.digest.book;
 
 import dev.seeruk.bundle.digest.Archive;
 import dev.seeruk.bundle.digest.DigestConfig;
+import dev.seeruk.bundle.digest.IssueSummary;
 import dev.seeruk.bundle.digest.SeersDigest;
 import dev.seeruk.bundle.digest.api.Issue;
 import dev.seeruk.bundle.text.ReadableColours;
@@ -93,8 +94,8 @@ public final class DigestBooks {
      * A copy of the issue without its pages, so it's small, but with its number (see
      * {@link #issueOf}).
      */
-    public static ItemStack light(Issue issue) {
-        final var stack = stack(content(issue, List.of()));
+    public static ItemStack light(IssueSummary issue) {
+        final var stack = stack(content(numbered(issue.title(), issue.number()), issue.author(), List.of()));
         final var data = new CompoundTag();
         data.putInt(ISSUE, issue.number());
         stack.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
@@ -119,9 +120,14 @@ public final class DigestBooks {
             .toList();
     }
 
-    // The issue's book with the given pages, titled with its number, e.g. "Seer's Digest #12"
+    // The issue's book with the given pages, titled with its number
     private static WrittenBookContent content(Issue issue, List<Component> pages) {
-        return content(issue.title() + " #" + issue.number(), issue.author(), pages);
+        return content(numbered(issue.title(), issue.number()), issue.author(), pages);
+    }
+
+    // An issue's title with its number, e.g. "Seer's Digest #12"
+    private static String numbered(String title, int number) {
+        return title + " #" + number;
     }
 
     private static WrittenBookContent content(String title, String author, List<Component> pages) {

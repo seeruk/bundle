@@ -18,13 +18,19 @@ import static dev.seeruk.bundle.digest.SeersDigest.MOD_ID;
  * be read again.
  */
 public final class Archive {
-    // Oldest first
-    private static final WorldStorage<List<Issue>> ISSUES = WorldStorage.create(
-        MOD_ID, "issues", Issue.CODEC.listOf(), List::of
+    // What's shown about each issue, oldest first, so issues can be listed and counted without
+    // loading every one
+    private static final WorldStorage<List<IssueSummary>> SUMMARIES = WorldStorage.create(
+        MOD_ID, "issue_summaries", IssueSummary.CODEC.listOf(), List::of
     );
 
-    // Each issue's book, by its number, each in its own file, so publishing one doesn't save the
-    // rest again
+    // Each issue, by its number, each in its own file, so publishing one doesn't save the others
+    // again
+    private static final KeyedWorldStorage<Issue> ISSUES = KeyedWorldStorage.create(
+        MOD_ID, "issues", Issue.CODEC
+    );
+
+    // Each issue's book, by its number, each in its own file, for the same reason
     private static final KeyedWorldStorage<WrittenBookContent> BOOKS = KeyedWorldStorage.create(
         MOD_ID, "books", WrittenBookContent.CODEC
     );
@@ -32,19 +38,22 @@ public final class Archive {
     private Archive() {}
 
     /**
-     * Every issue, oldest first.
+     * What's shown about every issue, oldest first.
      */
-    public static List<Issue> all(MinecraftServer server) {
-        return ISSUES.get(server);
+    public static List<IssueSummary> summaries(MinecraftServer server) {
+        return SUMMARIES.get(server);
     }
 
     public static Optional<Issue> latest(MinecraftServer server) {
-        final var issues = all(server);
-        return issues.isEmpty() ? Optional.empty() : Optional.of(issues.getLast());
+        final var summaries = summaries(server);
+        if (summaries.isEmpty()) {
+            return Optional.empty();
+        }
+        return get(server, summaries.getLast().number());
     }
 
     public static Optional<Issue> get(MinecraftServer server, int number) {
-        return all(server).stream().filter(issue -> issue.number() == number).findFirst();
+        return ISSUES.get(server, key(number));
     }
 
     /**
@@ -58,17 +67,19 @@ public final class Archive {
      * The number the next issue should have.
      */
     public static int nextIssueNumber(MinecraftServer server) {
-        return latest(server).map(issue -> issue.number() + 1).orElse(1);
+        final var summaries = summaries(server);
+        return summaries.isEmpty() ? 1 : summaries.getLast().number() + 1;
     }
 
     /**
      * Adds the issue to the archive, with its book as it's published.
      */
     public static void add(MinecraftServer server, Issue issue, WrittenBookContent book) {
+        ISSUES.set(server, key(issue.number()), issue);
         BOOKS.set(server, key(issue.number()), book);
-        ISSUES.update(server, issues -> {
-            final var updated = new ArrayList<>(issues);
-            updated.add(issue);
+        SUMMARIES.update(server, summaries -> {
+            final var updated = new ArrayList<>(summaries);
+            updated.add(IssueSummary.of(issue));
             return List.copyOf(updated);
         });
     }
@@ -78,8 +89,10 @@ public final class Archive {
      * before it was saved.
      */
     public static void addMissingBooks(MinecraftServer server, Function<Issue, WrittenBookContent> books) {
-        all(server).stream()
-            .filter(issue -> !BOOKS.exists(server, key(issue.number())))
+        summaries(server).stream()
+            .map(IssueSummary::number)
+            .filter(number -> !BOOKS.exists(server, key(number)))
+            .flatMap(number -> get(server, number).stream())
             .forEach(issue -> BOOKS.set(server, key(issue.number()), books.apply(issue)));
     }
 

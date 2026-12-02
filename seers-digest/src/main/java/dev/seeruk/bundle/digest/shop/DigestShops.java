@@ -4,8 +4,8 @@ import com.mojang.serialization.Codec;
 import dev.seeruk.bundle.digest.Archive;
 import dev.seeruk.bundle.digest.DistributionConfig;
 import dev.seeruk.bundle.digest.DistributionConfig.Shop;
+import dev.seeruk.bundle.digest.IssueSummary;
 import dev.seeruk.bundle.digest.SeersDigest;
-import dev.seeruk.bundle.digest.api.Issue;
 import dev.seeruk.bundle.digest.book.DigestBooks;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
@@ -156,7 +156,7 @@ public final class DigestShops {
     // A trade for each issue the shop sells, newest first, each a light book (see
     // `DigestBooks.light`) priced by how much older it is than the shop's newest
     private static MerchantOffers offers(MinecraftServer server, Shop shop) {
-        final var issues = Archive.all(server);
+        final var issues = Archive.summaries(server);
         final var newest = shop.issues().newest();
         // The shop's oldest, or the oldest there is, if there aren't that many yet
         final var oldest = Math.min(shop.issues().oldest(), issues.size() - 1);
@@ -170,7 +170,7 @@ public final class DigestShops {
 
     // Never runs out, gives the villager no experience, and has no price multiplier, so its price
     // never changes
-    private static MerchantOffer offer(Shop shop, Issue issue, int older) {
+    private static MerchantOffer offer(Shop shop, IssueSummary issue, int older) {
         final var costs = shop.price().costs(older);
         final var second = costs.stream().skip(1).findFirst();
         return new MerchantOffer(costs.getFirst(), second, DigestBooks.light(issue), 0, Integer.MAX_VALUE, 0, 0);

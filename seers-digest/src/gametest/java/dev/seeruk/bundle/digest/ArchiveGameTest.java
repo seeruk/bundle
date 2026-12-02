@@ -42,6 +42,26 @@ public class ArchiveGameTest {
     }
 
     @GameTest
+    public void keepsEachIssueAndWhatsShownAboutIt(GameTestHelper helper) {
+        final var server = helper.getLevel().getServer();
+        final var first = issue(server);
+        Archive.add(server, first, book("First"));
+        final var second = issue(server);
+        Archive.add(server, second, book("Second"));
+
+        final var summaries = Archive.summaries(server);
+        helper.assertValueEqual(Archive.get(server, first.number()), Optional.of(first), "first");
+        helper.assertValueEqual(Archive.latest(server), Optional.of(second), "latest");
+        helper.assertValueEqual(
+            summaries.subList(summaries.size() - 2, summaries.size()),
+            List.of(IssueSummary.of(first), IssueSummary.of(second)),
+            "last two summaries"
+        );
+        helper.assertValueEqual(Archive.nextIssueNumber(server), second.number() + 1, "next number");
+        helper.succeed();
+    }
+
+    @GameTest
     public void addsNoBooksToIssuesThatHaveOne(GameTestHelper helper) {
         final var server = helper.getLevel().getServer();
         final var issue = issue(server);
