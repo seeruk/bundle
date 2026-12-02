@@ -1,13 +1,17 @@
 package dev.seeruk.bundle.leaders;
 
+import dev.seeruk.bundle.core.stats.StatSnapshots;
 import dev.seeruk.bundle.core.time.Schedule;
 import dev.seeruk.bundle.leaders.Leaderboard.Standing;
+import dev.seeruk.bundle.leaders.LeadersConfig.Period;
 import dev.seeruk.bundle.leaders.LeadersFixtures.PeriodEnded;
 import dev.seeruk.bundle.leaders.LeadersFixtures.Won;
+import dev.seeruk.bundle.text.TextTemplate;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 
 import java.time.LocalTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -220,6 +224,41 @@ public class PeriodsGameTest {
 
             helper.assertValueEqual(periodEventsFor("changed"), List.of(), "events");
             helper.assertValueEqual(Leaders.standing(new Seat("changed", 1)), Optional.empty(), "standing");
+        } finally {
+            server.getScoreboard().removeObjective(objective);
+        }
+
+        helper.succeed();
+    }
+
+    @GameTest
+    public void periodsNoCategoryUsesArentKeptTrackOf(GameTestHelper helper) {
+        final var server = helper.getLevel().getServer();
+        final var day = uniqueDay();
+        final var objective = addObjective(server, "periods_unused");
+        final var used = periodConfig("used", objective, DAILY);
+        final var periods = new ArrayList<>(used.periods());
+        periods.add(new Period("unused", TextTemplate.parse("unused"), DAILY));
+        final var config = new LeadersConfig(
+            used.refreshSeconds(),
+            used.timezone(),
+            used.announcement(),
+            used.periodAnnouncement(),
+            periods,
+            used.categories()
+        );
+
+        try {
+            Periods.endIfDue(server, config, at(day));
+            Periods.endIfDue(server, config, at(day.plusDays(1)));
+
+            helper.assertValueEqual(periodEventsFor("used").size(), 1, "used period's events");
+            helper.assertValueEqual(periodEventsFor("unused"), List.of(), "unused period's events");
+            helper.assertValueEqual(
+                StatSnapshots.held(server, SeersLeaders.MOD_ID + ":unused"),
+                Optional.empty(),
+                "unused period's snapshot"
+            );
         } finally {
             server.getScoreboard().removeObjective(objective);
         }

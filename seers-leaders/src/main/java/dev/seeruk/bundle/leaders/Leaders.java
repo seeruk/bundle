@@ -41,15 +41,32 @@ public final class Leaders {
     private Leaders() {}
 
     /**
-     * Ranks every category again from players' current stats, firing
-     * {@link LeaderEvents#CHANGED} for any category with a new leader and announcing them together,
-     * then updates loaded leader mannequins.
+     * Ranks every category again from players' current stats (see {@link #refresh(MinecraftServer,
+     * LeadersConfig, List, Map)}).
      */
     public static void refresh(MinecraftServer server, LeadersConfig config) {
-        final var totals = totals(server, config, AllPlayerStats.read(server));
+        refresh(server, config, config.categories(), AllPlayerStats.read(server));
+    }
+
+    /**
+     * Ranks the categories again from the stats, firing {@link LeaderEvents#CHANGED} for any with a
+     * new leader and announcing them together, then updates loaded leader mannequins.
+     *
+     * @param server     The server.
+     * @param config     The config the categories are from.
+     * @param categories The categories to rank.
+     * @param stats      Every player's stats, as they are now (see {@link AllPlayerStats#read}).
+     */
+    public static void refresh(
+        MinecraftServer server,
+        LeadersConfig config,
+        List<Category> categories,
+        Map<UUID, Map<String, Integer>> stats
+    ) {
+        final var totals = totals(server, categories, stats);
         final var changes = new ArrayList<LeaderEvents.Change>();
 
-        for (final var category : config.categories()) {
+        for (final var category : categories) {
             final var previous = Optional.ofNullable(RANKINGS.get(server).get(category.id()));
             final var board = Leaderboard.rank(totals.get(category.id()), previous.orElse(List.of()));
             BOARDS.put(category.id(), board);
@@ -108,10 +125,10 @@ public final class Leaders {
     // added up together, from all of each player's stats.
     private static Map<String, Map<UUID, Long>> totals(
         MinecraftServer server,
-        LeadersConfig config,
+        List<Category> categories,
         Map<UUID, Map<String, Integer>> stats
     ) {
-        final var byPeriod = config.categories().stream().collect(Collectors.groupingBy(
+        final var byPeriod = categories.stream().collect(Collectors.groupingBy(
             Category::period,
             Collectors.toMap(Category::id, Category::stats)
         ));

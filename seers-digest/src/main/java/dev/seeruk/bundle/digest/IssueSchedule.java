@@ -1,5 +1,6 @@
 package dev.seeruk.bundle.digest;
 
+import com.google.common.base.Suppliers;
 import dev.seeruk.bundle.core.stats.AllPlayerStats;
 import dev.seeruk.bundle.core.stats.StatPeriods;
 import dev.seeruk.bundle.digest.api.DigestEvents;
@@ -12,7 +13,9 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 
@@ -76,7 +79,8 @@ public final class IssueSchedule {
      */
     public static Optional<Issue> upcoming(MinecraftServer server, DigestConfig config, BookConfig book, Clock clock) {
         final var now = clock.instant().truncatedTo(ChronoUnit.SECONDS);
-        return PERIODS.started(server, ISSUE).flatMap(started -> build(server, config, book, ISSUE, started, now));
+        return PERIODS.started(server, ISSUE)
+            .flatMap(started -> build(server, config, book, ISSUE, started, now, AllPlayerStats.read(server)));
     }
 
     static StatPeriods.Outcome publishIfDue(
@@ -87,9 +91,11 @@ public final class IssueSchedule {
         String period,
         Clock clock
     ) {
+        // Read once, only if the issue starts or ends, and shared with the issue it ends with
+        final var stats = Suppliers.memoize(() -> AllPlayerStats.read(server));
         final var outcome = PERIODS.endIfDue(
-            server, period, config.schedule(), clock, ended ->
-                publish(server, config, book, books, period, ended)
+            server, period, config.schedule(), clock, stats, ended ->
+                publish(server, config, book, books, period, ended, stats.get())
         );
         forgetMomentsIfStarted(server, outcome);
         return outcome;
@@ -106,9 +112,10 @@ public final class IssueSchedule {
         // The issue is made while the period ends, before the next starts, as that's when its stats
         // can still be counted (see StatPeriods#endNow). It's kept here to be returned afterwards.
         final var published = new AtomicReference<Issue>();
+        final var stats = Suppliers.memoize(() -> AllPlayerStats.read(server));
         final var outcome = PERIODS.endNow(
-            server, period, config.schedule(), clock, ended ->
-                publish(server, config, book, books, period, ended).ifPresent(published::set)
+            server, period, config.schedule(), clock, stats, ended ->
+                publish(server, config, book, books, period, ended, stats.get()).ifPresent(published::set)
         );
         forgetMomentsIfStarted(server, outcome);
         return Optional.ofNullable(published.get());
@@ -129,9 +136,10 @@ public final class IssueSchedule {
         BookConfig book,
         Function<Issue, WrittenBookContent> books,
         String period,
-        StatPeriods.Ended ended
+        StatPeriods.Ended ended,
+        Map<UUID, Map<String, Integer>> stats
     ) {
-        final var issue = build(server, config, book, period, ended.started(), ended.ended());
+        final var issue = build(server, config, book, period, ended.started(), ended.ended(), stats);
         issue.ifPresent(found -> {
             Archive.add(server, found, books.apply(found));
             DigestEvents.PUBLISHED.invoker().onPublished(server, found);
@@ -139,15 +147,16 @@ public final class IssueSchedule {
         return issue;
     }
 
-    // The issue covering the period from `started` to `ended`, numbered after the latest, unless
-    // nobody was active
+    // The issue covering the period from `started` to `ended`, numbered after the latest, from
+    // players' stats as they are at `ended`, unless nobody was active
     private static Optional<Issue> build(
         MinecraftServer server,
         DigestConfig config,
         BookConfig book,
         String period,
         Instant started,
-        Instant ended
+        Instant ended,
+        Map<UUID, Map<String, Integer>> stats
     ) {
         return Issues.build(
             Archive.nextIssueNumber(server),
@@ -156,7 +165,7 @@ public final class IssueSchedule {
             started,
             ended,
             config.groups(),
-            PERIODS.sinceStart(server, period, AllPlayerStats.read(server)),
+            PERIODS.sinceStart(server, period, stats),
             PERIODS.playersAtStart(server, period),
             Moments.pending(server)
         );

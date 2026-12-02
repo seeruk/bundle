@@ -5,6 +5,7 @@ import dev.seeruk.bundle.core.stats.StatPeriods.Outcome;
 import dev.seeruk.bundle.core.time.Schedule;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.MinecraftServer;
 
 import java.time.Instant;
 import java.time.LocalTime;
@@ -13,6 +14,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Supplier;
 
 import static dev.seeruk.bundle.core.testing.StatScores.addObjective;
 import static dev.seeruk.bundle.core.testing.StatScores.setScore;
@@ -33,12 +37,17 @@ public class StatPeriodsGameTest {
         return day.withHour(18).toInstant();
     }
 
+    // Every player's stats as they are now, read whenever a period starts or ends
+    private static Supplier<Map<UUID, Map<String, Integer>>> stats(MinecraftServer server) {
+        return () -> AllPlayerStats.read(server);
+    }
+
     @GameTest
     public void firstCheckStartsQuietly(GameTestHelper helper) {
         final var server = helper.getLevel().getServer();
         final var endings = new ArrayList<Ended>();
 
-        final var outcome = PERIODS.endIfDue(server, "first", DAILY, at(uniqueDay()), endings::add);
+        final var outcome = PERIODS.endIfDue(server, "first", DAILY, at(uniqueDay()), stats(server), endings::add);
 
         helper.assertValueEqual(outcome, Outcome.STARTED, "outcome");
         helper.assertValueEqual(endings, List.of(), "endings");
@@ -54,7 +63,7 @@ public class StatPeriodsGameTest {
         try {
             // The first check starts the period, snapshotting the 5 the player already has
             setScore(player, objective, 5);
-            PERIODS.endIfDue(server, "since", DAILY, at(uniqueDay()), ended -> {});
+            PERIODS.endIfDue(server, "since", DAILY, at(uniqueDay()), stats(server), ended -> {});
 
             // So only the 3 gained since counts
             setScore(player, objective, 8);
@@ -92,12 +101,12 @@ public class StatPeriodsGameTest {
         final var server = helper.getLevel().getServer();
         final var day = uniqueDay();
         final var endings = new ArrayList<Ended>();
-        PERIODS.endIfDue(server, "ends", DAILY, at(day), endings::add);
+        PERIODS.endIfDue(server, "ends", DAILY, at(day), stats(server), endings::add);
 
         // The next day's 18:00 has passed, so it ends. Checking again does nothing, as the next
         // period started at that 18:00.
-        final var first = PERIODS.endIfDue(server, "ends", DAILY, at(day.plusDays(1)), endings::add);
-        final var second = PERIODS.endIfDue(server, "ends", DAILY, at(day.plusDays(1)), endings::add);
+        final var first = PERIODS.endIfDue(server, "ends", DAILY, at(day.plusDays(1)), stats(server), endings::add);
+        final var second = PERIODS.endIfDue(server, "ends", DAILY, at(day.plusDays(1)), stats(server), endings::add);
 
         helper.assertValueEqual(List.of(first, second), List.of(Outcome.ENDED, Outcome.UNCHANGED), "outcomes");
         // The first period started when it was first checked, not at the 18:00 before that
@@ -109,10 +118,10 @@ public class StatPeriodsGameTest {
     public void periodDoesNotEndBeforeItsSchedule(GameTestHelper helper) {
         final var server = helper.getLevel().getServer();
         final var day = uniqueDay();
-        PERIODS.endIfDue(server, "early", DAILY, at(day), ended -> {});
+        PERIODS.endIfDue(server, "early", DAILY, at(day), stats(server), ended -> {});
 
         // Still before the next day's 18:00
-        final var outcome = PERIODS.endIfDue(server, "early", DAILY, at(day.plusHours(4)), ended -> {});
+        final var outcome = PERIODS.endIfDue(server, "early", DAILY, at(day.plusHours(4)), stats(server), ended -> {});
 
         helper.assertValueEqual(outcome, Outcome.UNCHANGED, "outcome");
         helper.succeed();
@@ -123,11 +132,11 @@ public class StatPeriodsGameTest {
         final var server = helper.getLevel().getServer();
         final var day = uniqueDay();
         final var endings = new ArrayList<Ended>();
-        PERIODS.endIfDue(server, "several", DAILY, at(day), endings::add);
+        PERIODS.endIfDue(server, "several", DAILY, at(day), stats(server), endings::add);
 
         // Two 18:00s have passed, e.g. while the server was stopped, but it only ends once, and
         // says a whole period was missed
-        PERIODS.endIfDue(server, "several", DAILY, at(day.plusDays(2)), endings::add);
+        PERIODS.endIfDue(server, "several", DAILY, at(day.plusDays(2)), stats(server), endings::add);
 
         helper.assertValueEqual(endings, List.of(new Ended(day.toInstant(), sixPm(day.plusDays(2)), true)), "endings");
         helper.succeed();
@@ -138,10 +147,10 @@ public class StatPeriodsGameTest {
         final var server = helper.getLevel().getServer();
         final var day = uniqueDay();
         final var endings = new ArrayList<Ended>();
-        PERIODS.endIfDue(server, "back", DAILY, at(day), endings::add);
+        PERIODS.endIfDue(server, "back", DAILY, at(day), stats(server), endings::add);
 
         // The period started after this, so its start can't be trusted
-        final var outcome = PERIODS.endIfDue(server, "back", DAILY, at(day.minusDays(1)), endings::add);
+        final var outcome = PERIODS.endIfDue(server, "back", DAILY, at(day.minusDays(1)), stats(server), endings::add);
 
         helper.assertValueEqual(outcome, Outcome.STARTED, "outcome");
         helper.assertValueEqual(endings, List.of(), "endings");
@@ -156,10 +165,10 @@ public class StatPeriodsGameTest {
         // The clock jumps 5 years ahead, ending the period, and starting one in 5 years. When the
         // clock comes back, that one starts again from now, so it can still end at the next 18:00.
         final var outcomes = List.of(
-            PERIODS.endIfDue(server, "jump", DAILY, at(day), ended -> {}),
-            PERIODS.endIfDue(server, "jump", DAILY, at(day.plusYears(5)), ended -> {}),
-            PERIODS.endIfDue(server, "jump", DAILY, at(day.plusHours(1)), ended -> {}),
-            PERIODS.endIfDue(server, "jump", DAILY, at(day.plusDays(1)), ended -> {})
+            PERIODS.endIfDue(server, "jump", DAILY, at(day), stats(server), ended -> {}),
+            PERIODS.endIfDue(server, "jump", DAILY, at(day.plusYears(5)), stats(server), ended -> {}),
+            PERIODS.endIfDue(server, "jump", DAILY, at(day.plusHours(1)), stats(server), ended -> {}),
+            PERIODS.endIfDue(server, "jump", DAILY, at(day.plusDays(1)), stats(server), ended -> {})
         );
 
         helper.assertValueEqual(
@@ -175,12 +184,12 @@ public class StatPeriodsGameTest {
         final var server = helper.getLevel().getServer();
         final var day = uniqueDay();
         final var endings = new ArrayList<Ended>();
-        PERIODS.endIfDue(server, "changed", DAILY, at(day), endings::add);
+        PERIODS.endIfDue(server, "changed", DAILY, at(day), stats(server), endings::add);
 
         // 20:00 has passed under the new schedule, but the period never ran on it, so it starts
         // again, rather than ending
         final var changed = Schedule.daily(LocalTime.of(20, 0));
-        final var outcome = PERIODS.endIfDue(server, "changed", changed, at(day.plusHours(2)), endings::add);
+        final var outcome = PERIODS.endIfDue(server, "changed", changed, at(day.plusHours(2)), stats(server), endings::add);
 
         helper.assertValueEqual(outcome, Outcome.STARTED, "outcome");
         helper.assertValueEqual(endings, List.of(), "endings");
@@ -192,13 +201,13 @@ public class StatPeriodsGameTest {
         final var server = helper.getLevel().getServer();
         final var day = uniqueDay();
         final var endings = new ArrayList<Ended>();
-        PERIODS.endIfDue(server, "end_now", DAILY, at(day), endings::add);
+        PERIODS.endIfDue(server, "end_now", DAILY, at(day), stats(server), endings::add);
 
         // Ends at 20:00, before the schedule says, so the next period starts then, and ends at
         // the next day's 18:00 as normal
-        final var ended = PERIODS.endNow(server, "end_now", DAILY, at(day.plusHours(1)), endings::add);
-        final var early = PERIODS.endIfDue(server, "end_now", DAILY, at(day.plusHours(2)), endings::add);
-        final var onTime = PERIODS.endIfDue(server, "end_now", DAILY, at(day.plusDays(1)), endings::add);
+        final var ended = PERIODS.endNow(server, "end_now", DAILY, at(day.plusHours(1)), stats(server), endings::add);
+        final var early = PERIODS.endIfDue(server, "end_now", DAILY, at(day.plusHours(2)), stats(server), endings::add);
+        final var onTime = PERIODS.endIfDue(server, "end_now", DAILY, at(day.plusDays(1)), stats(server), endings::add);
 
         helper.assertValueEqual(
             List.of(ended, early, onTime),
@@ -226,8 +235,8 @@ public class StatPeriodsGameTest {
 
         try {
             setScore(player, objective, 2);
-            PERIODS.endNow(server, "same_second", DAILY, clock, ended -> {});
-            PERIODS.endNow(server, "still_running", DAILY, clock, ended -> {});
+            PERIODS.endNow(server, "same_second", DAILY, clock, stats(server), ended -> {});
+            PERIODS.endNow(server, "still_running", DAILY, clock, stats(server), ended -> {});
             helper.assertTrue(
                 StatSnapshots.held(server, "stat-periods-test:same_second").orElseThrow()
                     == StatSnapshots.held(server, "stat-periods-test:still_running").orElseThrow(),
@@ -235,7 +244,7 @@ public class StatPeriodsGameTest {
             );
             setScore(player, objective, 5);
 
-            PERIODS.endNow(server, "same_second", DAILY, clock, ended -> {
+            PERIODS.endNow(server, "same_second", DAILY, clock, stats(server), ended -> {
                 final var before = PERIODS.sinceStart(server, "same_second", AllPlayerStats.read(server));
                 helper.assertValueEqual(before.get(player.getUUID()).get(stat), 3, "old period points");
                 setScore(player, objective, 6);
@@ -257,7 +266,7 @@ public class StatPeriodsGameTest {
         final var server = helper.getLevel().getServer();
         final var endings = new ArrayList<Ended>();
 
-        final var outcome = PERIODS.endNow(server, "end_now_first", DAILY, at(uniqueDay()), endings::add);
+        final var outcome = PERIODS.endNow(server, "end_now_first", DAILY, at(uniqueDay()), stats(server), endings::add);
 
         helper.assertValueEqual(outcome, Outcome.STARTED, "outcome");
         helper.assertValueEqual(endings, List.of(), "endings");
@@ -268,7 +277,7 @@ public class StatPeriodsGameTest {
     public void playersAtStartAreThoseWithStatsWhenItStarted(GameTestHelper helper) {
         final var server = helper.getLevel().getServer();
         final var before = player(helper);
-        PERIODS.endIfDue(server, "at_start", DAILY, at(uniqueDay()), ended -> {});
+        PERIODS.endIfDue(server, "at_start", DAILY, at(uniqueDay()), stats(server), ended -> {});
         final var after = player(helper);
 
         final var atStart = PERIODS.playersAtStart(server, "at_start");
@@ -285,29 +294,48 @@ public class StatPeriodsGameTest {
         final var periods = StatPeriods.of("stat-periods-forget-test");
         final var other = StatPeriods.of("stat-periods-forget-other-test");
         final var day = uniqueDay();
-        periods.endIfDue(server, "kept", DAILY, at(day), ended -> {});
-        periods.endIfDue(server, "removed", DAILY, at(day), ended -> {});
-        other.endIfDue(server, "removed", DAILY, at(day), ended -> {});
+        periods.endIfDue(server, "kept", DAILY, at(day), stats(server), ended -> {});
+        periods.endIfDue(server, "removed", DAILY, at(day), stats(server), ended -> {});
+        other.endIfDue(server, "removed", DAILY, at(day), stats(server), ended -> {});
 
         final var forgotten = periods.forgetExcept(server, List.of("kept"));
 
         helper.assertValueEqual(forgotten, List.of("removed"), "forgotten");
         // A forgotten period starts again, but the other mod's period of the same name doesn't
         helper.assertValueEqual(
-            periods.endIfDue(server, "removed", DAILY, at(day), ended -> {}),
+            periods.endIfDue(server, "removed", DAILY, at(day), stats(server), ended -> {}),
             Outcome.STARTED,
             "removed"
         );
         helper.assertValueEqual(
-            periods.endIfDue(server, "kept", DAILY, at(day), ended -> {}),
+            periods.endIfDue(server, "kept", DAILY, at(day), stats(server), ended -> {}),
             Outcome.UNCHANGED,
             "kept"
         );
         helper.assertValueEqual(
-            other.endIfDue(server, "removed", DAILY, at(day), ended -> {}),
+            other.endIfDue(server, "removed", DAILY, at(day), stats(server), ended -> {}),
             Outcome.UNCHANGED,
             "other mod's"
         );
+        helper.succeed();
+    }
+
+    @GameTest
+    public void asksForStatsOnlyOnceWhenAPeriodEnds(GameTestHelper helper) {
+        final var server = helper.getLevel().getServer();
+        final var day = uniqueDay();
+        final var asked = new AtomicInteger();
+        final Supplier<Map<UUID, Map<String, Integer>>> counted = () -> {
+            asked.incrementAndGet();
+            return AllPlayerStats.read(server);
+        };
+
+        PERIODS.endIfDue(server, "asks", DAILY, at(day), stats(server), ended -> {});
+        PERIODS.endIfDue(server, "asks", DAILY, at(day.plusHours(1)), counted, ended -> {});
+        helper.assertValueEqual(asked.get(), 0, "times asked while it's running");
+
+        PERIODS.endIfDue(server, "asks", DAILY, at(day.plusDays(1)), counted, ended -> {});
+        helper.assertValueEqual(asked.get(), 1, "times asked when it ended");
         helper.succeed();
     }
 }

@@ -18,6 +18,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /**
  * A mod's periods: stretches of time that stats are counted over, e.g. a week, each ending when its
@@ -79,6 +80,10 @@ public final class StatPeriods {
      * @param id       The period's ID, within the mod.
      * @param schedule When it ends.
      * @param clock    Says what time it is, in the schedule's time zone.
+     * @param stats    Gives every player's stats as they are now (e.g. from
+     *                 {@link AllPlayerStats#read}), which are only asked for once, if the period
+     *                 starts or ends. They're what the next period starts from, so stats the
+     *                 callback changes count in it. Memoizing them shares them with the callback.
      * @param ending   Given the period when it ends, while its stats can still be counted with
      *                 {@link #sinceStart}, before the next one starts.
      */
@@ -87,6 +92,7 @@ public final class StatPeriods {
         String id,
         Schedule schedule,
         Clock clock,
+        Supplier<Map<UUID, Map<String, Integer>>> stats,
         Consumer<Ended> ending
     ) {
         // Read once, so every part of the check agrees on what time it is
@@ -102,7 +108,7 @@ public final class StatPeriods {
         if (started.isEmpty()
             || !schedule.equals(SCHEDULES.get(server).get(holder(id)))
             || started.get().isAfter(now.toInstant())) {
-            start(server, id, schedule, secondOf(now), AllPlayerStats.read(server));
+            start(server, id, schedule, secondOf(now), stats.get());
             return Outcome.STARTED;
         }
 
@@ -111,7 +117,7 @@ public final class StatPeriods {
         }
 
         rollOver(server, id, schedule,
-            new Ended(started.get(), latest, missedWholePeriod(schedule, started.get(), latest, now)), ending);
+            new Ended(started.get(), latest, missedWholePeriod(schedule, started.get(), latest, now)), stats, ending);
         return Outcome.ENDED;
     }
 
@@ -123,6 +129,7 @@ public final class StatPeriods {
      * @param id       The period's ID, within the mod.
      * @param schedule When it normally ends.
      * @param clock    Says what time it is, which it ends at, in the schedule's time zone.
+     * @param stats    Gives every player's stats as they are now, as with {@link #endIfDue}.
      * @param ending   Given the period, before the next one starts, as with {@link #endIfDue}.
      */
     public Outcome endNow(
@@ -130,16 +137,17 @@ public final class StatPeriods {
         String id,
         Schedule schedule,
         Clock clock,
+        Supplier<Map<UUID, Map<String, Integer>>> stats,
         Consumer<Ended> ending
     ) {
         final var now = ZonedDateTime.now(clock);
         final var started = started(server, id);
         if (started.isEmpty()) {
-            start(server, id, schedule, secondOf(now), AllPlayerStats.read(server));
+            start(server, id, schedule, secondOf(now), stats.get());
             return Outcome.STARTED;
         }
 
-        rollOver(server, id, schedule, new Ended(started.get(), secondOf(now), false), ending);
+        rollOver(server, id, schedule, new Ended(started.get(), secondOf(now), false), stats, ending);
         return Outcome.ENDED;
     }
 
@@ -213,10 +221,15 @@ public final class StatPeriods {
     }
 
     private void rollOver(
-        MinecraftServer server, String id, Schedule schedule, Ended ended, Consumer<Ended> ending
+        MinecraftServer server,
+        String id,
+        Schedule schedule,
+        Ended ended,
+        Supplier<Map<UUID, Map<String, Integer>>> stats,
+        Consumer<Ended> ending
     ) {
         // Stats changed by the callback belong to the new period.
-        final var baseline = AllPlayerStats.read(server);
+        final var baseline = stats.get();
         ending.accept(ended);
         start(server, id, schedule, ended.ended(), baseline);
     }
