@@ -146,42 +146,35 @@ public final class IssueSchedule {
         }
     }
 
-    // Ends the period with `ending`, publishing the issue it covers, unless nobody was active.
-    // Publishing happens in this order:
-    // 1. Players' stats are read, once, only if the period starts or ends.
-    // 2. The period ends, and the issue is archived while the period's snapshot still stands for
-    //    when it started, so the issue counts the stats since then, and the moments pending since
-    //    then (see `archive`).
-    // 3. The next period starts from the same stats read in 1, so nothing's counted twice or
-    //    missed out.
-    // 4. The pending moments are forgotten (see `forgetMomentsIfStarted`), so the next issue
-    //    starts with none.
-    // 5. `DigestEvents.PUBLISHED` is fired, once the next issue has started, so a listener that
-    //    fails can't leave the period to end again, publishing the issue twice.
+    // An issue, and the book it's laid out in
+    private record Publication(Issue issue, WrittenBookContent book) {}
+
+    // Builds the issue while the period's snapshot and moments still stand for when it started, and
+    // only archives it once the next issue has started, so it's never archived for a period that
+    // didn't end. `DigestEvents.PUBLISHED` is fired last, so a listener that fails can't leave the
+    // period to end again, publishing the issue twice.
     private Optional<Issue> publish(MinecraftServer server, PeriodEnding ending) {
         final var stats = Suppliers.memoize(() -> AllPlayerStats.read(server));
-        // The issue's archived while the period ends, so it's kept here to be published afterwards
-        final var archived = new AtomicReference<Issue>();
-        final var outcome = ending.end(stats, ended -> {
-            final var issue = archive(server, ended, stats.get());
-            issue.ifPresent(archived::set);
-        });
+        final var prepared = new AtomicReference<Optional<Publication>>(Optional.empty());
+        final var outcome = ending.end(stats, ended -> prepared.set(prepare(server, ended, stats.get())));
+
+        final var publication = prepared.get();
+        publication.ifPresent(found -> Archive.add(server, found.issue(), found.book()));
         forgetMomentsIfStarted(server, outcome);
 
-        final var issue = Optional.ofNullable(archived.get());
+        final var issue = publication.map(Publication::issue);
         issue.ifPresent(published -> DigestEvents.PUBLISHED.invoker().onPublished(server, published));
         return issue;
     }
 
-    // Makes the issue the period covers, and archives it with its book, unless nobody was active
-    private Optional<Issue> archive(
+    // The issue the period covers, laid out in its book, unless nobody was active
+    private Optional<Publication> prepare(
         MinecraftServer server,
         StatPeriods.Ended ended,
         Map<UUID, Map<String, Integer>> stats
     ) {
-        final var issue = build(server, ended.started(), ended.ended(), stats);
-        issue.ifPresent(found -> Archive.add(server, found, books.apply(server, found)));
-        return issue;
+        return build(server, ended.started(), ended.ended(), stats)
+            .map(issue -> new Publication(issue, books.apply(server, issue)));
     }
 
     // The issue covering the period from `started` to `ended`, numbered after the latest, from
