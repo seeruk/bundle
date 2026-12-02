@@ -2,6 +2,7 @@ package dev.seeruk.bundle.core;
 
 import dev.seeruk.bundle.core.actionbar.ActionBarMessages;
 import dev.seeruk.bundle.core.stats.AllPlayerStats;
+import dev.seeruk.bundle.core.stats.StatSnapshots;
 import dev.seeruk.bundle.core.tick.TickStats;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.Event;
@@ -23,6 +24,11 @@ public class SeersCore implements ModInitializer {
     @Override
     public void onInitialize() {
         ServerLifecycleEvents.SERVER_STARTED.register(server -> TickStats.reset());
+        // In a phase before every other mod's, so nothing's held or released a snapshot yet
+        final var snapshots = id("stat_snapshots");
+        ServerLifecycleEvents.SERVER_STARTED.addPhaseOrdering(snapshots, Event.DEFAULT_PHASE);
+        ServerLifecycleEvents.SERVER_STARTED.register(snapshots, StatSnapshots::deleteUnheld);
+
         // Timed in a phase before and after every other mod's, so all of their tick work counts
         final var timing = id("tick_stats");
         ServerTickEvents.START_SERVER_TICK.addPhaseOrdering(timing, Event.DEFAULT_PHASE);

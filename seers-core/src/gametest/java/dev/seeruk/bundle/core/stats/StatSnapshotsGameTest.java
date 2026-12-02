@@ -1,12 +1,19 @@
 package dev.seeruk.bundle.core.stats;
 
+import com.mojang.serialization.Codec;
+import dev.seeruk.bundle.core.SeersCore;
+import dev.seeruk.bundle.core.storage.KeyedWorldStorage;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.stats.Stats;
 
+import java.io.IOException;
 import java.time.Instant;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicLong;
 
 import static dev.seeruk.bundle.core.testing.TestPlayers.player;
@@ -23,6 +30,15 @@ public class StatSnapshotsGameTest {
     // start in 1970.
     private static Instant uniqueMoment() {
         return Instant.ofEpochSecond(MOMENTS.getAndIncrement());
+    }
+
+    // The IDs of the snapshots saved to disk, from their files
+    private static Set<String> savedSnapshots(MinecraftServer server) throws IOException {
+        return KeyedWorldStorage.create(SeersCore.MOD_ID, "stat_snapshots", Codec.PASSTHROUGH).savedKeys(server);
+    }
+
+    private static void save(MinecraftServer server) {
+        server.overworld().getDataStorage().saveAndJoin();
     }
 
     // Fails the test unless the change is refused, i.e. throws an UnsupportedOperationException,
@@ -78,17 +94,17 @@ public class StatSnapshotsGameTest {
     }
 
     @GameTest
-    public void holdingAnotherMomentDeletesUnheldSnapshot(GameTestHelper helper) {
+    public void holdingAnUnheldMomentAgainTakesNewSnapshot(GameTestHelper helper) {
         final var server = helper.getLevel().getServer();
         final var player = player(helper);
         final var first = uniqueMoment();
         player.awardStat(Stats.CUSTOM.get(Stats.JUMP), 3);
         StatSnapshots.hold(server, "test:moves", first);
 
-        // Moving the holder leaves nothing holding the first moment, so its snapshot is deleted
+        // Moving the holder leaves nothing holding the first moment
         StatSnapshots.hold(server, "test:moves", uniqueMoment());
 
-        // Holding the first moment again takes a new snapshot, as the old one was deleted
+        // Holding the first moment again takes a new snapshot, as only held snapshots are shared
         player.awardStat(Stats.CUSTOM.get(Stats.JUMP), 2);
         StatSnapshots.hold(server, "test:moves_again", first);
 
@@ -97,6 +113,32 @@ public class StatSnapshotsGameTest {
             Optional.of(5),
             "jumps"
         );
+        helper.succeed();
+    }
+
+    @GameTest
+    public void deleteUnheldOnlyDeletesSavedSnapshotsNothingHolds(GameTestHelper helper) throws IOException {
+        final var server = helper.getLevel().getServer();
+        // Saved first, so only this test's snapshots are saved after
+        save(server);
+        final var before = savedSnapshots(server);
+        StatSnapshots.hold(server, "test:deletes", uniqueMoment());
+        StatSnapshots.hold(server, "test:keeps", uniqueMoment());
+        save(server);
+        final var saved = new HashSet<>(savedSnapshots(server));
+        saved.removeAll(before);
+
+        // Moving the holder leaves its first snapshot unheld, but still saved
+        StatSnapshots.hold(server, "test:deletes", uniqueMoment());
+        save(server);
+        helper.assertTrue(savedSnapshots(server).containsAll(saved), "An unheld snapshot was deleted early");
+
+        StatSnapshots.deleteUnheld(server);
+
+        saved.retainAll(savedSnapshots(server));
+        helper.assertValueEqual(saved.size(), 1, "saved snapshots left");
+        helper.assertTrue(StatSnapshots.held(server, "test:keeps").isPresent(), "A held snapshot was deleted");
+        helper.assertTrue(StatSnapshots.held(server, "test:deletes").isPresent(), "A moved holder lost its snapshot");
         helper.succeed();
     }
 

@@ -5,6 +5,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedDataType;
 
+import java.util.Optional;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 
@@ -41,6 +42,14 @@ public final class WorldStorage<T> {
 
     public T get(MinecraftServer server) {
         return holder(server).value();
+    }
+
+    /**
+     * The value, if one's been set or saved, and can be read. Unlike {@link #get}, this never
+     * falls back to the defaults.
+     */
+    public Optional<T> getIfPresent(MinecraftServer server) {
+        return Optional.ofNullable(server.overworld().getDataStorage().get(type)).map(Holder::value);
     }
 
     /**

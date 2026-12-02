@@ -4,6 +4,8 @@ import com.mojang.serialization.Codec;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 
+import java.util.Optional;
+
 public class WorldStorageGameTest {
     // Each test has its own storage, as the data is shared by the whole test server
     private static WorldStorage<String> storage(String name) {
@@ -15,6 +17,17 @@ public class WorldStorageGameTest {
         final var storage = storage("defaults");
 
         helper.assertValueEqual(storage.get(helper.getLevel().getServer()), "nothing yet", "value");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void getIfPresentHasNothingUntilSomethingIsSet(GameTestHelper helper) {
+        final var server = helper.getLevel().getServer();
+        final var storage = storage("if_present");
+
+        helper.assertValueEqual(storage.getIfPresent(server), Optional.empty(), "before set");
+        storage.set(server, "set");
+        helper.assertValueEqual(storage.getIfPresent(server), Optional.of("set"), "after set");
         helper.succeed();
     }
 

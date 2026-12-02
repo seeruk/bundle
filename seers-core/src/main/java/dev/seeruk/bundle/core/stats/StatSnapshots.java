@@ -9,14 +9,16 @@ import dev.seeruk.bundle.core.time.TimeCodecs;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.server.MinecraftServer;
 
+import java.io.IOException;
 import java.time.Instant;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+
+import static dev.seeruk.bundle.core.SeersCore.LOGGER;
 
 /**
  * Saved copies of every player's stats, from {@link AllPlayerStats#read}, each standing for a
@@ -24,8 +26,9 @@ import java.util.stream.Collectors;
  * says what's happened since.
  *
  * <p>Snapshots are kept for as long as something holds them. A holder is anything that needs one,
- * named so it's unique, e.g. {@code seers-leaders:monthly}. Holders can share a snapshot, and a
- * snapshot nothing holds any more is deleted.
+ * named so it's unique, e.g. {@code seers-leaders:monthly}. Holders can share a snapshot. A
+ * snapshot nothing holds any more is kept until the server next starts, as the holders saved with
+ * the world can still hold it until they're saved again.
  */
 public final class StatSnapshots {
     // Which snapshot each holder holds, by the snapshot's ID. A snapshot's ID is independent of the
@@ -80,13 +83,16 @@ public final class StatSnapshots {
         final var holders = HOLDERS.get(server);
         final var shared = sharedSnapshot(server, holders, at, stats);
         final var id = shared.orElseGet(UUID::randomUUID);
+        if (id.equals(holders.get(holder))) {
+            return;
+        }
         if (shared.isEmpty()) {
             SNAPSHOTS.set(server, key(id), new Snapshot(at, unchangeable(stats)));
         }
 
         final var updated = new HashMap<>(holders);
         updated.put(holder, id);
-        setHolders(server, holders, updated);
+        HOLDERS.set(server, Map.copyOf(updated));
     }
 
     /**
@@ -104,7 +110,28 @@ public final class StatSnapshots {
         if (holders.containsKey(holder)) {
             final var updated = new HashMap<>(holders);
             updated.remove(holder);
-            setHolders(server, holders, updated);
+            HOLDERS.set(server, Map.copyOf(updated));
+        }
+    }
+
+    /**
+     * Deletes the saved snapshots that nothing holds. It must run as the server starts, before
+     * anything's held or released, while the holders are as they were saved. If the holders can't
+     * be read, or nothing's saved them yet, no snapshot is deleted.
+     */
+    public static void deleteUnheld(MinecraftServer server) {
+        final var holders = HOLDERS.getIfPresent(server);
+        if (holders.isEmpty()) {
+            return;
+        }
+
+        final var held = holders.get().values().stream().map(StatSnapshots::key).collect(Collectors.toSet());
+        try {
+            SNAPSHOTS.savedKeys(server).stream()
+                .filter(key -> !held.contains(key))
+                .forEach(key -> SNAPSHOTS.remove(server, key));
+        } catch (IOException e) {
+            LOGGER.warn("Couldn't list the saved stat snapshots, so any nothing holds are left until the next start", e);
         }
     }
 
@@ -121,17 +148,6 @@ public final class StatSnapshots {
                 .filter(snapshot -> snapshot.at().equals(at) && snapshot.values().equals(stats))
                 .isPresent())
             .findFirst();
-    }
-
-    // Saves which snapshot each holder holds, and deletes the snapshots nothing holds any more
-    private static void setHolders(MinecraftServer server, Map<String, UUID> previous, Map<String, UUID> holders) {
-        HOLDERS.set(server, Map.copyOf(holders));
-
-        final var held = Set.copyOf(holders.values());
-        previous.values().stream()
-            .distinct()
-            .filter(id -> !held.contains(id))
-            .forEach(id -> SNAPSHOTS.remove(server, key(id)));
     }
 
     private static String key(UUID id) {

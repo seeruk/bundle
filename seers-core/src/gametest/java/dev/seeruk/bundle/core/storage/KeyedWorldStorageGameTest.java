@@ -4,7 +4,9 @@ import com.mojang.serialization.Codec;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 
+import java.io.IOException;
 import java.util.Optional;
+import java.util.Set;
 
 public class KeyedWorldStorageGameTest {
     // Each test has its own storage, as the data is shared by the whole test server
@@ -47,6 +49,21 @@ public class KeyedWorldStorageGameTest {
         storage.set(server, "1", "set");
 
         helper.assertTrue(storage.exists(server, "1"), "Key didn't exist once set");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void savedKeysAreOnlyThoseWithAFile(GameTestHelper helper) throws IOException {
+        final var server = helper.getLevel().getServer();
+        final var storage = storage("keyed_saved");
+        storage.set(server, "1", "saved");
+        storage.set(server, "2", "removed");
+        server.overworld().getDataStorage().saveAndJoin();
+
+        storage.set(server, "3", "not saved yet");
+        storage.remove(server, "2");
+
+        helper.assertValueEqual(storage.savedKeys(server), Set.of("1"), "saved keys");
         helper.succeed();
     }
 

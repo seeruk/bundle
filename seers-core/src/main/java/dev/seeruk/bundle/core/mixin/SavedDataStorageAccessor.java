@@ -21,6 +21,9 @@ public interface SavedDataStorageAccessor {
     @Accessor("cache")
     Map<SavedDataType<?>, Optional<SavedData>> getCache();
 
+    @Accessor("dataFolder")
+    Path getDataFolder();
+
     @Invoker("getDataFile")
     Path invokeGetDataFile(Identifier id);
 }

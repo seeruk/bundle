@@ -9,9 +9,12 @@ import net.minecraft.world.level.storage.SavedDataStorage;
 
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 
 import static dev.seeruk.bundle.core.SeersCore.LOGGER;
 
@@ -24,6 +27,9 @@ import static dev.seeruk.bundle.core.SeersCore.LOGGER;
  * changes.
  */
 public final class KeyedWorldStorage<T> {
+    // What Vanilla ends each saved data file's name with
+    private static final String FILE_SUFFIX = ".dat";
+
     private final String modId;
     private final String folder;
     private final Codec<Holder<T>> codec;
@@ -105,6 +111,27 @@ public final class KeyedWorldStorage<T> {
             return loaded.isPresent();
         }
         return Files.exists(storage.invokeGetDataFile(type.id()));
+    }
+
+    /**
+     * The keys with a saved file. A key whose value has only been set since the last save isn't
+     * included.
+     *
+     * @param server The server whose world the data is saved with.
+     * @throws IOException if the data's folder can't be read
+     */
+    public Set<String> savedKeys(MinecraftServer server) throws IOException {
+        final var storage = (SavedDataStorageAccessor) storage(server);
+        final var directory = Identifier.fromNamespaceAndPath(modId, folder).resolveAgainst(storage.getDataFolder());
+        try (final var files = Files.list(directory)) {
+            return files.map(file -> file.getFileName().toString())
+                .filter(name -> name.endsWith(FILE_SUFFIX))
+                .map(name -> name.substring(0, name.length() - FILE_SUFFIX.length()))
+                .collect(Collectors.toUnmodifiableSet());
+        } catch (NoSuchFileException e) {
+            // Nothing's been saved yet
+            return Set.of();
+        }
     }
 
     private SavedDataType<Holder<T>> type(String key) {
