@@ -5,6 +5,7 @@ import dev.seeruk.bundle.core.stats.StatUnit;
 import dev.seeruk.bundle.core.testing.EventLog;
 import dev.seeruk.bundle.core.testing.ListenerFailure;
 import dev.seeruk.bundle.core.time.Schedule;
+import dev.seeruk.bundle.leaders.Leaderboard.Standing;
 import dev.seeruk.bundle.leaders.LeadersConfig.Announcement;
 import dev.seeruk.bundle.leaders.LeadersConfig.Category;
 import dev.seeruk.bundle.leaders.LeadersConfig.Period;
@@ -46,16 +47,23 @@ public final class LeadersFixtures implements ModInitializer {
     // The block mannequins are placed on in tests
     public static final BlockPos BLOCK = new BlockPos(2, 1, 2);
 
-    /** A period whose {@link LeaderEvents#PERIOD_ENDED} listener fails. */
+    /** A period and category whose listeners fail. */
     public static final String FAILING_PERIOD = "fails";
+
+    /** A period that ends alongside {@link #FAILING_PERIOD}, in its test. */
+    public static final String ALSO_ENDS = "also_ends";
 
     private static final EventLog<Changed> EVENTS = new EventLog<>();
     private static final EventLog<PeriodEnded> PERIOD_EVENTS = new EventLog<>();
+    private static final EventLog<Optional<Standing>> STANDINGS_AS_FAILING_PERIOD_ENDED = new EventLog<>();
 
     @Override
     public void onInitialize() {
+        // Before the logs, so the logs show the failure doesn't stop later listeners
+        LeaderEvents.CHANGED.register((server, change) -> failIfFailing(change.category()));
         LeaderEvents.CHANGED.register((server, change) ->
             EVENTS.record(new Changed(change.category(), change.previous(), change.leader(), change.announceable())));
+        LeaderEvents.PERIOD_ENDED.register((server, end) -> failIfFailing(end.period()));
         LeaderEvents.PERIOD_ENDED.register((server, end) ->
             PERIOD_EVENTS.record(new PeriodEnded(
                 end.period(),
@@ -64,15 +72,28 @@ public final class LeadersFixtures implements ModInitializer {
                     .toList(),
                 end.announceable()
             )));
-        // After the log, so it still records the period's end
-        LeaderEvents.PERIOD_ENDED.register((server, end) -> failIfFailingPeriod(end));
+        LeaderEvents.PERIOD_ENDED.register((server, end) -> recordStandingIfFailing(end));
     }
 
     // Fails as a broken listener in another mod might, but only for `FAILING_PERIOD`
-    private static void failIfFailingPeriod(LeaderEvents.PeriodEnd end) {
-        if (end.period().equals(FAILING_PERIOD)) {
+    private static void failIfFailing(String id) {
+        if (id.equals(FAILING_PERIOD)) {
             throw new ListenerFailure();
         }
+    }
+
+    // Records who leads `ALSO_ENDS` as `FAILING_PERIOD`'s end is fired
+    private static void recordStandingIfFailing(LeaderEvents.PeriodEnd end) {
+        if (end.period().equals(FAILING_PERIOD)) {
+            STANDINGS_AS_FAILING_PERIOD_ENDED.record(Leaders.standing(new Seat(ALSO_ENDS, 1)));
+        }
+    }
+
+    /**
+     * Who led {@link #ALSO_ENDS} each time {@link #FAILING_PERIOD}'s end was fired, oldest first.
+     */
+    public static List<Optional<Standing>> standingsAsFailingPeriodEnded() {
+        return STANDINGS_AS_FAILING_PERIOD_ENDED.matching(standing -> true);
     }
 
     /**
@@ -111,9 +132,17 @@ public final class LeadersFixtures implements ModInitializer {
      * can find its own announcement.
      */
     public static LeadersConfig periodConfig(String period, Objective objective, Schedule schedule) {
+        return periodsConfig(List.of(period), objective, schedule);
+    }
+
+    /**
+     * A config with the given periods, each with one category of the same name in it, as in
+     * {@link #periodConfig}.
+     */
+    public static LeadersConfig periodsConfig(List<String> periods, Objective objective, Schedule schedule) {
         return config(
-            List.of(new Period(period, TextTemplate.parse(period), schedule)),
-            List.of(category(period, objective, Optional.of(period), true))
+            periods.stream().map(period -> new Period(period, TextTemplate.parse(period), schedule)).toList(),
+            periods.stream().map(period -> category(period, objective, Optional.of(period), true)).toList()
         );
     }
 

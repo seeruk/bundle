@@ -9,6 +9,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import static dev.seeruk.bundle.leaders.SeersLeaders.LOGGER;
+
 /**
  * Public leaders events API.
  */
@@ -22,20 +24,28 @@ public final class LeaderEvents {
         Changed.class,
         (listeners) -> (server, change) -> {
             for (Changed listener : listeners) {
-                listener.onLeaderChanged(server, change);
+                try {
+                    listener.onLeaderChanged(server, change);
+                } catch (RuntimeException e) {
+                    LOGGER.error("A leader change listener failed for category '{}'", change.category(), e);
+                }
             }
         }
     );
 
     /**
      * Fired when a period ends, with the winner of each of its categories, once the next period
-     * has started.
+     * has started and the new boards have been refreshed.
      */
     public static final Event<PeriodEnded> PERIOD_ENDED = EventFactory.createArrayBacked(
         PeriodEnded.class,
         (listeners) -> (server, end) -> {
             for (PeriodEnded listener : listeners) {
-                listener.onPeriodEnded(server, end);
+                try {
+                    listener.onPeriodEnded(server, end);
+                } catch (RuntimeException e) {
+                    LOGGER.error("A period end listener failed for period '{}'", end.period(), e);
+                }
             }
         }
     );

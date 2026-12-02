@@ -3,6 +3,7 @@ package dev.seeruk.bundle.leaders;
 import com.google.common.base.Suppliers;
 import dev.seeruk.bundle.core.stats.AllPlayerStats;
 import dev.seeruk.bundle.core.stats.StatPeriods;
+import dev.seeruk.bundle.leaders.LeadersConfig.Category;
 import dev.seeruk.bundle.leaders.LeadersConfig.Period;
 import dev.seeruk.bundle.leaders.api.LeaderEvents;
 import net.minecraft.server.MinecraftServer;
@@ -13,6 +14,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 import static dev.seeruk.bundle.leaders.SeersLeaders.LOGGER;
 import static dev.seeruk.bundle.leaders.SeersLeaders.MOD_ID;
@@ -34,34 +38,27 @@ public final class Periods {
 
     /**
      * Ends any period a category uses whose schedule has come round since it started, saving its
-     * results, and starts the next (see {@link StatPeriods#endIfDue}). Once every period has
-     * started again, {@link LeaderEvents#PERIOD_ENDED} is fired for each that ended, and its
-     * winners are announced. If any started or ended, every category is ranked again, and this
-     * returns true. Periods no category uses aren't kept track of, as they'd never have results.
+     * results, and starts the next (see {@link StatPeriods#endIfDue}). If any started or ended,
+     * every category is ranked again, then {@link LeaderEvents#CHANGED} and
+     * {@link LeaderEvents#PERIOD_ENDED} are fired, the changes and winners are announced, and this
+     * returns true. If a period fails to end, those that already ended are still ranked again and
+     * announced before the failure is thrown. Periods no category uses aren't kept track of, as
+     * they'd never have results.
      */
     public static boolean endIfDue(MinecraftServer server, LeadersConfig config, Clock clock) {
         // Read once, only if a period starts or ends, and shared by every period and the ranking
         final var stats = Suppliers.memoize(() -> AllPlayerStats.read(server));
-        final var ends = new ArrayList<LeaderEvents.PeriodEnd>();
+        final var ends = new ArrayList<PeriodResult>();
         var changed = false;
-        for (final var period : used(config)) {
-            final var outcome = PERIODS.endIfDue(
-                server, period.id(), period.schedule(), clock, stats, ended -> {
-                    final var end = saveFinalResults(
-                        server, config, period, ended.missedWholePeriod(), stats.get()
-                    );
-                    ends.add(end);
-                }
-            );
-            changed |= outcome != StatPeriods.Outcome.UNCHANGED;
-        }
-
-        // Fires the events and announces the winners once every period has started again, so a
-        // listener that fails can't leave a period to end again, saving and announcing its
-        // results twice
-        ends.forEach(end -> announceEnd(server, config, end));
-        if (changed) {
-            Leaders.refresh(server, config, config.categories(), stats.get());
+        try {
+            for (final var period : used(config)) {
+                final var outcome = endPeriodIfDue(server, config, period, clock, stats, ends::add);
+                changed |= outcome != StatPeriods.Outcome.UNCHANGED;
+            }
+        } finally {
+            if (changed) {
+                refreshAndAnnounce(server, config, stats.get(), ends);
+            }
         }
         return changed;
     }
@@ -83,34 +80,70 @@ public final class Periods {
         return config.periods().stream().filter(period -> !config.categoriesIn(period.id()).isEmpty()).toList();
     }
 
-    // Ranks the period's categories once more from the stats as it ends, and saves their final
-    // results, returning how it ended. The period's winners are only announceable if there are any,
-    // and they aren't stale.
-    private static LeaderEvents.PeriodEnd saveFinalResults(
+    // A period's categories, ranked as it ended, and whether its winners are stale
+    private record Ending(Leaders.Ranking ranking, boolean stale) {}
+
+    // How a period ended, and the changes of leader its final ranking made
+    private record PeriodResult(LeaderEvents.PeriodEnd end, List<LeaderEvents.Change> changes) {}
+
+    // Ends the period if it's due, saving its final results, and gives how it ended to `ended`
+    private static StatPeriods.Outcome endPeriodIfDue(
         MinecraftServer server,
         LeadersConfig config,
         Period period,
-        boolean stale,
-        Map<UUID, Map<String, Integer>> stats
+        Clock clock,
+        Supplier<Map<UUID, Map<String, Integer>>> stats,
+        Consumer<PeriodResult> ended
     ) {
         final var categories = config.categoriesIn(period.id());
-        final var boards = Leaders.refresh(server, config, categories, stats);
-        final var winners = Leaders.saveFinalResults(server, categories, boards);
-        return new LeaderEvents.PeriodEnd(
+        // Ranked while the period's snapshot still stands for when it started, so the final
+        // results count the whole period
+        final var ending = new AtomicReference<Ending>();
+        final var outcome = PERIODS.endIfDue(server, period.id(), period.schedule(), clock, stats, end ->
+            ending.set(new Ending(Leaders.rank(server, categories, stats.get()), end.missedWholePeriod())));
+        if (outcome == StatPeriods.Outcome.ENDED) {
+            ended.accept(saveFinalResults(server, period, categories, ending.get()));
+        }
+        return outcome;
+    }
+
+    // Saves the period's final ranking and results, returning how it ended. Its winners are only
+    // announceable if there are any, and they aren't stale.
+    private static PeriodResult saveFinalResults(
+        MinecraftServer server,
+        Period period,
+        List<Category> categories,
+        Ending ending
+    ) {
+        Leaders.saveRanking(server, ending.ranking());
+        final var winners = Leaders.saveFinalResults(server, categories, ending.ranking().boards());
+        final var end = new LeaderEvents.PeriodEnd(
             period.id(),
             period.displayTitle(),
             winners,
-            !winners.isEmpty() && !stale
+            !winners.isEmpty() && !ending.stale()
         );
+        return new PeriodResult(end, ending.ranking().changes());
     }
 
-    // Fires `PERIOD_ENDED` for the period's end, and announces its winners
-    private static void announceEnd(
+    // Ranks every category again, now the next periods have started, then fires the events and
+    // announces them in the order they happened: each period's last changes of leader, its end,
+    // then the changes since the next periods started
+    private static void refreshAndAnnounce(
         MinecraftServer server,
         LeadersConfig config,
-        LeaderEvents.PeriodEnd end
+        Map<UUID, Map<String, Integer>> stats,
+        List<PeriodResult> ends
     ) {
-        LeaderEvents.PERIOD_ENDED.invoker().onPeriodEnded(server, end);
-        LeaderAnnouncements.announcePeriod(server, config, end);
+        final var current = Leaders.rank(server, config.categories(), stats);
+        Leaders.saveRanking(server, current);
+        LeaderMannequins.showAll(config);
+
+        ends.forEach(result -> Leaders.notifyChanges(server, config, result.changes()));
+        for (final var result : ends) {
+            LeaderEvents.PERIOD_ENDED.invoker().onPeriodEnded(server, result.end());
+            LeaderAnnouncements.announcePeriod(server, config, result.end());
+        }
+        Leaders.notifyChanges(server, config, current.changes());
     }
 }

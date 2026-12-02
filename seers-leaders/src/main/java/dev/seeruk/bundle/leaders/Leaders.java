@@ -53,9 +53,9 @@ public final class Leaders {
     }
 
     /**
-     * Ranks the categories again from the stats, and saves each one's full order. Then fires
-     * {@link LeaderEvents#CHANGED} for any with a new leader, announces them together, and updates
-     * loaded leader mannequins. Returns the categories' new boards, by category ID.
+     * Ranks the categories again from the stats, saves each one's full order, and updates loaded
+     * leader mannequins. Then fires {@link LeaderEvents#CHANGED} and announces the changes.
+     * Returns the categories' new boards, by category ID.
      *
      * @param server     The server.
      * @param config     The config the categories are from.
@@ -68,6 +68,35 @@ public final class Leaders {
         List<Category> categories,
         Map<UUID, Map<String, Integer>> stats
     ) {
+        final var ranking = rank(server, categories, stats);
+        saveRanking(server, ranking);
+        LeaderMannequins.showAll(config);
+        notifyChanges(server, config, ranking.changes());
+        return ranking.boards();
+    }
+
+    /**
+     * Categories as they've just been ranked, before anything's saved.
+     *
+     * @param boards  Each category's board, by category ID.
+     * @param players Each category's players, in their ranked order, by category ID.
+     * @param changes The change of leader in each category whose leader changed.
+     */
+    record Ranking(
+        Map<String, List<Standing>> boards,
+        Map<String, List<UUID>> players,
+        List<LeaderEvents.Change> changes
+    ) {}
+
+    /**
+     * Ranks the categories again from the stats, without saving anything. Ties keep their saved
+     * order, and leaders are compared with the saved ones.
+     *
+     * @param server     The server.
+     * @param categories The categories to rank.
+     * @param stats      Every player's stats, as they are now (see {@link AllPlayerStats#read}).
+     */
+    static Ranking rank(MinecraftServer server, List<Category> categories, Map<UUID, Map<String, Integer>> stats) {
         final var totals = totals(server, categories, stats);
         final var rankings = RANKINGS.get(server);
         final var boards = new HashMap<String, List<Standing>>();
@@ -82,12 +111,23 @@ public final class Leaders {
             leaderChange(category, previous, players).ifPresent(changes::add);
         }
 
-        BOARDS.putAll(boards);
-        saveRankings(server, rankings, ranked);
+        return new Ranking(Map.copyOf(boards), ranked, changes);
+    }
+
+    /**
+     * Saves the ranking as each category's board and full order.
+     */
+    static void saveRanking(MinecraftServer server, Ranking ranking) {
+        BOARDS.putAll(ranking.boards());
+        saveRankings(server, RANKINGS.get(server), ranking.players());
+    }
+
+    /**
+     * Fires {@link LeaderEvents#CHANGED} for each change of leader, and announces them together.
+     */
+    static void notifyChanges(MinecraftServer server, LeadersConfig config, List<LeaderEvents.Change> changes) {
         changes.forEach(change -> LeaderEvents.CHANGED.invoker().onLeaderChanged(server, change));
         LeaderAnnouncements.announce(server, config, changes);
-        LeaderMannequins.showAll(config);
-        return Map.copyOf(boards);
     }
 
     /**
@@ -111,7 +151,7 @@ public final class Leaders {
      * @param server     The server.
      * @param categories The categories whose period has ended.
      * @param boards     Each category's board as the period ended, by category ID (see
-     *                   {@link #refresh}).
+     *                   {@link #rank}).
      */
     public static List<LeaderEvents.Winner> saveFinalResults(
         MinecraftServer server,

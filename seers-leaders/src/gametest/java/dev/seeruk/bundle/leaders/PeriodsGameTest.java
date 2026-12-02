@@ -1,6 +1,5 @@
 package dev.seeruk.bundle.leaders;
 
-import dev.seeruk.bundle.core.testing.ListenerFailure;
 import dev.seeruk.bundle.core.time.Schedule;
 import dev.seeruk.bundle.leaders.Leaderboard.Standing;
 import dev.seeruk.bundle.leaders.LeadersConfig.Period;
@@ -22,9 +21,13 @@ import static dev.seeruk.bundle.core.testing.TestPlayers.systemMessages;
 import static dev.seeruk.bundle.core.testing.TestTimes.DAILY;
 import static dev.seeruk.bundle.core.testing.TestTimes.at;
 import static dev.seeruk.bundle.core.testing.TestTimes.uniqueDay;
+import static dev.seeruk.bundle.leaders.LeadersFixtures.ALSO_ENDS;
 import static dev.seeruk.bundle.leaders.LeadersFixtures.FAILING_PERIOD;
+import static dev.seeruk.bundle.leaders.LeadersFixtures.eventsFor;
 import static dev.seeruk.bundle.leaders.LeadersFixtures.periodConfig;
 import static dev.seeruk.bundle.leaders.LeadersFixtures.periodEventsFor;
+import static dev.seeruk.bundle.leaders.LeadersFixtures.periodsConfig;
+import static dev.seeruk.bundle.leaders.LeadersFixtures.standingsAsFailingPeriodEnded;
 
 public class PeriodsGameTest {
     // Periods end every day at 18:00 (see TestTimes.DAILY), and each check is given a clock fixed
@@ -114,26 +117,19 @@ public class PeriodsGameTest {
     }
 
     @GameTest
-    public void listenerFailingDoesNotEndThePeriodAgain(GameTestHelper helper) {
+    public void failingListenersDoNotSkipOtherEventsOrLeaveOldBoards(GameTestHelper helper) {
         final var server = helper.getLevel().getServer();
         final var day = uniqueDay();
         final var objective = addObjective(server, "periods_fails");
-        final var config = periodConfig(FAILING_PERIOD, objective, DAILY);
+        final var config = periodsConfig(List.of(FAILING_PERIOD, ALSO_ENDS), objective, DAILY);
         final var player = player(helper);
 
         try {
             Periods.endIfDue(server, config, at(day));
             setScore(player, objective, 4);
 
-            // The listener fails once the next period has started, so checking again, as the next
-            // second would, doesn't end it again
-            try {
-                Periods.endIfDue(server, config, at(day.plusDays(1)));
-                helper.fail("The listener didn't fail");
-            } catch (ListenerFailure e) {
-                // As expected
-            }
-            Periods.endIfDue(server, config, at(day.plusDays(1)));
+            helper.assertTrue(Periods.endIfDue(server, config, at(day.plusDays(1))), "The periods didn't end");
+            helper.assertFalse(Periods.endIfDue(server, config, at(day.plusDays(1))), "The periods ended again");
 
             helper.assertValueEqual(
                 periodEventsFor(FAILING_PERIOD),
@@ -143,6 +139,19 @@ public class PeriodsGameTest {
                     true
                 )),
                 "events"
+            );
+            helper.assertValueEqual(
+                periodEventsFor(ALSO_ENDS),
+                List.of(new PeriodEnded(ALSO_ENDS, List.of(new Won(ALSO_ENDS, player.getUUID(), 4, "4")), true)),
+                "other period's events"
+            );
+            // Taking the lead as the period ended, then losing it as the next started
+            helper.assertValueEqual(eventsFor(FAILING_PERIOD).size(), 2, "leader changes");
+            // The boards are already the next periods' when the end is fired
+            helper.assertValueEqual(standingsAsFailingPeriodEnded(), List.of(Optional.empty()), "other period's leader");
+            helper.assertTrue(
+                systemMessages(player).stream().anyMatch(message -> message.startsWith(FAILING_PERIOD + " ended")),
+                "The winners weren't announced"
             );
             helper.assertValueEqual(
                 Leaders.previous(server, new Seat(FAILING_PERIOD, 1)),
