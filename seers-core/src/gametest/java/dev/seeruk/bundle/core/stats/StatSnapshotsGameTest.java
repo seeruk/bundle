@@ -19,6 +19,7 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 
 import static dev.seeruk.bundle.core.testing.TestPlayers.player;
@@ -224,6 +225,28 @@ public class StatSnapshotsGameTest {
             helper.assertTrue(Files.exists(replacement.previous()), "The old snapshot was deleted");
         } finally {
             Files.write(index, contents);
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void deleteUnheldOnlyDeletesSnapshotFiles(GameTestHelper helper) throws IOException {
+        final var server = helper.getLevel().getServer();
+        final var backup = savedDataFile(server, "stat_snapshots/backup");
+        final var folder = savedDataFile(server, "stat_snapshots/" + UUID.randomUUID());
+        Files.createDirectories(backup.getParent());
+        Files.writeString(backup, "Kept");
+        Files.createDirectory(folder);
+        try {
+            final var replacement = saveReplacement(server, "test:other_files");
+            StatSnapshots.deleteUnheld(server);
+
+            helper.assertFalse(Files.exists(replacement.previous()), "The unheld snapshot wasn't deleted");
+            helper.assertTrue(Files.exists(backup), "A file not named as a snapshot was deleted");
+            helper.assertTrue(Files.isDirectory(folder), "A folder named as a snapshot was deleted");
+        } finally {
+            Files.deleteIfExists(backup);
+            Files.deleteIfExists(folder);
         }
         helper.succeed();
     }

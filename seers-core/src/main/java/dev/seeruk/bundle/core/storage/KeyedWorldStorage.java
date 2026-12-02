@@ -125,7 +125,8 @@ public final class KeyedWorldStorage<T> {
     }
 
     /**
-     * The keys with a saved file. A key whose value has only been set since the last save isn't
+     * The keys with a saved file, i.e. a regular file in the data's folder whose name ends as
+     * Vanilla's saved data files do. A key whose value has only been set since the last save isn't
      * included.
      *
      * @param server The server whose world the data is saved with.
@@ -135,7 +136,8 @@ public final class KeyedWorldStorage<T> {
         final var storage = (SavedDataStorageAccessor) storage(server);
         final var directory = Identifier.fromNamespaceAndPath(modId, folder).resolveAgainst(storage.getDataFolder());
         try (final var files = Files.list(directory)) {
-            return files.map(file -> file.getFileName().toString())
+            return files.filter(Files::isRegularFile)
+                .map(file -> file.getFileName().toString())
                 .filter(name -> name.endsWith(FILE_SUFFIX))
                 .map(name -> name.substring(0, name.length() - FILE_SUFFIX.length()))
                 .collect(Collectors.toUnmodifiableSet());

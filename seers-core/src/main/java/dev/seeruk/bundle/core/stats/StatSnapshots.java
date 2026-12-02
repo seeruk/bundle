@@ -1,6 +1,10 @@
 package dev.seeruk.bundle.core.stats;
 
+import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
+import com.mojang.serialization.Decoder;
+import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.seeruk.bundle.core.SeersCore;
 import dev.seeruk.bundle.core.storage.KeyedWorldStorage;
@@ -61,10 +65,29 @@ public final class StatSnapshots {
             Codec.unboundedMap(Codec.STRING, Codec.INT)
         );
 
-        public static final Codec<Snapshot> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+        /**
+         * Reads and writes snapshots. A snapshot that doesn't decode in full fails, rather than
+         * giving the part that does, as any stat it left out would count from 0.
+         */
+        public static final Codec<Snapshot> CODEC = whole(RecordCodecBuilder.create(instance -> instance.group(
             TimeCodecs.INSTANT.fieldOf("at").forGetter(Snapshot::at),
             VALUES_CODEC.fieldOf("values").forGetter(Snapshot::values)
-        ).apply(instance, Snapshot::new));
+        ).apply(instance, Snapshot::new)));
+
+        // The codec, but failing with no partial value whenever it gives an error. It's here, not
+        // in `StatSnapshots`, so making `CODEC` doesn't initialize `SNAPSHOTS`, which uses it.
+        private static <A> Codec<A> whole(Codec<A> codec) {
+            return Codec.of(codec, new Decoder<>() {
+                @Override
+                public <T> DataResult<Pair<A, T>> decode(DynamicOps<T> ops, T input) {
+                    final var result = codec.decode(ops, input);
+                    if (result instanceof DataResult.Error<Pair<A, T>> error) {
+                        return DataResult.error(error.messageSupplier());
+                    }
+                    return result;
+                }
+            });
+        }
     }
 
     private StatSnapshots() {}
@@ -122,7 +145,8 @@ public final class StatSnapshots {
      * files, which must all decode in full for anything to be deleted. If the holders' file is
      * missing or doesn't, nothing is deleted. If a held snapshot's file is missing or doesn't, an
      * error naming its holders is logged too, so older snapshots are kept for recovering it by
-     * hand.
+     * hand. Only files named as snapshots are ever deleted, so other files in their folder (e.g. a
+     * backup) are left alone.
      */
     public static void deleteUnheld(MinecraftServer server) {
         final var holders = HOLDERS.readSaved(server);
@@ -144,7 +168,7 @@ public final class StatSnapshots {
 
         try {
             SNAPSHOTS.savedKeys(server).stream()
-                .filter(key -> !held.contains(key))
+                .filter(key -> isSnapshotKey(key) && !held.contains(key))
                 .forEach(key -> SNAPSHOTS.remove(server, key));
         } catch (IOException e) {
             LOGGER.warn("Couldn't list the saved stat snapshots, so any nothing holds are left until the next start", e);
@@ -177,6 +201,15 @@ public final class StatSnapshots {
 
     private static String key(UUID id) {
         return id.toString();
+    }
+
+    // Whether the key is one a snapshot could have, i.e. a UUID as `key` writes it
+    private static boolean isSnapshotKey(String key) {
+        try {
+            return key(UUID.fromString(key)).equals(key);
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
     }
 
     // The stats, wrapped so they can't be changed through the snapshot, rather than copied, as
