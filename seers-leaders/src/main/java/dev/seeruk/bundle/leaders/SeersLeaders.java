@@ -20,6 +20,9 @@ public class SeersLeaders implements ModInitializer {
     public static final String MOD_ID = "seers-leaders";
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
+    // Halfway between Vanilla's autosaves, which are 5 minutes apart
+    private static final int AUTOSAVE_OFFSET_TICKS = 150 * SharedConstants.TICKS_PER_SECOND;
+
     public static Identifier id(String path) {
         return Identifier.fromNamespaceAndPath(MOD_ID, path);
     }
@@ -65,8 +68,10 @@ public class SeersLeaders implements ModInitializer {
         if (server.getTickCount() % SharedConstants.TICKS_PER_SECOND == 0) {
             Periods.endIfDue(server, config, clock);
         }
-        // Boards are refreshed less often, as reading every player's stats costs more
-        if (server.getTickCount() % (config.refreshSeconds() * SharedConstants.TICKS_PER_SECOND) == 0) {
+        // Boards are refreshed less often, as reading every player's stats costs more. They're kept
+        // off Vanilla's autosave ticks (every 5 minutes from start-up), so the two don't add up.
+        final var refreshTicks = config.refreshSeconds() * SharedConstants.TICKS_PER_SECOND;
+        if (server.getTickCount() % refreshTicks == AUTOSAVE_OFFSET_TICKS % refreshTicks) {
             Leaders.refresh(server, config);
         }
     }

@@ -44,7 +44,7 @@ public class LeadersBenchmark {
 
     @BenchmarkTest
     void rankingEveryCategory() {
-        for (final var players : List.of(50, 200, 500)) {
+        for (final var players : List.of(10, 50, 200, 500)) {
             final var stats = SyntheticStats.players(players, STATS_EACH, 1);
             Benchmark.time("leaders.rank_all." + players + "_players", () -> rankAll(stats));
         }
