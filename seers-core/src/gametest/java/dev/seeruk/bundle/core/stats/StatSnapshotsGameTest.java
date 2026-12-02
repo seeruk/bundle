@@ -45,7 +45,8 @@ public class StatSnapshotsGameTest {
 
         StatSnapshots.hold(server, "test:takes", at);
 
-        // A snapshot keeps stats as they were read, so ones gained after it's taken aren't in it
+        // A snapshot keeps stats as they were read, so stats gained after it's taken aren't in the
+        // snapshot
         player.awardStat(Stats.CUSTOM.get(Stats.JUMP), 2);
 
         final var snapshot = StatSnapshots.held(server, "test:takes");

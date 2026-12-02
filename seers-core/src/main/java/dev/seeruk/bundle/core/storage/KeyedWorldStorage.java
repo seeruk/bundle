@@ -71,7 +71,7 @@ public final class KeyedWorldStorage<T> {
     }
 
     /**
-     * Removes the key's value, and its file, so it no longer exists.
+     * Removes the key's value, and its file, so the key has no value.
      *
      * @param server The server whose world the data is saved with.
      * @param key    The key, as in {@link #get}.

@@ -1,6 +1,5 @@
 package dev.seeruk.bundle.leaders;
 
-import dev.seeruk.bundle.core.stats.StatSnapshots;
 import dev.seeruk.bundle.core.time.Schedule;
 import dev.seeruk.bundle.leaders.Leaderboard.Standing;
 import dev.seeruk.bundle.leaders.LeadersConfig.Period;
@@ -254,11 +253,7 @@ public class PeriodsGameTest {
 
             helper.assertValueEqual(periodEventsFor("used").size(), 1, "used period's events");
             helper.assertValueEqual(periodEventsFor("unused"), List.of(), "unused period's events");
-            helper.assertValueEqual(
-                StatSnapshots.held(server, SeersLeaders.MOD_ID + ":unused"),
-                Optional.empty(),
-                "unused period's snapshot"
-            );
+            helper.assertValueEqual(Periods.atStart(server, "unused"), Optional.empty(), "unused period's start");
         } finally {
             server.getScoreboard().removeObjective(objective);
         }

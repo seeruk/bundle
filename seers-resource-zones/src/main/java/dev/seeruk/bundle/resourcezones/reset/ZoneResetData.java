@@ -40,7 +40,7 @@ final class ZoneResetData extends SavedData {
     }
 
     /**
-     * Remembers the chunk as generated, and marks it to be saved if it's new.
+     * Remembers the chunk as generated, and marks the data to be saved if the chunk's new.
      */
     void rememberGenerated(ResourceKey<Level> dimension, ChunkPos chunk) {
         if (generated.computeIfAbsent(dimension, ignored -> ConcurrentHashMap.newKeySet()).add(chunk)) {
@@ -53,8 +53,8 @@ final class ZoneResetData extends SavedData {
     }
 
     /**
-     * Replaces the history with whatever {@code update} returns for a snapshot of it, and marks it
-     * to be saved if it changed.
+     * Replaces the history with what {@code update} returns for a snapshot of the history, and
+     * marks the data to be saved if the history changed.
      */
     void update(UnaryOperator<ResetHistory> update) {
         final var current = snapshot();

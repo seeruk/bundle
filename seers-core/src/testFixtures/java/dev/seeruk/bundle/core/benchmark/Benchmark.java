@@ -39,11 +39,11 @@ public final class Benchmark {
     }
 
     /**
-     * Times {@code code}: its first run, then its runs after a warm-up. Prints the result, and
-     * saves it as the last run when the benchmark task runs it.
+     * Times {@code code}: its first run, then its runs after a warm-up. Prints the result, and,
+     * when run by the benchmark task, saves the result as the last run.
      *
-     * @param name What's timed, e.g. {@code leaders.sum.500_players}. It names the file the result
-     *             is saved in, so it must be unique in the mod.
+     * @param name What's timed, e.g. {@code leaders.rank_all.500_players}. It names the file the
+     *             result is saved in, so the name must be unique in the mod.
      * @param code The code to time, returning whatever it works out.
      */
     public static Result time(String name, Supplier<?> code) {

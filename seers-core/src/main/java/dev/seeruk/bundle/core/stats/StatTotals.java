@@ -16,8 +16,8 @@ public final class StatTotals<K> {
     private final List<K> keys;
     private final List<StatSelection> selections;
 
-    // Which selections each stat is in, as indexes in `keys`, by the stat's name. Concurrent, as it
-    // can be used from any thread.
+    // Which selections each stat is in, as indexes in `keys`, by the stat's name. Concurrent, as a
+    // `StatTotals` can be used from any thread.
     private final Map<String, int[]> selectionsByStat = new ConcurrentHashMap<>();
 
     private StatTotals(List<K> keys, List<StatSelection> selections) {

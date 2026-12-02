@@ -43,6 +43,21 @@ public class ZoneExportsGameTest {
     }
 
     @GameTest
+    public void writesExportsInTheOrderTheyreAskedFor(GameTestHelper helper) throws IOException {
+        final var server = helper.getLevel().getServer();
+        final var dimension = dimension("ordered");
+        ResourceZones.add(server, dimension, new ChunkPos(1, 1));
+        ZoneExports.export(server, FOLDER, dimension);
+        ResourceZones.add(server, dimension, new ChunkPos(2, 2));
+
+        ZoneExports.export(server, FOLDER, dimension).join();
+
+        // The later export, with both chunks, is the one left
+        helper.assertValueEqual(read(helper, FOLDER, dimension), "0;0;1;1\n0;0;2;2\n", "file");
+        helper.succeed();
+    }
+
+    @GameTest
     public void writesTheConfiguredFolderWhenZonesChange(GameTestHelper helper) {
         final var folder = ModConfig.load(SeersResourceZones.MOD_ID, ResourceZonesConfig.CODEC).export().folder();
         final var dimension = dimension("changed");

@@ -41,7 +41,7 @@ public class KeyedWorldStorageGameTest {
         final var server = helper.getLevel().getServer();
         final var storage = storage("keyed_exists");
 
-        // Asking first remembers there's nothing, which setting it has to replace
+        // Asking first remembers the key has nothing, which setting the key has to replace
         helper.assertFalse(storage.exists(server, "1"), "Key existed before it was set");
         storage.get(server, "1");
         storage.set(server, "1", "set");
