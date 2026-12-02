@@ -4,6 +4,7 @@ import dev.seeruk.bundle.core.config.TestConfigs;
 import dev.seeruk.bundle.core.stats.StatSelection;
 import dev.seeruk.bundle.core.stats.StatUnit;
 import dev.seeruk.bundle.core.testing.EventLog;
+import dev.seeruk.bundle.core.testing.ListenerFailure;
 import dev.seeruk.bundle.digest.DigestConfig.StatGroup;
 import dev.seeruk.bundle.digest.DistributionConfig.Announcement;
 import dev.seeruk.bundle.digest.DistributionConfig.Issues;
@@ -53,11 +54,23 @@ public final class DigestFixtures implements ModInitializer {
     /** Where {@link #villager} puts its villager, in the test's structure. */
     public static final BlockPos VILLAGER = new BlockPos(2, 1, 2);
 
+    /** A group that makes a {@link DigestEvents#PUBLISHED} listener fail for any issue with it. */
+    public static final String FAILING_GROUP = "fails";
+
     private static final EventLog<Issue> PUBLISHED = new EventLog<>();
 
     @Override
     public void onInitialize() {
         DigestEvents.PUBLISHED.register((server, issue) -> PUBLISHED.record(issue));
+        // After the log, so it still records the issue
+        DigestEvents.PUBLISHED.register((server, issue) -> failIfFailingGroup(issue));
+    }
+
+    // Fails as a broken listener in another mod might, but only for issues with `FAILING_GROUP`
+    private static void failIfFailingGroup(Issue issue) {
+        if (issue.groups().containsKey(FAILING_GROUP)) {
+            throw new ListenerFailure();
+        }
     }
 
     /**
@@ -72,8 +85,16 @@ public final class DigestFixtures implements ModInitializer {
      * one group, called {@code test}, adding up the given objective's scores.
      */
     public static DigestConfig config(Objective objective) {
+        return config(objective, "test");
+    }
+
+    /**
+     * Like {@link #config(Objective)}, but with its group called {@code group}, e.g.
+     * {@link #FAILING_GROUP}.
+     */
+    public static DigestConfig config(Objective objective, String group) {
         return config(List.of(new StatGroup(
-            "test",
+            group,
             StatSelection.of(List.of("scoreboard:" + objective.getName())),
             StatUnit.COUNT
         )));

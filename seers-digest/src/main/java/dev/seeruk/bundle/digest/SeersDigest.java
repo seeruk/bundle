@@ -4,6 +4,7 @@ import dev.seeruk.bundle.core.api.PlayerEvents;
 import dev.seeruk.bundle.core.config.ConfigException;
 import dev.seeruk.bundle.core.config.ModConfig;
 import dev.seeruk.bundle.core.stats.AllPlayerStats;
+import dev.seeruk.bundle.core.tick.RetriedWork;
 import dev.seeruk.bundle.digest.api.DigestEvents;
 import dev.seeruk.bundle.digest.book.BookChecks;
 import dev.seeruk.bundle.digest.book.BookConfig;
@@ -39,6 +40,9 @@ import java.time.Clock;
 public class SeersDigest implements ModInitializer {
     public static final String MOD_ID = "seers-digest";
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
+
+    private static final RetriedWork ISSUE_CHECK = new RetriedWork(LOGGER, "The issue check");
+    private static final RetriedWork NIGHT_COUNT = new RetriedWork(LOGGER, "The night count");
 
     public static Identifier id(String path) {
         return Identifier.fromNamespaceAndPath(MOD_ID, path);
@@ -136,8 +140,8 @@ public class SeersDigest implements ModInitializer {
             // Within a second of the schedule. It's checked from ticks, rather than on start-up, so
             // an issue due while the server was stopped is only published once every mod has
             // started, and can listen for it.
-            schedule.publishIfDue(server);
-            DigestStats.recordNightSecond(server, config.nightHours(), clock);
+            ISSUE_CHECK.run(() -> schedule.publishIfDue(server));
+            NIGHT_COUNT.run(() -> DigestStats.recordNightSecond(server, config.nightHours(), clock));
         }
     }
 

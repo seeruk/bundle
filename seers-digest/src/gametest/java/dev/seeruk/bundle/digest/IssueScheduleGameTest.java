@@ -1,5 +1,6 @@
 package dev.seeruk.bundle.digest;
 
+import dev.seeruk.bundle.core.testing.ListenerFailure;
 import dev.seeruk.bundle.digest.api.Issue;
 import dev.seeruk.bundle.digest.api.Issue.PlayerTotal;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -23,6 +24,7 @@ import static dev.seeruk.bundle.core.testing.StatScores.setScore;
 import static dev.seeruk.bundle.core.testing.TestPlayers.player;
 import static dev.seeruk.bundle.core.testing.TestTimes.at;
 import static dev.seeruk.bundle.core.testing.TestTimes.uniqueDay;
+import static dev.seeruk.bundle.digest.DigestFixtures.FAILING_GROUP;
 import static dev.seeruk.bundle.digest.DigestFixtures.book;
 import static dev.seeruk.bundle.digest.DigestFixtures.config;
 import static dev.seeruk.bundle.digest.DigestFixtures.latestIssue;
@@ -86,6 +88,39 @@ public class IssueScheduleGameTest {
             helper.assertValueEqual(issue.started(), day.toInstant(), "started");
             helper.assertValueEqual(issue.ended(), sixPm(day.plusDays(1)), "ended");
             helper.assertValueEqual(total(issue, player), Optional.of(5L), "total");
+            helper.assertValueEqual(publishedAs(issue.number()), List.of(issue), "published");
+        } finally {
+            server.getScoreboard().removeObjective(objective);
+        }
+
+        helper.succeed();
+    }
+
+    @GameTest
+    public void listenerFailingDoesNotPublishTheIssueAgain(GameTestHelper helper) {
+        final var server = helper.getLevel().getServer();
+        final var day = uniqueDay();
+        final var objective = addObjective(server, "issue_schedule_failing");
+        final var config = config(objective, FAILING_GROUP);
+        final var player = player(helper);
+
+        try {
+            schedule(config, "failing", at(day)).publishIfDue(server);
+            setScore(player, objective, 1);
+
+            // The listener fails once the next issue has started, so checking again, as the next
+            // second would, finds nothing due
+            final var due = schedule(config, "failing", at(day.plusDays(1)));
+            try {
+                due.publishIfDue(server);
+                helper.fail("The listener didn't fail");
+            } catch (ListenerFailure e) {
+                // As expected
+            }
+            final var issue = latestIssue(server);
+            due.publishIfDue(server);
+
+            helper.assertValueEqual(Archive.nextIssueNumber(server), issue.number() + 1, "next number");
             helper.assertValueEqual(publishedAs(issue.number()), List.of(issue), "published");
         } finally {
             server.getScoreboard().removeObjective(objective);

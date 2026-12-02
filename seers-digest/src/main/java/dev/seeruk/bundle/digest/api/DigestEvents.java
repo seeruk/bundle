@@ -9,7 +9,8 @@ import net.minecraft.server.MinecraftServer;
  */
 public final class DigestEvents {
     /**
-     * Fired when an issue is published, if anyone was active since the last one.
+     * Fired when an issue is published, once the next issue has started, if anyone was active
+     * since the last one.
      */
     public static final Event<Published> PUBLISHED = EventFactory.createArrayBacked(
         Published.class,

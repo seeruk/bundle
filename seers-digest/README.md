@@ -196,7 +196,8 @@ Commands are only for admins (permission level 2).
 
 #### DigestEvents.PUBLISHED
 
-Fired when an issue is published. It's not fired if nobody was active, as nothing is published.
+Fired when an issue is published, once the next issue has started. It's not fired if nobody was
+active, as nothing is published.
 
 ```
 dev.seeruk.bundle.digest.api.DigestEvents.PUBLISHED
