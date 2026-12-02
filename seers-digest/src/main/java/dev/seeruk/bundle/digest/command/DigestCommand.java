@@ -56,17 +56,18 @@ public final class DigestCommand {
         DigestConfig config,
         BookConfig book,
         DistributionConfig distribution,
+        IssueSchedule schedule,
         Clock clock
     ) {
         NamespacedCommands.register(
             dispatcher, SeersDigest.MOD_ID, NAME, name -> Commands.literal(name)
                 .requires(ADMIN)
                 .then(Commands.literal("publish")
-                    .executes(CommandExecutors.logged(context -> publish(context, config, book, clock))))
+                    .executes(CommandExecutors.logged(context -> publish(context, schedule))))
                 .then(Commands.literal("list")
                     .executes(CommandExecutors.logged(context -> list(context, clock))))
                 .then(Commands.literal("book")
-                    .executes(CommandExecutors.logged(context -> givePreview(context, config, book, clock)))
+                    .executes(CommandExecutors.logged(context -> givePreview(context, config, book, schedule)))
                     .then(Commands.argument("number", IntegerArgumentType.integer(1))
                         .executes(CommandExecutors.logged(context -> giveIssue(
                             context,
@@ -90,16 +91,9 @@ public final class DigestCommand {
         );
     }
 
-    private static int publish(CommandContext<CommandSourceStack> context, DigestConfig config, BookConfig book, Clock clock) {
+    private static int publish(CommandContext<CommandSourceStack> context, IssueSchedule schedule) {
         final var source = context.getSource();
-        final var server = source.getServer();
-        final var published = IssueSchedule.publishNow(
-            server,
-            config,
-            book,
-            issue -> DigestBooks.layOutForPublishing(server, config, book, issue),
-            clock
-        );
+        final var published = schedule.publishNow(source.getServer());
         return published
             .map(issue -> succeedAndBroadcast(
                 source, TextParsers.parseAsTrusted(
@@ -140,12 +134,12 @@ public final class DigestCommand {
         CommandContext<CommandSourceStack> context,
         DigestConfig config,
         BookConfig book,
-        Clock clock
+        IssueSchedule schedule
     )
         throws CommandSyntaxException {
         final var source = context.getSource();
         final var player = source.getPlayerOrException();
-        final var upcoming = IssueSchedule.upcoming(source.getServer(), config, book, clock);
+        final var upcoming = schedule.upcoming(source.getServer());
         if (upcoming.isEmpty()) {
             return succeed(
                 source, TextParsers.parseAsTrusted(

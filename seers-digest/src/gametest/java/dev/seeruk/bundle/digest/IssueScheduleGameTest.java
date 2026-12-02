@@ -5,16 +5,18 @@ import dev.seeruk.bundle.digest.api.Issue.PlayerTotal;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.Filterable;
 import net.minecraft.world.item.component.WrittenBookContent;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.function.Function;
+import java.util.function.BiFunction;
 
 import static dev.seeruk.bundle.core.testing.StatScores.addObjective;
 import static dev.seeruk.bundle.core.testing.StatScores.setScore;
@@ -27,19 +29,24 @@ import static dev.seeruk.bundle.digest.DigestFixtures.latestIssue;
 import static dev.seeruk.bundle.digest.DigestFixtures.publishedAs;
 
 public class IssueScheduleGameTest {
-    // Issues are published every day at 18:00 (see TestTimes.DAILY), and each check is given a
-    // clock fixed at a time (see TestTimes.at), so these don't depend on the real clock. Each test
-    // uses its own period and day. The rules for when periods start and end are tested in core's
-    // StatPeriodsGameTest.
+    // Issues are published every day at 18:00 (see TestTimes.DAILY), and each check uses a
+    // schedule with a clock fixed at a time (see TestTimes.at), so these don't depend on the real
+    // clock. Each test uses its own period and day. The rules for when periods start and end are
+    // tested in core's StatPeriodsGameTest.
 
     // Each issue's book, titled with its number
-    private static final Function<Issue, WrittenBookContent> BOOKS = issue -> new WrittenBookContent(
+    private static final BiFunction<MinecraftServer, Issue, WrittenBookContent> BOOKS = (server, issue) -> new WrittenBookContent(
         Filterable.passThrough(issue.title() + " #" + issue.number()),
         issue.author(),
         0,
         List.of(),
         true
     );
+
+    // A schedule for the test's own period, with the clock fixed at a time
+    private static IssueSchedule schedule(DigestConfig config, String period, Clock clock) {
+        return new IssueSchedule(config, book(), BOOKS, period, clock);
+    }
 
     // That day's 18:00, when an issue is published
     private static Instant sixPm(ZonedDateTime day) {
@@ -68,11 +75,11 @@ public class IssueScheduleGameTest {
         final var player = player(helper);
 
         try {
-            IssueSchedule.publishIfDue(server, config, book(), BOOKS, "scheduled", at(day));
+            schedule(config, "scheduled", at(day)).publishIfDue(server);
             setScore(player, objective, 5);
 
             // The next day's 18:00 has passed, so the issue is published
-            IssueSchedule.publishIfDue(server, config, book(), BOOKS, "scheduled", at(day.plusDays(1)));
+            schedule(config, "scheduled", at(day.plusDays(1))).publishIfDue(server);
 
             final var issue = latestIssue(server);
             // The first issue started counting when the schedule was first checked
@@ -96,16 +103,16 @@ public class IssueScheduleGameTest {
         final var player = player(helper);
 
         try {
-            IssueSchedule.publishIfDue(server, config, book(), BOOKS, "publish_now", at(day));
+            schedule(config, "publish_now", at(day)).publishIfDue(server);
             setScore(player, objective, 3);
 
-            final var issue = IssueSchedule.publishNow(server, config, book(), BOOKS, "publish_now", at(day.plusHours(1)))
+            final var issue = schedule(config, "publish_now", at(day.plusHours(1))).publishNow(server)
                 .orElseThrow();
 
             helper.assertValueEqual(issue.ended(), day.plusHours(1).toInstant(), "ended");
             helper.assertValueEqual(total(issue, player), Optional.of(3L), "total");
             helper.assertValueEqual(Archive.get(server, issue.number()), Optional.of(issue), "archived");
-            helper.assertValueEqual(Archive.book(server, issue.number()), Optional.of(BOOKS.apply(issue)), "book");
+            helper.assertValueEqual(Archive.book(server, issue.number()), Optional.of(BOOKS.apply(server, issue)), "book");
         } finally {
             server.getScoreboard().removeObjective(objective);
         }
@@ -123,9 +130,9 @@ public class IssueScheduleGameTest {
         try {
             // Starting the issue forgets any moments still pending from elsewhere, and nothing can
             // change between these, as they're in the same tick
-            IssueSchedule.publishIfDue(server, config, book(), BOOKS, "empty", at(day));
+            schedule(config, "empty", at(day)).publishIfDue(server);
             final var next = Archive.nextIssueNumber(server);
-            final var issue = IssueSchedule.publishNow(server, config, book(), BOOKS, "empty", at(day.plusHours(1)));
+            final var issue = schedule(config, "empty", at(day.plusHours(1))).publishNow(server);
 
             helper.assertValueEqual(issue, Optional.empty(), "issue");
             helper.assertValueEqual(Archive.nextIssueNumber(server), next, "next number");
@@ -145,11 +152,11 @@ public class IssueScheduleGameTest {
         final var player = player(helper);
 
         try {
-            IssueSchedule.publishIfDue(server, config, book(), BOOKS, "numbers", at(day));
+            schedule(config, "numbers", at(day)).publishIfDue(server);
             setScore(player, objective, 1);
-            final var first = IssueSchedule.publishNow(server, config, book(), BOOKS, "numbers", at(day.plusHours(1))).orElseThrow();
+            final var first = schedule(config, "numbers", at(day.plusHours(1))).publishNow(server).orElseThrow();
             setScore(player, objective, 2);
-            final var second = IssueSchedule.publishNow(server, config, book(), BOOKS, "numbers", at(day.plusHours(2))).orElseThrow();
+            final var second = schedule(config, "numbers", at(day.plusHours(2))).publishNow(server).orElseThrow();
 
             helper.assertValueEqual(second.number(), first.number() + 1, "second number");
         } finally {
@@ -168,12 +175,12 @@ public class IssueScheduleGameTest {
         final var existing = player(helper);
 
         try {
-            IssueSchedule.publishIfDue(server, config, book(), BOOKS, "new", at(day));
+            schedule(config, "new", at(day)).publishIfDue(server);
             final var joined = player(helper);
             setScore(existing, objective, 1);
             setScore(joined, objective, 1);
 
-            final var issue = IssueSchedule.publishNow(server, config, book(), BOOKS, "new", at(day.plusHours(1))).orElseThrow();
+            final var issue = schedule(config, "new", at(day.plusHours(1))).publishNow(server).orElseThrow();
 
             helper.assertTrue(issue.activePlayers().contains(existing.getUUID()), "Existing player should be active");
             helper.assertTrue(issue.newPlayers().contains(joined.getUUID()), "Player who joined should be new");
@@ -195,21 +202,21 @@ public class IssueScheduleGameTest {
         final var after = player(helper);
 
         try {
-            IssueSchedule.publishIfDue(server, config, book(), BOOKS, "moments", at(day));
+            schedule(config, "moments", at(day)).publishIfDue(server);
             Moments.recordDeath(
                 before,
                 helper.getLevel().damageSources().fall(),
                 Component.literal("Fell"),
                 at(day.plusMinutes(30))
             );
-            final var first = IssueSchedule.publishNow(server, config, book(), BOOKS, "moments", at(day.plusHours(1))).orElseThrow();
+            final var first = schedule(config, "moments", at(day.plusHours(1))).publishNow(server).orElseThrow();
             Moments.recordDeath(
                 after,
                 helper.getLevel().damageSources().fall(),
                 Component.literal("Fell"),
                 at(day.plusMinutes(90))
             );
-            final var second = IssueSchedule.publishNow(server, config, book(), BOOKS, "moments", at(day.plusHours(2))).orElseThrow();
+            final var second = schedule(config, "moments", at(day.plusHours(2))).publishNow(server).orElseThrow();
 
             helper.assertValueEqual(diedIn(first), List.of(before.getUUID()), "died in the first issue");
             helper.assertValueEqual(diedIn(second), List.of(after.getUUID()), "died in the second issue");
@@ -237,7 +244,7 @@ public class IssueScheduleGameTest {
                 Component.literal("Fell"),
                 at(day.minusMinutes(30))
             );
-            IssueSchedule.publishIfDue(server, config, book(), BOOKS, "forget", at(day));
+            schedule(config, "forget", at(day)).publishIfDue(server);
             Moments.recordDeath(
                 after,
                 helper.getLevel().damageSources().fall(),
@@ -245,7 +252,7 @@ public class IssueScheduleGameTest {
                 at(day.plusMinutes(30))
             );
 
-            final var issue = IssueSchedule.publishNow(server, config, book(), BOOKS, "forget", at(day.plusHours(1))).orElseThrow();
+            final var issue = schedule(config, "forget", at(day.plusHours(1))).publishNow(server).orElseThrow();
 
             helper.assertValueEqual(diedIn(issue), List.of(after.getUUID()), "died in the issue");
         } finally {

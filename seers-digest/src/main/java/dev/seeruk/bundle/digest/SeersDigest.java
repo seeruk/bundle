@@ -50,6 +50,7 @@ public class SeersDigest implements ModInitializer {
         final var book = ModConfig.load(MOD_ID, BookConfig.FILE, BookConfig.CODEC);
         final var distribution = ModConfig.load(MOD_ID, DistributionConfig.FILE, DistributionConfig.CODEC);
         final var clock = Clock.system(config.timezone());
+        final var schedule = IssueSchedule.of(config, book, clock);
 
         final var unknownGroups = book.unknownGroups(config.groups());
         if (!unknownGroups.isEmpty()) {
@@ -75,10 +76,10 @@ public class SeersDigest implements ModInitializer {
         DigestBooks.warmUp(config, book);
 
         CommandRegistrationCallback.EVENT.register((dispatcher, buildContext, selection) ->
-            DigestCommand.register(dispatcher, config, book, distribution, clock));
+            DigestCommand.register(dispatcher, config, book, distribution, schedule, clock));
 
-        ServerLifecycleEvents.SERVER_STARTED.register(server -> onServerStarted(server, config, book));
-        ServerTickEvents.END_SERVER_TICK.register(server -> onEndServerTick(server, config, book, clock));
+        ServerLifecycleEvents.SERVER_STARTED.register(server -> onServerStarted(server, schedule));
+        ServerTickEvents.END_SERVER_TICK.register(server -> onEndServerTick(server, config, schedule, clock));
 
         DigestEvents.PUBLISHED.register((server, issue) ->
             IssueAnnouncements.announcePublished(server, distribution, issue));
@@ -114,14 +115,19 @@ public class SeersDigest implements ModInitializer {
             LOGGER.warn("Group '{}' uses '{}', which isn't a stat (yet), so it's counted as 0", group.id(), name)));
     }
 
-    private static void onServerStarted(MinecraftServer server, DigestConfig config, BookConfig book) {
+    private static void onServerStarted(MinecraftServer server, IssueSchedule schedule) {
         IssueSchedule.forgetOldPeriods(server);
         DigestStats.ensureObjectives(server);
         Moments.seed(server);
-        Archive.addMissingBooks(server, issue -> DigestBooks.layOutForPublishing(server, config, book, issue));
+        schedule.layOutMissingBooks(server);
     }
 
-    private static void onEndServerTick(MinecraftServer server, DigestConfig config, BookConfig book, Clock clock) {
+    private static void onEndServerTick(
+        MinecraftServer server,
+        DigestConfig config,
+        IssueSchedule schedule,
+        Clock clock
+    ) {
         // On the first tick, rather than on start-up, as other mods make their objectives then
         if (server.getTickCount() == 1) {
             warnAboutUnknownStats(server, config);
@@ -130,13 +136,7 @@ public class SeersDigest implements ModInitializer {
             // Within a second of the schedule. It's checked from ticks, rather than on start-up, so
             // an issue due while the server was stopped is only published once every mod has
             // started, and can listen for it.
-            IssueSchedule.publishIfDue(
-                server,
-                config,
-                book,
-                issue -> DigestBooks.layOutForPublishing(server, config, book, issue),
-                clock
-            );
+            schedule.publishIfDue(server);
             DigestStats.recordNightSecond(server, config.nightHours(), clock);
         }
     }

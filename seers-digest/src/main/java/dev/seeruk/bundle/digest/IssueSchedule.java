@@ -6,6 +6,7 @@ import dev.seeruk.bundle.core.stats.StatPeriods;
 import dev.seeruk.bundle.digest.api.DigestEvents;
 import dev.seeruk.bundle.digest.api.Issue;
 import dev.seeruk.bundle.digest.book.BookConfig;
+import dev.seeruk.bundle.digest.book.DigestBooks;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.component.WrittenBookContent;
 
@@ -17,21 +18,64 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.Function;
+import java.util.function.BiFunction;
 
 import static dev.seeruk.bundle.digest.SeersDigest.MOD_ID;
 
 /**
  * The schedule issues are published on. Each issue covers everything since the one before it,
- * kept as a period (see {@link StatPeriods}) that ends when the issue is published.
+ * kept as a period (see {@link StatPeriods}) that ends when the issue is published. Issues are
+ * published under the book's title and author.
  */
 public final class IssueSchedule {
-    // The period the current issue covers. Tests use their own, so they don't affect it.
+    // The period the current issue covers
     static final String ISSUE = "issue";
 
     private static final StatPeriods PERIODS = StatPeriods.of(MOD_ID);
 
-    private IssueSchedule() {}
+    private final DigestConfig config;
+    private final BookConfig book;
+    private final BiFunction<MinecraftServer, Issue, WrittenBookContent> books;
+    private final String period;
+    private final Clock clock;
+
+    /**
+     * A schedule covering any period, with any books. Tests use their own period and books, so
+     * they don't affect the current issue, or lay out real books.
+     *
+     * @param config The digest's config.
+     * @param book   The book's config.
+     * @param books  Gives each issue's book as it's published.
+     * @param period The period issues cover.
+     * @param clock  Says what time it is, in the schedule's time zone.
+     */
+    IssueSchedule(
+        DigestConfig config,
+        BookConfig book,
+        BiFunction<MinecraftServer, Issue, WrittenBookContent> books,
+        String period,
+        Clock clock
+    ) {
+        this.config = config;
+        this.book = book;
+        this.books = books;
+        this.period = period;
+        this.clock = clock;
+    }
+
+    /**
+     * The digest's schedule, covering the current issue, with each issue's book laid out from the
+     * config as it's published.
+     */
+    public static IssueSchedule of(DigestConfig config, BookConfig book, Clock clock) {
+        return new IssueSchedule(
+            config,
+            book,
+            (server, issue) -> DigestBooks.layOutForPublishing(server, config, book, issue),
+            ISSUE,
+            clock
+        );
+    }
 
     /**
      * Forgets periods other than the current issue's, e.g. ones tests used, so their snapshots can
@@ -42,83 +86,52 @@ public final class IssueSchedule {
     }
 
     /**
-     * Publishes the current issue if the schedule has come round since it started (see
-     * {@link StatPeriods#endIfDue}), under the book's title and author, with its book from
-     * {@code books}. Every issue, the first included, starts with no moments, as it only counts
-     * what happens from when it starts.
+     * Publishes the issue if the schedule has come round since it started (see
+     * {@link StatPeriods#endIfDue}). Every issue, the first included, starts with no moments, as it
+     * only counts what happens from when it starts.
      */
-    public static void publishIfDue(
-        MinecraftServer server,
-        DigestConfig config,
-        BookConfig book,
-        Function<Issue, WrittenBookContent> books,
-        Clock clock
-    ) {
-        publishIfDue(server, config, book, books, ISSUE, clock);
-    }
-
-    /**
-     * Publishes the current issue now, rather than when the schedule says, under the book's title
-     * and author, with its book from {@code books}, if anyone's been active since the last one. The
-     * next issue then covers from now, starting with no moments.
-     */
-    public static Optional<Issue> publishNow(
-        MinecraftServer server,
-        DigestConfig config,
-        BookConfig book,
-        Function<Issue, WrittenBookContent> books,
-        Clock clock
-    ) {
-        return publishNow(server, config, book, books, ISSUE, clock);
-    }
-
-    /**
-     * The current issue as it would be if it were published now, under the book's title and author,
-     * without publishing it, if the current issue has started and anyone's been active since the
-     * last one.
-     */
-    public static Optional<Issue> upcoming(MinecraftServer server, DigestConfig config, BookConfig book, Clock clock) {
-        final var now = clock.instant().truncatedTo(ChronoUnit.SECONDS);
-        return PERIODS.started(server, ISSUE)
-            .flatMap(started -> build(server, config, book, ISSUE, started, now, AllPlayerStats.read(server)));
-    }
-
-    static StatPeriods.Outcome publishIfDue(
-        MinecraftServer server,
-        DigestConfig config,
-        BookConfig book,
-        Function<Issue, WrittenBookContent> books,
-        String period,
-        Clock clock
-    ) {
+    public void publishIfDue(MinecraftServer server) {
         // Read once, only if the issue starts or ends, and shared with the issue it ends with
         final var stats = Suppliers.memoize(() -> AllPlayerStats.read(server));
         final var outcome = PERIODS.endIfDue(
-            server, period, config.schedule(), clock, stats, ended ->
-                publish(server, config, book, books, period, ended, stats.get())
+            server, period, config.schedule(), clock, stats, ended -> publish(server, ended, stats.get())
         );
         forgetMomentsIfStarted(server, outcome);
-        return outcome;
     }
 
-    static Optional<Issue> publishNow(
-        MinecraftServer server,
-        DigestConfig config,
-        BookConfig book,
-        Function<Issue, WrittenBookContent> books,
-        String period,
-        Clock clock
-    ) {
-        // The issue is made while the period ends, before the next starts, as that's when its stats
-        // can still be counted (see StatPeriods#endNow). It's kept here to be returned afterwards.
+    /**
+     * Publishes the issue now, rather than when the schedule says, if anyone's been active since
+     * the last one. The next issue then covers from now, starting with no moments.
+     */
+    public Optional<Issue> publishNow(MinecraftServer server) {
+        // The issue's published while the period ends (see `publish`), so the published issue is
+        // kept here to be returned afterwards
         final var published = new AtomicReference<Issue>();
         final var stats = Suppliers.memoize(() -> AllPlayerStats.read(server));
         final var outcome = PERIODS.endNow(
             server, period, config.schedule(), clock, stats, ended ->
-                publish(server, config, book, books, period, ended, stats.get()).ifPresent(published::set)
+                publish(server, ended, stats.get()).ifPresent(published::set)
         );
         forgetMomentsIfStarted(server, outcome);
         return Optional.ofNullable(published.get());
+    }
+
+    /**
+     * Lays out and saves a book for each published issue without one, e.g. because the server
+     * stopped before it was saved (see {@link Archive#addMissingBooks}).
+     */
+    public void layOutMissingBooks(MinecraftServer server) {
+        Archive.addMissingBooks(server, issue -> books.apply(server, issue));
+    }
+
+    /**
+     * The issue as it would be if it were published now, without publishing it, if it has started
+     * and anyone's been active since the last one.
+     */
+    public Optional<Issue> upcoming(MinecraftServer server) {
+        final var now = clock.instant().truncatedTo(ChronoUnit.SECONDS);
+        return PERIODS.started(server, period)
+            .flatMap(started -> build(server, started, now, AllPlayerStats.read(server)));
     }
 
     // A new issue has started if the last ended, or if it started without one before it. Either
@@ -129,19 +142,23 @@ public final class IssueSchedule {
         }
     }
 
-    // Makes the issue, then archives it with its book and fires the event, unless nobody was active
-    private static Optional<Issue> publish(
+    // Makes the issue, then archives it with its book and fires the event, unless nobody was
+    // active. Publishing happens in this order:
+    // 1. Players' stats are read, once.
+    // 2. The period ends, and calls this while its snapshot still stands for when it started, so
+    //    the issue counts the stats since then, and the moments pending since then.
+    // 3. The next period starts from the same stats read in 1, so nothing is counted twice or
+    //    missed.
+    // 4. The pending moments are forgotten (see `forgetMomentsIfStarted`), so the next issue
+    //    starts with none.
+    private Optional<Issue> publish(
         MinecraftServer server,
-        DigestConfig config,
-        BookConfig book,
-        Function<Issue, WrittenBookContent> books,
-        String period,
         StatPeriods.Ended ended,
         Map<UUID, Map<String, Integer>> stats
     ) {
-        final var issue = build(server, config, book, period, ended.started(), ended.ended(), stats);
+        final var issue = build(server, ended.started(), ended.ended(), stats);
         issue.ifPresent(found -> {
-            Archive.add(server, found, books.apply(found));
+            Archive.add(server, found, books.apply(server, found));
             DigestEvents.PUBLISHED.invoker().onPublished(server, found);
         });
         return issue;
@@ -149,11 +166,8 @@ public final class IssueSchedule {
 
     // The issue covering the period from `started` to `ended`, numbered after the latest, from
     // players' stats as they are at `ended`, unless nobody was active
-    private static Optional<Issue> build(
+    private Optional<Issue> build(
         MinecraftServer server,
-        DigestConfig config,
-        BookConfig book,
-        String period,
         Instant started,
         Instant ended,
         Map<UUID, Map<String, Integer>> stats
