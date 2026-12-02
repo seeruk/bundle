@@ -8,11 +8,12 @@ import net.minecraft.world.level.saveddata.SavedDataType;
 import net.minecraft.world.level.storage.SavedDataStorage;
 
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+
+import static dev.seeruk.bundle.core.SeersCore.LOGGER;
 
 /**
  * Server-wide data that's saved with the world, like {@link WorldStorage}, but with a value for
@@ -71,7 +72,8 @@ public final class KeyedWorldStorage<T> {
     }
 
     /**
-     * Removes the key's value, and its file, so the key has no value.
+     * Removes the key's value, and its file, so the key has no value. If the file can't be deleted,
+     * a warning is logged, and the value comes back the next time the server starts.
      *
      * @param server The server whose world the data is saved with.
      * @param key    The key, as in {@link #get}.
@@ -81,10 +83,11 @@ public final class KeyedWorldStorage<T> {
         final var type = type(key);
         // Remembered as having nothing, as Vanilla does for data with no file
         storage.getCache().put(type, Optional.empty());
+        final var file = storage.invokeGetDataFile(type.id());
         try {
-            Files.deleteIfExists(storage.invokeGetDataFile(type.id()));
+            Files.deleteIfExists(file);
         } catch (IOException e) {
-            throw new UncheckedIOException(e);
+            LOGGER.warn("Couldn't delete {}, so it's been left behind", file, e);
         }
     }
 
