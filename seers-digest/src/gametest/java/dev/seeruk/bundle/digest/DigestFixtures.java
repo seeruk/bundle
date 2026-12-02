@@ -20,6 +20,7 @@ import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.npc.villager.Villager;
@@ -157,6 +158,13 @@ public final class DigestFixtures implements ModInitializer {
         );
         Archive.add(server, issue, DigestBooks.layOutForPublishing(server, config(), book(), issue));
         return issue.number();
+    }
+
+    /**
+     * The latest issue, in full. Throws if no issue has been published.
+     */
+    public static Issue latestIssue(MinecraftServer server) {
+        return Archive.get(server, Archive.latest(server).orElseThrow().number()).orElseThrow();
     }
 
     /**

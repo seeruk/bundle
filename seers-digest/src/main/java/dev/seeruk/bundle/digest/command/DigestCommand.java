@@ -117,7 +117,7 @@ public final class DigestCommand {
     private static int giveIssue(CommandContext<CommandSourceStack> context, int number) throws CommandSyntaxException {
         final var source = context.getSource();
         final var player = source.getPlayerOrException();
-        if (Archive.get(source.getServer(), number).isEmpty()) {
+        if (!Archive.exists(source.getServer(), number)) {
             return fail(source, TextParsers.parseAsTrusted("<red>There's no issue #%d</red>".formatted(number)));
         }
 

@@ -23,6 +23,7 @@ import static dev.seeruk.bundle.core.testing.TestTimes.at;
 import static dev.seeruk.bundle.core.testing.TestTimes.uniqueDay;
 import static dev.seeruk.bundle.digest.DigestFixtures.book;
 import static dev.seeruk.bundle.digest.DigestFixtures.config;
+import static dev.seeruk.bundle.digest.DigestFixtures.latestIssue;
 import static dev.seeruk.bundle.digest.DigestFixtures.publishedAs;
 
 public class IssueScheduleGameTest {
@@ -73,7 +74,7 @@ public class IssueScheduleGameTest {
             // The next day's 18:00 has passed, so the issue is published
             IssueSchedule.publishIfDue(server, config, book(), BOOKS, "scheduled", at(day.plusDays(1)));
 
-            final var issue = Archive.latest(server).orElseThrow();
+            final var issue = latestIssue(server);
             // The first issue started counting when the schedule was first checked
             helper.assertValueEqual(issue.started(), day.toInstant(), "started");
             helper.assertValueEqual(issue.ended(), sixPm(day.plusDays(1)), "ended");

@@ -42,6 +42,17 @@ public class ArchiveGameTest {
     }
 
     @GameTest
+    public void onlyAddedIssuesExist(GameTestHelper helper) {
+        final var server = helper.getLevel().getServer();
+        final var added = issue(server);
+        Archive.add(server, added, book("Added"));
+
+        helper.assertTrue(Archive.exists(server, added.number()), "Added issue doesn't exist");
+        helper.assertFalse(Archive.exists(server, added.number() + 1), "Next issue exists");
+        helper.succeed();
+    }
+
+    @GameTest
     public void keepsEachIssueAndWhatsShownAboutIt(GameTestHelper helper) {
         final var server = helper.getLevel().getServer();
         final var first = issue(server);
@@ -51,7 +62,7 @@ public class ArchiveGameTest {
 
         final var summaries = Archive.summaries(server);
         helper.assertValueEqual(Archive.get(server, first.number()), Optional.of(first), "first");
-        helper.assertValueEqual(Archive.latest(server), Optional.of(second), "latest");
+        helper.assertValueEqual(Archive.latest(server), Optional.of(IssueSummary.of(second)), "latest");
         helper.assertValueEqual(
             summaries.subList(summaries.size() - 2, summaries.size()),
             List.of(IssueSummary.of(first), IssueSummary.of(second)),

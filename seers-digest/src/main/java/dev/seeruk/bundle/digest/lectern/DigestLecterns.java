@@ -97,12 +97,12 @@ public final class DigestLecterns {
             return;
         }
 
-        final var issue = latest.get();
+        final var number = latest.get().number();
         player.openMenu(new SimpleMenuProvider(
             (containerId, inventory, opener) -> new DigestLecternMenu(
                 containerId,
                 pos,
-                issue,
+                number,
                 copy.get(),
                 distribution.copiesPerPlayer(),
                 distribution.messages()

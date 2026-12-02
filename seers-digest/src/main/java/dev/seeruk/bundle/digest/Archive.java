@@ -44,16 +44,23 @@ public final class Archive {
         return SUMMARIES.get(server);
     }
 
-    public static Optional<Issue> latest(MinecraftServer server) {
+    /**
+     * What's shown about the latest issue, if any have been published.
+     */
+    public static Optional<IssueSummary> latest(MinecraftServer server) {
         final var summaries = summaries(server);
-        if (summaries.isEmpty()) {
-            return Optional.empty();
-        }
-        return get(server, summaries.getLast().number());
+        return summaries.isEmpty() ? Optional.empty() : Optional.of(summaries.getLast());
     }
 
     public static Optional<Issue> get(MinecraftServer server, int number) {
         return ISSUES.get(server, key(number));
+    }
+
+    /**
+     * Whether the numbered issue has been published, without loading it.
+     */
+    public static boolean exists(MinecraftServer server, int number) {
+        return ISSUES.exists(server, key(number));
     }
 
     /**

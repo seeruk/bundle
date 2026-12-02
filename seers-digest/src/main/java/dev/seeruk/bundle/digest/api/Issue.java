@@ -114,6 +114,9 @@ public record Issue(
         }
 
         public Moments withFirsts(List<First> added) {
+            if (added.isEmpty()) {
+                return this;
+            }
             return new Moments(deaths, advancements, append(firsts, added));
         }
 

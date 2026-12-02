@@ -26,6 +26,7 @@ import static dev.seeruk.bundle.core.testing.TestPlayers.player;
 import static dev.seeruk.bundle.core.testing.TestPlayers.systemMessages;
 import static dev.seeruk.bundle.digest.DigestFixtures.LECTERN;
 import static dev.seeruk.bundle.digest.DigestFixtures.forgetBook;
+import static dev.seeruk.bundle.digest.DigestFixtures.latestIssue;
 import static dev.seeruk.bundle.digest.DigestFixtures.playerFacingLectern;
 import static dev.seeruk.bundle.digest.DigestFixtures.playerFacingVillager;
 import static dev.seeruk.bundle.digest.DigestFixtures.publish;
@@ -69,7 +70,7 @@ public class DigestCommandGameTest {
         );
 
         helper.assertValueEqual(executeAsAdmin(helper, player, DigestCommand.NAME + " publish"), 1, "result");
-        final var died = Archive.latest(server).orElseThrow().moments().deaths().stream().map(Issue.Death::player).toList();
+        final var died = latestIssue(server).moments().deaths().stream().map(Issue.Death::player).toList();
         helper.assertValueEqual(died, List.of(player.getUUID()), "died in the published issue");
         helper.succeed();
     }
