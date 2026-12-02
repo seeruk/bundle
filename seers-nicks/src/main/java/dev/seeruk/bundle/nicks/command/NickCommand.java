@@ -115,6 +115,11 @@ public final class NickCommand {
                     "<red>Nicknames can't start or end with spaces</red>"
                 )
             );
+            case NickEditResult.InvisibleCharacters _ -> fail(
+                context.getSource(), TextParsers.parseAsTrusted(
+                    "<red>Nicknames can't have invisible characters in them, e.g. zero-width spaces</red>"
+                )
+            );
             case NickEditResult.MaxLengthExceeded failure -> fail(
                 context.getSource(), TextParsers.parseAsTrusted(
                     "<red>Nicknames can't be longer than %d characters (yours is %d)</red>".formatted(

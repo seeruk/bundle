@@ -33,6 +33,12 @@ public sealed interface NickEditResult {
     record SurroundingWhitespace() implements Failure {}
 
     /**
+     * A {@link Failure} returned when a provided nickname has characters in it that can't be seen,
+     * e.g. zero-width spaces.
+     */
+    record InvisibleCharacters() implements Failure {}
+
+    /**
      * A {@link Failure} returned when a provided nickname's length is invalid.
      *
      * @param maxNameLength The maximum nickname length.

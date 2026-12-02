@@ -50,6 +50,13 @@ public record Nickname(String input, boolean trusted) {
             return Optional.of(new NickEditResult.SurroundingWhitespace());
         }
 
+        // Format characters (`Character.FORMAT`) can't be seen. Zero-width spaces can hide a name,
+        // or make it look like another player's, and direction overrides reverse the text after
+        // them, even past the end of the name.
+        if (text.codePoints().anyMatch(point -> Character.getType(point) == Character.FORMAT)) {
+            return Optional.of(new NickEditResult.InvisibleCharacters());
+        }
+
         if (TextComponents.length(text) > MAX_LENGTH) {
             return Optional.of(new NickEditResult.MaxLengthExceeded(MAX_LENGTH, name));
         }

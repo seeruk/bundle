@@ -6,6 +6,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.Bootstrap;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -70,6 +71,21 @@ public class NicknameTest {
                     new NickEditResult.SurroundingWhitespace()
                 ),
                 Arguments.of(
+                    "Refuses a nickname that's only a zero-width space",
+                    Component.literal("\u200B"),
+                    new NickEditResult.InvisibleCharacters()
+                ),
+                Arguments.of(
+                    "Refuses another player's username with a zero-width space in it",
+                    Component.literal("Tak\u200Ben"),
+                    new NickEditResult.InvisibleCharacters()
+                ),
+                Arguments.of(
+                    "Refuses a right-to-left override",
+                    Component.literal("\u202ESeer"),
+                    new NickEditResult.InvisibleCharacters()
+                ),
+                Arguments.of(
                     "Refuses a nickname over the maximum length",
                     tooLong,
                     new NickEditResult.MaxLengthExceeded(Nickname.MAX_LENGTH, tooLong)
@@ -96,6 +112,14 @@ public class NicknameTest {
         @MethodSource
         void shouldRefuse(final String description, final Component name, final NickEditResult.Failure expected) {
             assertEquals(Optional.of(expected), Nickname.validate(name, false, USERNAMES, NICKNAMES));
+        }
+
+        @Test
+        void refusesInvisibleCharactersFromAdminsToo() {
+            assertEquals(
+                Optional.of(new NickEditResult.InvisibleCharacters()),
+                Nickname.validate(Component.literal("Se\u200Ber"), true, USERNAMES, NICKNAMES)
+            );
         }
     }
 }
