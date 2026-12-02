@@ -25,6 +25,17 @@ public class StatSnapshotsGameTest {
         return Instant.ofEpochSecond(MOMENTS.getAndIncrement());
     }
 
+    // Fails the test unless the change is refused, i.e. throws an UnsupportedOperationException,
+    // saying `what` could be changed
+    private static void assertRefused(GameTestHelper helper, String what, Runnable change) {
+        try {
+            change.run();
+        } catch (UnsupportedOperationException e) {
+            return;
+        }
+        throw helper.assertionException(what + " could be changed");
+    }
+
     @GameTest
     public void holdTakesSnapshotOfCurrentStats(GameTestHelper helper) {
         final var server = helper.getLevel().getServer();
@@ -34,7 +45,7 @@ public class StatSnapshotsGameTest {
 
         StatSnapshots.hold(server, "test:takes", at);
 
-        // A snapshot is a copy, so stats gained after it's taken aren't in it
+        // A snapshot keeps stats as they were read, so ones gained after it's taken aren't in it
         player.awardStat(Stats.CUSTOM.get(Stats.JUMP), 2);
 
         final var snapshot = StatSnapshots.held(server, "test:takes");
@@ -96,6 +107,19 @@ public class StatSnapshotsGameTest {
         StatSnapshots.release(server, "test:releases");
 
         helper.assertValueEqual(StatSnapshots.held(server, "test:releases"), Optional.empty(), "snapshot");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void snapshotsCantBeChanged(GameTestHelper helper) {
+        final var server = helper.getLevel().getServer();
+        final var player = player(helper);
+        player.awardStat(Stats.CUSTOM.get(Stats.JUMP), 1);
+        StatSnapshots.hold(server, "test:unchanged", uniqueMoment());
+
+        final var values = StatSnapshots.held(server, "test:unchanged").orElseThrow().values();
+        assertRefused(helper, "A snapshot's players", () -> values.remove(player.getUUID()));
+        assertRefused(helper, "A snapshot's player stats", () -> values.get(player.getUUID()).put(JUMP, 100));
         helper.succeed();
     }
 }

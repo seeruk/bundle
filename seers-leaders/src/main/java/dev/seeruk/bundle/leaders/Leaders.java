@@ -33,6 +33,10 @@ public final class Leaders {
         MOD_ID, "leaders", Codec.unboundedMap(Codec.STRING, UUIDUtil.STRING_CODEC.listOf()), Map::of
     );
 
+    // The `StatTotals` for each group of categories that are added up together (see `totals`), kept
+    // between refreshes, so which categories a stat is in is only worked out once
+    private static final Map<List<Category>, StatTotals<String>> TOTALS = new ConcurrentHashMap<>();
+
     // Each periodic category's ranked players when its last period ended, by category ID
     private static final WorldStorage<Map<String, List<Standing>>> RESULTS = WorldStorage.create(
         MOD_ID, "results", Codec.unboundedMap(Codec.STRING, Standing.CODEC.listOf()), Map::of
@@ -118,6 +122,7 @@ public final class Leaders {
 
     public static void clear() {
         BOARDS.clear();
+        TOTALS.clear();
     }
 
     // Each category's total for each player, by category ID. Categories in the same period are
@@ -128,17 +133,36 @@ public final class Leaders {
         List<Category> categories,
         Map<UUID, Map<String, Integer>> stats
     ) {
-        final var byPeriod = categories.stream().collect(Collectors.groupingBy(
-            Category::period,
-            Collectors.toMap(Category::id, Category::stats)
-        ));
+        final var byPeriod = categories.stream().collect(Collectors.groupingBy(Category::period));
 
         final var totals = new HashMap<String, Map<UUID, Long>>();
         for (final var entry : byPeriod.entrySet()) {
-            final var counted = entry.getKey().map(period -> Periods.sinceStart(server, period, stats)).orElse(stats);
-            totals.putAll(StatTotals.sum(entry.getValue(), counted));
+            final var group = TOTALS.computeIfAbsent(entry.getValue(), Leaders::statTotals);
+            if (entry.getKey().isEmpty()) {
+                totals.putAll(group.sum(stats));
+            } else {
+                totals.putAll(totalsSinceStart(server, entry.getKey().get(), group, stats));
+            }
         }
         return totals;
+    }
+
+    // The group's totals from what's changed since the period started, or nobody's if it hasn't
+    private static Map<String, Map<UUID, Long>> totalsSinceStart(
+        MinecraftServer server,
+        String period,
+        StatTotals<String> group,
+        Map<UUID, Map<String, Integer>> stats
+    ) {
+        final var atStart = Periods.atStart(server, period);
+        if (atStart.isEmpty()) {
+            return group.sum(Map.of());
+        }
+        return group.sumSince(stats, atStart.get());
+    }
+
+    private static StatTotals<String> statTotals(List<Category> categories) {
+        return StatTotals.of(categories.stream().collect(Collectors.toMap(Category::id, Category::stats)));
     }
 
     private static Optional<Standing> at(List<Standing> board, Seat seat) {

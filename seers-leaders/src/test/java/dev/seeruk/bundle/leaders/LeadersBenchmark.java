@@ -17,8 +17,8 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 public class LeadersBenchmark {
-    // Every category in the shipped config is ranked, as a refresh does, from synthetic stats for
-    // each number of players. Each has 700 stats, as an active player does.
+    // The shipped config's categories are ranked, as a refresh does, from synthetic stats for each
+    // number of players. Each has 700 stats, as an active player does.
 
     private static final int STATS_EACH = 700;
 
@@ -31,12 +31,14 @@ public class LeadersBenchmark {
         config = DistConfigs.read(SeersLeaders.MOD_ID, ModConfig.CONFIG, LeadersConfig.CODEC);
     }
 
-    // Ranks every category's players, as `Leaders.refresh` does, as if none were in a period
-    private static Map<String, List<Leaderboard.Standing>> rankAll(Map<UUID, Map<String, Integer>> stats) {
-        final var selections = config.categories().stream()
-            .collect(Collectors.toMap(LeadersConfig.Category::id, LeadersConfig.Category::stats));
-        final var totals = StatTotals.sum(selections, stats);
+    // The categories' totals, as `Leaders` keeps them between refreshes
+    private static StatTotals<String> statTotals(List<LeadersConfig.Category> categories) {
+        return StatTotals.of(categories.stream()
+            .collect(Collectors.toMap(LeadersConfig.Category::id, LeadersConfig.Category::stats)));
+    }
 
+    // Each category's players, ranked by their totals
+    private static Map<String, List<Leaderboard.Standing>> rank(Map<String, Map<UUID, Long>> totals) {
         final var boards = new HashMap<String, List<Leaderboard.Standing>>();
         totals.forEach((category, players) -> boards.put(category, Leaderboard.rank(players, List.of())));
         return boards;
@@ -45,8 +47,21 @@ public class LeadersBenchmark {
     @BenchmarkTest
     void rankingEveryCategory() {
         for (final var players : List.of(10, 50, 200, 500)) {
+            // Ranks every category, as `Leaders.refresh` does, as if none were in a period
             final var stats = SyntheticStats.players(players, STATS_EACH, 1);
-            Benchmark.time("leaders.rank_all." + players + "_players", () -> rankAll(stats));
+            final var totals = statTotals(config.categories());
+            Benchmark.time("leaders.rank_all." + players + "_players", () -> rank(totals.sum(stats)));
+        }
+    }
+
+    @BenchmarkTest
+    void rankingMonthlyCategories() {
+        for (final var players : List.of(10, 50, 200, 500)) {
+            final var atStart = SyntheticStats.players(players, STATS_EACH, 1);
+            // A tenth of each player's stats have gone up since the month started
+            final var stats = SyntheticStats.later(atStart, 10);
+            final var totals = statTotals(config.categoriesIn("monthly"));
+            Benchmark.time("leaders.rank_monthly." + players + "_players", () -> rank(totals.sumSince(stats, atStart)));
         }
     }
 }

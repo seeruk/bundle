@@ -338,4 +338,16 @@ public class StatPeriodsGameTest {
         helper.assertValueEqual(asked.get(), 1, "times asked when it ended");
         helper.succeed();
     }
+
+    @GameTest
+    public void atStartIsTheStatsItStartedFrom(GameTestHelper helper) {
+        final var server = helper.getLevel().getServer();
+        final Map<UUID, Map<String, Integer>> stats = Map.of(new UUID(0, 1), Map.of("minecraft.custom:minecraft.jump", 3));
+        helper.assertValueEqual(PERIODS.atStart(server, "starts_from"), Optional.empty(), "before it started");
+
+        PERIODS.endIfDue(server, "starts_from", DAILY, at(uniqueDay()), () -> stats, ended -> {});
+
+        helper.assertValueEqual(PERIODS.atStart(server, "starts_from"), Optional.of(stats), "once it started");
+        helper.succeed();
+    }
 }

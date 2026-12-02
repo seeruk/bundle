@@ -10,6 +10,7 @@ import net.minecraft.server.MinecraftServer;
 import java.time.Clock;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 import static dev.seeruk.bundle.leaders.SeersLeaders.LOGGER;
@@ -24,24 +25,19 @@ public final class Periods {
     private Periods() {}
 
     /**
-     * Each player's stats, counting only what's happened since the period started. Nobody has any
-     * until it has started.
+     * Each player's stats when the period started, if it has.
      */
-    public static Map<UUID, Map<String, Integer>> sinceStart(
-        MinecraftServer server,
-        String period,
-        Map<UUID, Map<String, Integer>> stats
-    ) {
-        return PERIODS.sinceStart(server, period, stats);
+    public static Optional<Map<UUID, Map<String, Integer>>> atStart(MinecraftServer server, String period) {
+        return PERIODS.atStart(server, period);
     }
 
     /**
      * Ends any period a category uses whose schedule has come round since it started, with its
      * results, and starts the next (see {@link StatPeriods#endIfDue}). If any started or ended,
-     * every category is ranked again. Periods no category uses aren't kept track of, as they'd
-     * never have any results.
+     * every category is ranked again, and this returns true. Periods no category uses aren't kept
+     * track of, as they'd never have any results.
      */
-    public static void endIfDue(MinecraftServer server, LeadersConfig config, Clock clock) {
+    public static boolean endIfDue(MinecraftServer server, LeadersConfig config, Clock clock) {
         // Read once, only if a period starts or ends, and shared by every period and the ranking
         final var stats = Suppliers.memoize(() -> AllPlayerStats.read(server));
         var changed = false;
@@ -56,6 +52,7 @@ public final class Periods {
         if (changed) {
             Leaders.refresh(server, config, config.categories(), stats.get());
         }
+        return changed;
     }
 
     /**

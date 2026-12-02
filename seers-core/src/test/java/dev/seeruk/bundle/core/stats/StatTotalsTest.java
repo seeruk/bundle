@@ -17,14 +17,14 @@ public class StatTotalsTest {
     private static final UUID SEER = new UUID(0, 1);
     private static final UUID ALEX = new UUID(0, 2);
 
+    private static final Map<String, StatSelection> SELECTIONS = Map.of(
+        "miner", StatSelection.of(List.of("minecraft.mined:*", "!minecraft.mined:minecraft.dirt")),
+        "stone", StatSelection.of(List.of("minecraft.mined:minecraft.stone")),
+        "jumper", StatSelection.of(List.of("minecraft.custom:minecraft.jump"))
+    );
+
     @Nested
     class Sum {
-        private static final Map<String, StatSelection> SELECTIONS = Map.of(
-            "miner", StatSelection.of(List.of("minecraft.mined:*", "!minecraft.mined:minecraft.dirt")),
-            "stone", StatSelection.of(List.of("minecraft.mined:minecraft.stone")),
-            "jumper", StatSelection.of(List.of("minecraft.custom:minecraft.jump"))
-        );
-
         private static final Map<String, Integer> VALUES = Map.of(
             "minecraft.mined:minecraft.stone", 10,
             "minecraft.mined:minecraft.dirt", 5,
@@ -33,7 +33,7 @@ public class StatTotalsTest {
 
         // Seer's total for a selection of the patterns, out of the values
         private static long total(List<String> patterns, Map<String, Integer> values) {
-            return StatTotals.sum(Map.of("only", StatSelection.of(patterns)), Map.of(SEER, values)).get("only").get(SEER);
+            return StatTotals.of(Map.of("only", StatSelection.of(patterns))).sum(Map.of(SEER, values)).get("only").get(SEER);
         }
 
         static Stream<Arguments> shouldSum() {
@@ -84,16 +84,84 @@ public class StatTotalsTest {
                     "stone", Map.of(SEER, 5L, ALEX, 0L),
                     "jumper", Map.of(SEER, 0L, ALEX, 9L)
                 ),
-                StatTotals.sum(SELECTIONS, stats)
+                StatTotals.of(SELECTIONS).sum(stats)
             );
+        }
+
+        @Test
+        void addsValuesBelowZero() {
+            final var values = Map.of("minecraft.mined:minecraft.stone", 5, "minecraft.mined:minecraft.sand", -2);
+            assertEquals(3L, total(List.of("minecraft.mined:*"), values));
+        }
+
+        @Test
+        void givesTheSameTotalsWhenKeptBetweenCalls() {
+            final var totals = StatTotals.of(SELECTIONS);
+            totals.sum(Map.of(SEER, Map.of("minecraft.mined:minecraft.stone", 5)));
+
+            // Stone was seen in the last call, and jump wasn't
+            final var stats = Map.of(
+                ALEX, Map.of("minecraft.mined:minecraft.stone", 2, "minecraft.custom:minecraft.jump", 4)
+            );
+            assertEquals(StatTotals.of(SELECTIONS).sum(stats), totals.sum(stats));
         }
 
         @Test
         void hasEverySelectionWithoutAnyPlayers() {
             assertEquals(
                 Map.of("miner", Map.of(), "stone", Map.of(), "jumper", Map.of()),
-                StatTotals.sum(SELECTIONS, Map.of())
+                StatTotals.of(SELECTIONS).sum(Map.of())
             );
+        }
+    }
+
+    @Nested
+    class SumSince {
+        @Test
+        void addsUpOnlyWhatWentUp() {
+            final var before = Map.of(
+                SEER, Map.of("minecraft.mined:minecraft.stone", 5, "minecraft.custom:minecraft.jump", 9)
+            );
+            final var now = Map.of(
+                SEER, Map.of("minecraft.mined:minecraft.stone", 8, "minecraft.custom:minecraft.jump", 9),
+                ALEX, Map.of("minecraft.mined:minecraft.stone", 2)
+            );
+
+            // Seer's stone went up by 3, and Alex had nothing before, so counts from 0
+            assertEquals(
+                Map.of(
+                    "miner", Map.of(SEER, 3L, ALEX, 2L),
+                    "stone", Map.of(SEER, 3L, ALEX, 2L),
+                    "jumper", Map.of(SEER, 0L, ALEX, 0L)
+                ),
+                StatTotals.of(SELECTIONS).sumSince(now, before)
+            );
+        }
+
+        @Test
+        void countsWhatWentDownAsNothing() {
+            final var before = Map.of(SEER, Map.of("minecraft.mined:minecraft.stone", 5, "minecraft.mined:minecraft.sand", 1));
+            final var now = Map.of(SEER, Map.of("minecraft.mined:minecraft.stone", 2, "minecraft.mined:minecraft.sand", 4));
+
+            // Stone went down by 3, which takes nothing away from sand going up by 3
+            assertEquals(3L, StatTotals.of(SELECTIONS).sumSince(now, before).get("miner").get(SEER));
+        }
+
+        @Test
+        void matchesSummingTheChanges() {
+            // Steve only has stats from before, so has no totals now
+            final var steve = new UUID(0, 3);
+            final var before = Map.of(
+                SEER, Map.of("minecraft.mined:minecraft.stone", 5, "minecraft.mined:minecraft.dirt", 2),
+                steve, Map.of("minecraft.mined:minecraft.stone", 1)
+            );
+            final var now = Map.of(
+                SEER, Map.of("minecraft.mined:minecraft.stone", 9, "minecraft.mined:minecraft.dirt", 1),
+                ALEX, Map.of("minecraft.custom:minecraft.jump", 4)
+            );
+            final var totals = StatTotals.of(SELECTIONS);
+
+            assertEquals(totals.sum(StatChanges.since(now, before)), totals.sumSince(now, before));
         }
     }
 }

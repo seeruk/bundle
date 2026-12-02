@@ -4,65 +4,105 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.IntStream;
 
 /**
- * Utilities for adding up players' stats by stat selection.
+ * Stat selections, by key (e.g. a category's ID), that players' stats are added up by together.
+ * Which selections each stat is in is only worked out the first time its name is seen, so it's
+ * best kept for as long as its selections are used.
  */
-public final class StatTotals {
-    private StatTotals() {}
+public final class StatTotals<K> {
+    private final List<K> keys;
+    private final List<StatSelection> selections;
+
+    // Which selections each stat is in, as indexes in `keys`, by the stat's name. Concurrent, as it
+    // can be used from any thread.
+    private final Map<String, int[]> selectionsByStat = new ConcurrentHashMap<>();
+
+    private StatTotals(List<K> keys, List<StatSelection> selections) {
+        this.keys = keys;
+        this.selections = selections;
+    }
+
+    /**
+     * @param selections The selections, by key.
+     */
+    public static <K> StatTotals<K> of(Map<K, StatSelection> selections) {
+        final var keys = List.copyOf(selections.keySet());
+        return new StatTotals<>(keys, keys.stream().map(selections::get).toList());
+    }
 
     /**
      * Each selection's total for each player, by the selection's key. Every player has a total for
      * every selection, which is 0 if none of their stats are in it. Each of a player's stats is
      * looked at once, however many selections there are.
      *
-     * @param selections The selections, by key, e.g. a category's ID.
-     * @param stats      Each player's stat values, by UUID.
+     * @param stats Each player's stat values, by UUID.
      */
-    public static <K> Map<K, Map<UUID, Long>> sum(
-        Map<K, StatSelection> selections,
-        Map<UUID, Map<String, Integer>> stats
-    ) {
-        final var keys = List.copyOf(selections.keySet());
-        // Which selections each stat is in, as indexes in `keys`, worked out once for each name
-        final var selectionsByStat = new HashMap<String, int[]>();
-
-        final var totals = new HashMap<K, Map<UUID, Long>>();
-        keys.forEach(key -> totals.put(key, new HashMap<>()));
+    public Map<K, Map<UUID, Long>> sum(Map<UUID, Map<String, Integer>> stats) {
+        final var totals = emptyTotals();
         for (final var player : stats.entrySet()) {
-            final var sums = playerSums(player.getValue(), keys, selections, selectionsByStat);
-            for (var index = 0; index < keys.size(); index++) {
-                totals.get(keys.get(index)).put(player.getKey(), sums[index]);
+            final var sums = new long[keys.size()];
+            for (final var stat : player.getValue().entrySet()) {
+                add(sums, stat.getKey(), stat.getValue());
             }
+            put(totals, player.getKey(), sums);
         }
         return totals;
     }
 
-    // The player's total for each selection, in the order of `keys`
-    private static <K> long[] playerSums(
-        Map<String, Integer> values,
-        List<K> keys,
-        Map<K, StatSelection> selections,
-        Map<String, int[]> selectionsByStat
+    /**
+     * Each selection's total for each player, as with {@link #sum}, counting only how much each
+     * stat has gone up since {@code before}, as {@link StatChanges#since} does.
+     *
+     * @param stats  Each player's stat values now, by UUID.
+     * @param before Each player's stat values before, by UUID. Stats missing from it count from 0.
+     */
+    public Map<K, Map<UUID, Long>> sumSince(
+        Map<UUID, Map<String, Integer>> stats,
+        Map<UUID, Map<String, Integer>> before
     ) {
-        final var sums = new long[keys.size()];
-        for (final var stat : values.entrySet()) {
-            final var including = selectionsByStat.computeIfAbsent(
-                stat.getKey(),
-                name -> selectionsIncluding(name, keys, selections)
-            );
-            for (final var index : including) {
-                sums[index] += stat.getValue();
+        final var totals = emptyTotals();
+        for (final var player : stats.entrySet()) {
+            final var was = before.getOrDefault(player.getKey(), Map.of());
+            final var sums = new long[keys.size()];
+            for (final var stat : player.getValue().entrySet()) {
+                final var change = stat.getValue() - was.getOrDefault(stat.getKey(), 0);
+                if (change > 0) {
+                    add(sums, stat.getKey(), change);
+                }
             }
+            put(totals, player.getKey(), sums);
         }
-        return sums;
+        return totals;
+    }
+
+    // A total map for each selection, by key, with nobody in them yet
+    private Map<K, Map<UUID, Long>> emptyTotals() {
+        final var totals = new HashMap<K, Map<UUID, Long>>();
+        keys.forEach(key -> totals.put(key, new HashMap<>()));
+        return totals;
+    }
+
+    // Adds the value to the sums of the selections the stat is in, in the order of `keys`
+    private void add(long[] sums, String name, int value) {
+        for (final var index : selectionsByStat.computeIfAbsent(name, this::selectionsIncluding)) {
+            sums[index] += value;
+        }
+    }
+
+    // Puts the player's sums, in the order of `keys`, into each selection's totals
+    private void put(Map<K, Map<UUID, Long>> totals, UUID player, long[] sums) {
+        for (var index = 0; index < keys.size(); index++) {
+            totals.get(keys.get(index)).put(player, sums[index]);
+        }
     }
 
     // The indexes in `keys` of the selections the stat is in
-    private static <K> int[] selectionsIncluding(String name, List<K> keys, Map<K, StatSelection> selections) {
-        return IntStream.range(0, keys.size())
-            .filter(index -> selections.get(keys.get(index)).matches(name))
+    private int[] selectionsIncluding(String name) {
+        return IntStream.range(0, selections.size())
+            .filter(index -> selections.get(index).matches(name))
             .toArray();
     }
 }

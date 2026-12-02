@@ -10,6 +10,7 @@ import net.minecraft.core.UUIDUtil;
 import net.minecraft.server.MinecraftServer;
 
 import java.time.Instant;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -72,14 +73,15 @@ public final class StatSnapshots {
 
     /**
      * Holds the stats captured for a period boundary. Reuses a snapshot if both its moment
-     * and its stats match.
+     * and its stats match. The stats are kept without being copied, so they mustn't be changed
+     * afterwards.
      */
     static void hold(MinecraftServer server, String holder, Instant at, Map<UUID, Map<String, Integer>> stats) {
         final var holders = HOLDERS.get(server);
         final var shared = sharedSnapshot(server, holders, at, stats);
         final var id = shared.orElseGet(UUID::randomUUID);
         if (shared.isEmpty()) {
-            SNAPSHOTS.set(server, key(id), new Snapshot(at, copyOf(stats)));
+            SNAPSHOTS.set(server, key(id), new Snapshot(at, unchangeable(stats)));
         }
 
         final var updated = new HashMap<>(holders);
@@ -136,8 +138,10 @@ public final class StatSnapshots {
         return id.toString();
     }
 
-    private static Map<UUID, Map<String, Integer>> copyOf(Map<UUID, Map<String, Integer>> values) {
+    // The stats, wrapped so they can't be changed through the snapshot, rather than copied, as
+    // copying every player's stats costs much more
+    private static Map<UUID, Map<String, Integer>> unchangeable(Map<UUID, Map<String, Integer>> values) {
         return Map.copyOf(values.entrySet().stream()
-            .collect(Collectors.toMap(Map.Entry::getKey, entry -> Map.copyOf(entry.getValue()))));
+            .collect(Collectors.toMap(Map.Entry::getKey, entry -> Collections.unmodifiableMap(entry.getValue()))));
     }
 }

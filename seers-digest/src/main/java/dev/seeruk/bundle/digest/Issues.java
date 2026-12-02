@@ -67,10 +67,8 @@ public final class Issues {
             return Optional.empty(); // Nothing happened, so there's nothing to publish
         }
 
-        final var totals = StatTotals.sum(
-            groups.stream().collect(Collectors.toMap(StatGroup::id, StatGroup::stats)),
-            changes
-        );
+        final var selections = groups.stream().collect(Collectors.toMap(StatGroup::id, StatGroup::stats));
+        final var totals = StatTotals.of(selections).sum(changes);
         final var results = new HashMap<String, GroupResult>();
         for (final var group : groups) {
             // Each player's total for the group's stats, highest first, leaving out anyone on zero

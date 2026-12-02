@@ -84,6 +84,7 @@ public final class StatPeriods {
      *                 {@link AllPlayerStats#read}), which are only asked for once, if the period
      *                 starts or ends. They're what the next period starts from, so stats the
      *                 callback changes count in it. Memoizing them shares them with the callback.
+     *                 They're kept without being copied, so they mustn't be changed afterwards.
      * @param ending   Given the period when it ends, while its stats can still be counted with
      *                 {@link #sinceStart}, before the next one starts.
      */
@@ -156,6 +157,13 @@ public final class StatPeriods {
      */
     public Optional<Instant> started(MinecraftServer server, String id) {
         return StatSnapshots.held(server, holder(id)).map(StatSnapshots.Snapshot::at);
+    }
+
+    /**
+     * Each player's stats when the period started, if it has.
+     */
+    public Optional<Map<UUID, Map<String, Integer>>> atStart(MinecraftServer server, String id) {
+        return StatSnapshots.held(server, holder(id)).map(StatSnapshots.Snapshot::values);
     }
 
     /**

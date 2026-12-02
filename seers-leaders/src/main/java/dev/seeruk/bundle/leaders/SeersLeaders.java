@@ -65,13 +65,15 @@ public class SeersLeaders implements ModInitializer {
         // Periods are checked every second, so they end within a second of their schedule. They're
         // checked from ticks, rather than on start-up, so a period that ended while the server was
         // stopped only ends once every mod has started, and can listen for it.
+        var refreshed = false;
         if (server.getTickCount() % SharedConstants.TICKS_PER_SECOND == 0) {
-            Periods.endIfDue(server, config, clock);
+            refreshed = Periods.endIfDue(server, config, clock);
         }
         // Boards are refreshed less often, as reading every player's stats costs more. They're kept
-        // off Vanilla's autosave ticks (every 5 minutes from start-up), so the two don't add up.
+        // off Vanilla's autosave ticks (every 5 minutes from start-up), so the two don't add up,
+        // and aren't refreshed again if a period starting or ending just refreshed them.
         final var refreshTicks = config.refreshSeconds() * SharedConstants.TICKS_PER_SECOND;
-        if (server.getTickCount() % refreshTicks == AUTOSAVE_OFFSET_TICKS % refreshTicks) {
+        if (!refreshed && server.getTickCount() % refreshTicks == AUTOSAVE_OFFSET_TICKS % refreshTicks) {
             Leaders.refresh(server, config);
         }
     }

@@ -50,6 +50,28 @@ public final class SyntheticStats {
         return stats;
     }
 
+    /**
+     * The stats as they'd be a while later, with every {@code nth} of each player's gone up by 5,
+     * e.g. for what's changed since a period started.
+     *
+     * @param stats Each player's stats, as from {@link #players}.
+     * @param nth   How many of each player's stats there are for each one that goes up.
+     */
+    public static Map<UUID, Map<String, Integer>> later(Map<UUID, Map<String, Integer>> stats, int nth) {
+        final var later = new HashMap<UUID, Map<String, Integer>>();
+        stats.forEach((player, values) -> {
+            final var changed = new HashMap<>(values);
+            var index = 0;
+            for (final var name : values.keySet()) {
+                if (index++ % nth == 0) {
+                    changed.merge(name, 5, Integer::sum);
+                }
+            }
+            later.put(player, changed);
+        });
+        return later;
+    }
+
     // The name of every stat there is, as Vanilla names them for the scoreboard
     private static List<String> names() {
         final var names = new ArrayList<String>();

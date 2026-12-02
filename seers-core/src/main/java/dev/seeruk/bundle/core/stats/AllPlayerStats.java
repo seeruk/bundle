@@ -42,7 +42,8 @@ public final class AllPlayerStats {
 
     /**
      * Returns each player's stat values by UUID, for every player who's online or has a stats file.
-     * Scores are only included for score holders named after one of those players.
+     * Scores are only included for score holders named after one of those players. Every call
+     * gives new maps, which nothing else holds.
      */
     public static Map<UUID, Map<String, Integer>> read(MinecraftServer server) {
         final var values = new HashMap<UUID, Map<String, Integer>>();

@@ -265,4 +265,22 @@ public class PeriodsGameTest {
 
         helper.succeed();
     }
+
+    @GameTest
+    public void endIfDueSaysWhetherItRankedEveryCategory(GameTestHelper helper) {
+        final var server = helper.getLevel().getServer();
+        final var day = uniqueDay();
+        final var objective = addObjective(server, "periods_ranked");
+        final var config = periodConfig("ranked", objective, DAILY);
+
+        try {
+            helper.assertTrue(Periods.endIfDue(server, config, at(day)), "Didn't rank when the period started");
+            helper.assertFalse(Periods.endIfDue(server, config, at(day.plusHours(1))), "Ranked while it was running");
+            helper.assertTrue(Periods.endIfDue(server, config, at(day.plusDays(1))), "Didn't rank when it ended");
+        } finally {
+            server.getScoreboard().removeObjective(objective);
+        }
+
+        helper.succeed();
+    }
 }
