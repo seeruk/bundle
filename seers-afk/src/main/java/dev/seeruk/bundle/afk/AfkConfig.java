@@ -12,8 +12,11 @@ import net.minecraft.SharedConstants;
  * @param messages       What everyone's told when a player goes AFK, or comes back.
  */
 public record AfkConfig(int timeoutSeconds, TextTemplate tabListName, Messages messages) {
+    // The longest timeout whose `timeoutTicks` still fits in an int
+    private static final int MAX_TIMEOUT_SECONDS = Integer.MAX_VALUE / SharedConstants.TICKS_PER_SECOND;
+
     public static final Codec<AfkConfig> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-        Codec.intRange(1, Integer.MAX_VALUE).fieldOf("timeout_seconds").forGetter(AfkConfig::timeoutSeconds),
+        Codec.intRange(1, MAX_TIMEOUT_SECONDS).fieldOf("timeout_seconds").forGetter(AfkConfig::timeoutSeconds),
         TextTemplate.CODEC.fieldOf("tab_list_name").forGetter(AfkConfig::tabListName),
         Messages.CODEC.fieldOf("messages").forGetter(AfkConfig::messages)
     ).apply(instance, AfkConfig::new));
