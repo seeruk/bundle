@@ -12,6 +12,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import static dev.seeruk.bundle.digest.DigestFixtures.forgetBook;
+
 public class ArchiveGameTest {
     // The archive is shared by the whole test server, so each test adds its own issues after the
     // others'
@@ -48,6 +50,19 @@ public class ArchiveGameTest {
         Archive.addMissingBooks(server, missing -> book("Laid out again"));
 
         helper.assertValueEqual(Archive.book(server, issue.number()), Optional.of(book("Published")), "book");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void addsBooksForIssuesThatAreMissingThem(GameTestHelper helper) {
+        final var server = helper.getLevel().getServer();
+        final var issue = issue(server);
+        Archive.add(server, issue, book("Published"));
+        forgetBook(helper, issue.number());
+
+        Archive.addMissingBooks(server, missing -> book("Laid out again"));
+
+        helper.assertValueEqual(Archive.book(server, issue.number()), Optional.of(book("Laid out again")), "book");
         helper.succeed();
     }
 }

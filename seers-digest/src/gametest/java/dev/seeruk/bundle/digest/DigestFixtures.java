@@ -160,6 +160,14 @@ public final class DigestFixtures implements ModInitializer {
     }
 
     /**
+     * Forgets the issue's book, as if the server stopped before it was saved (see
+     * {@link Archive#forgetBook}).
+     */
+    public static void forgetBook(GameTestHelper helper, int number) {
+        Archive.forgetBook(helper.getLevel().getServer(), number);
+    }
+
+    /**
      * A player standing two blocks in front of a lectern at {@link #LECTERN}, looking at it.
      */
     public static ServerPlayer playerFacingLectern(GameTestHelper helper) {

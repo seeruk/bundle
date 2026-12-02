@@ -7,6 +7,8 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedDataType;
 import net.minecraft.world.level.storage.SavedDataStorage;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.util.Map;
 import java.util.Optional;
@@ -66,6 +68,24 @@ public final class KeyedWorldStorage<T> {
         final var holder = storage(server).computeIfAbsent(type(key));
         holder.value = value;
         holder.setDirty();
+    }
+
+    /**
+     * Removes the key's value, and its file, so it no longer exists.
+     *
+     * @param server The server whose world the data is saved with.
+     * @param key    The key, as in {@link #get}.
+     */
+    public void remove(MinecraftServer server, String key) {
+        final var storage = (SavedDataStorageAccessor) storage(server);
+        final var type = type(key);
+        // Remembered as having nothing, as Vanilla does for data with no file
+        storage.getCache().put(type, Optional.empty());
+        try {
+            Files.deleteIfExists(storage.invokeGetDataFile(type.id()));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     /**

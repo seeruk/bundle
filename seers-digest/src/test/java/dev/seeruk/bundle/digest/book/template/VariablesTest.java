@@ -55,4 +55,16 @@ public class VariablesTest {
         );
         assertEquals(Optional.of("Seer"), VARIABLES.fill("player").map(Component::getString));
     }
+
+    @Test
+    void keepsEveryLayerOfAddedValues() {
+        final var list = VARIABLES.with(Map.of("rank", Amount.count(1)));
+        final var item = list.with(Map.of("player", Value.Text.of("Alex")));
+
+        assertEquals(
+            Optional.of("Alex is 1 of 3"),
+            item.formatIfReadable(TextTemplate.parse("${player} is ${rank} of ${count}")).map(Component::getString)
+        );
+        assertEquals(Optional.of("there's nothing called value"), item.problem("value"));
+    }
 }

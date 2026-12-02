@@ -28,6 +28,10 @@ public final class DigestBooks {
     // Vanilla's generation for a copy of a copy, which can't be copied again
     private static final int COPY_OF_COPY = 2;
 
+    // How many times `warmUp` lays out its sample. Java only optimizes code that's run often, and
+    // the first layouts take many times longer than later ones.
+    private static final int WARM_UP_RUNS = 100;
+
     // Where a light book keeps the number of the issue it's a copy of
     private static final String ISSUE = SeersDigest.MOD_ID + ":issue";
 
@@ -63,6 +67,19 @@ public final class DigestBooks {
      */
     public static ItemStack preview(MinecraftServer server, DigestConfig config, BookConfig book, Issue issue) {
         return stack(content(issue, pages(layOut(server, config, book, issue))));
+    }
+
+    /**
+     * Lays out a sample issue's book {@code WARM_UP_RUNS} times and throws it away, so the code
+     * that lays out books is loaded and optimized before the first issue is published, rather than
+     * while it's being published.
+     */
+    public static void warmUp(DigestConfig config, BookConfig book) {
+        final var previous = BookChecks.sample(1, 1, config);
+        final var issue = BookChecks.sample(2, 2, config);
+        for (var run = 0; run < WARM_UP_RUNS; run++) {
+            pages(BookLayout.layOut(BookWriter.write(issue, Optional.of(previous), config, book, BookChecks.LOOKUPS)));
+        }
     }
 
     /**

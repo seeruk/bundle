@@ -72,6 +72,8 @@ public class SeersDigest implements ModInitializer {
             );
         }
 
+        DigestBooks.warmUp(config, book);
+
         CommandRegistrationCallback.EVENT.register((dispatcher, buildContext, selection) ->
             DigestCommand.register(dispatcher, config, book, distribution, clock));
 

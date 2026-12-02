@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static dev.seeruk.bundle.digest.DigestFixtures.VILLAGER;
+import static dev.seeruk.bundle.digest.DigestFixtures.forgetBook;
 import static dev.seeruk.bundle.digest.DigestFixtures.playerFacingVillager;
 import static dev.seeruk.bundle.digest.DigestFixtures.publish;
 import static dev.seeruk.bundle.digest.DigestFixtures.shop;
@@ -175,6 +176,21 @@ public class DigestShopsGameTest {
 
         helper.assertTrue(isProfession(villager, VillagerProfession.NONE), "Villager still has a job");
         helper.assertTrue(DigestShops.shop(villager, shops(shop(0, 1))).isEmpty(), "Villager is still a shop's");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void issuesWhoseBookIsMissingCantBeBought(GameTestHelper helper) {
+        final var villager = villager(helper);
+        final var player = playerFacingVillager(helper);
+        addShop(player);
+        forgetBook(helper, publish(helper, player));
+
+        DigestShops.open(player, villager, shop(0, 1), shops(shop(0, 1)));
+        final var menu = (MerchantMenu) player.containerMenu;
+        menu.getSlot(0).set(new ItemStack(Items.EMERALD));
+
+        helper.assertTrue(menu.getSlot(2).getItem().isEmpty(), "A book with no pages was for sale");
         helper.succeed();
     }
 }

@@ -83,6 +83,14 @@ public final class Archive {
             .forEach(issue -> BOOKS.set(server, key(issue.number()), books.apply(issue)));
     }
 
+    /**
+     * Forgets the issue's book, as if the server stopped before it was saved. Only tests use this,
+     * as nothing else removes a book, so they can check what happens when one's missing.
+     */
+    static void forgetBook(MinecraftServer server, int number) {
+        BOOKS.remove(server, key(number));
+    }
+
     private static String key(int number) {
         return Integer.toString(number);
     }

@@ -25,6 +25,7 @@ import static dev.seeruk.bundle.core.testing.TestCommands.executeAsAdmin;
 import static dev.seeruk.bundle.core.testing.TestPlayers.player;
 import static dev.seeruk.bundle.core.testing.TestPlayers.systemMessages;
 import static dev.seeruk.bundle.digest.DigestFixtures.LECTERN;
+import static dev.seeruk.bundle.digest.DigestFixtures.forgetBook;
 import static dev.seeruk.bundle.digest.DigestFixtures.playerFacingLectern;
 import static dev.seeruk.bundle.digest.DigestFixtures.playerFacingVillager;
 import static dev.seeruk.bundle.digest.DigestFixtures.publish;
@@ -226,6 +227,17 @@ public class DigestCommandGameTest {
             // Expected
         }
 
+        helper.succeed();
+    }
+
+    @GameTest
+    public void bookFailsForAnIssueWhoseBookIsMissing(GameTestHelper helper) throws CommandSyntaxException {
+        final var player = player(helper);
+        final var number = publish(helper, player);
+        forgetBook(helper, number);
+
+        helper.assertValueEqual(executeAsAdmin(helper, player, DigestCommand.NAME + " book " + number), 0, "result");
+        helper.assertTrue(player.getInventory().isEmpty(), "A book was given");
         helper.succeed();
     }
 }

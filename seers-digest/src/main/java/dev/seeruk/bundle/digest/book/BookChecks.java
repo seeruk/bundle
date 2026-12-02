@@ -43,7 +43,7 @@ public final class BookChecks {
             frame -> new AdvancementInfo(Component.literal("Advancement"), frame, 0)
         ));
 
-    private static final Lookups LOOKUPS = new Lookups(
+    static final Lookups LOOKUPS = new Lookups(
         player -> Component.literal("Player"),
         id -> Optional.ofNullable(ADVANCEMENTS.get(id))
     );
@@ -151,7 +151,7 @@ public final class BookChecks {
     // An issue where each group's total is its only player's score, `scale` times 1,000, and
     // there's a death, advancement, and first of every kind. Essentially, a very comprehensive
     // issue that covers as many bases as possible, to test configuration with.
-    private static Issue sample(int number, long scale, DigestConfig config) {
+    static Issue sample(int number, long scale, DigestConfig config) {
         final var groups = config.groups().stream().collect(Collectors.toMap(
             DigestConfig.StatGroup::id,
             group -> new GroupResult(scale * 1_000, List.of(new PlayerTotal(PLAYER, scale * 1_000)))

@@ -14,11 +14,19 @@ import java.util.Optional;
  * its own on top of these (see {@link #with}).
  */
 public final class Variables {
+    // The values added on top of `below`, which are looked up first. They're stacked rather than
+    // copied, as the book's values are many, and each list item only adds a few.
     private final Map<String, Value> values;
+    private final Optional<Variables> below;
     private final Filters filters;
 
     public Variables(Map<String, Value> values, Filters filters) {
+        this(values, Optional.empty(), filters);
+    }
+
+    private Variables(Map<String, Value> values, Optional<Variables> below, Filters filters) {
         this.values = Map.copyOf(values);
+        this.below = below;
         this.filters = filters;
     }
 
@@ -26,9 +34,7 @@ public final class Variables {
      * These values, with the given ones added, replacing any with the same names.
      */
     public Variables with(Map<String, Value> added) {
-        final var values = new HashMap<>(this.values);
-        values.putAll(added);
-        return new Variables(values, filters);
+        return new Variables(added, Optional.of(this), filters);
     }
 
     /**
@@ -67,7 +73,7 @@ public final class Variables {
      */
     public Optional<Component> fill(String placeholder) {
         final var parts = placeholder.split("\\|", -1);
-        var value = Optional.ofNullable(values.get(parts[0].strip()));
+        var value = value(parts[0].strip());
         for (var index = 1; index < parts.length && value.isPresent(); index++) {
             value = switch (filters.apply(value.get(), parts[index])) {
                 case Filters.Result.Applied applied -> Optional.of(applied.value());
@@ -91,11 +97,12 @@ public final class Variables {
     public Optional<String> problem(String placeholder) {
         final var parts = placeholder.split("\\|", -1);
         final var name = parts[0].strip();
-        var value = values.get(name);
-        if (value == null) {
+        final var found = value(name);
+        if (found.isEmpty()) {
             return Optional.of("there's nothing called " + name);
         }
 
+        var value = found.get();
         for (var index = 1; index < parts.length; index++) {
             switch (filters.apply(value, parts[index])) {
                 case Filters.Result.Applied applied -> value = applied.value();
@@ -106,5 +113,14 @@ public final class Variables {
             }
         }
         return Optional.empty();
+    }
+
+    // The named value, from the values added last that have it
+    private Optional<Value> value(String name) {
+        final var value = values.get(name);
+        if (value != null) {
+            return Optional.of(value);
+        }
+        return below.flatMap(variables -> variables.value(name));
     }
 }

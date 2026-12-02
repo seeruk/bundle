@@ -20,6 +20,7 @@ import java.util.Optional;
 import static dev.seeruk.bundle.digest.DigestFixtures.LECTERN;
 import static dev.seeruk.bundle.digest.DigestFixtures.book;
 import static dev.seeruk.bundle.digest.DigestFixtures.distribution;
+import static dev.seeruk.bundle.digest.DigestFixtures.forgetBook;
 import static dev.seeruk.bundle.digest.DigestFixtures.playerFacingLectern;
 import static dev.seeruk.bundle.digest.DigestFixtures.publish;
 
@@ -200,6 +201,18 @@ public class DigestLecternsGameTest {
         menu.clickMenuButton(player, LecternMenu.BUTTON_TAKE_BOOK);
 
         helper.assertValueEqual(books(player), 0, "copies");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void lecternsDontOpenWhenTheLatestIssuesBookIsMissing(GameTestHelper helper) {
+        final var player = playerFacingLectern(helper);
+        DigestLecterns.mark(player, book());
+        forgetBook(helper, publish(helper, player));
+
+        DigestLecterns.open(player, helper.absolutePos(LECTERN), distribution(1, true));
+
+        helper.assertTrue(player.containerMenu == player.inventoryMenu, "Lectern opened");
         helper.succeed();
     }
 }

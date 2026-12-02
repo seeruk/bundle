@@ -49,4 +49,17 @@ public class KeyedWorldStorageGameTest {
         helper.assertTrue(storage.exists(server, "1"), "Key didn't exist once set");
         helper.succeed();
     }
+
+    @GameTest
+    public void removedKeysHaveNothing(GameTestHelper helper) {
+        final var server = helper.getLevel().getServer();
+        final var storage = storage("keyed_removed");
+        storage.set(server, "1", "set");
+
+        storage.remove(server, "1");
+
+        helper.assertValueEqual(storage.get(server, "1"), Optional.empty(), "value");
+        helper.assertFalse(storage.exists(server, "1"), "Removed key exists");
+        helper.succeed();
+    }
 }
