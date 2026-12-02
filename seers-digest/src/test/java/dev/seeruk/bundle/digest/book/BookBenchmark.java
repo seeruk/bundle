@@ -8,6 +8,7 @@ import dev.seeruk.bundle.digest.DigestConfig;
 import dev.seeruk.bundle.digest.SeersDigest;
 import dev.seeruk.bundle.digest.SyntheticIssues;
 import dev.seeruk.bundle.digest.api.Issue;
+import dev.seeruk.bundle.text.ReadableColours;
 import dev.seeruk.bundle.text.TextTemplate;
 import net.minecraft.SharedConstants;
 import net.minecraft.advancements.AdvancementType;
@@ -18,6 +19,8 @@ import org.junit.jupiter.api.BeforeAll;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
+import java.util.function.Function;
 import java.util.stream.IntStream;
 
 import static dev.seeruk.bundle.digest.SyntheticIssues.AT;
@@ -26,21 +29,18 @@ import static dev.seeruk.bundle.digest.SyntheticIssues.issue;
 import static dev.seeruk.bundle.digest.SyntheticIssues.players;
 
 public class BookBenchmark {
-    // Books are written and laid out from the shipped config, for issues of different sizes. Names
-    // and advancements are made up, as there's no server to look them up on.
+    // Books are written, laid out, and have their colours made readable from the shipped config,
+    // for issues of different sizes. Names and advancements are made up, as there's no server to
+    // look them up on.
 
     private static final TextTemplate NAME_HOVER = TextTemplate.parse("Username: ${username}");
 
     // Shows every player by a nickname ("Nick<n>"), with their username ("Player<n>") on hover
-    private static final Lookups LOOKUPS = new Lookups(
-        id -> Lookups.name(
-            Component.literal("Nick" + id.getLeastSignificantBits()),
-            Optional.of(Component.literal("Nick" + id.getLeastSignificantBits())),
-            Optional.of("Player" + id.getLeastSignificantBits()),
-            NAME_HOVER
-        ),
-        id -> Optional.of(new AdvancementInfo(Component.literal("Advancement " + id), AdvancementType.TASK, 2))
-    );
+    private static final Lookups LOOKUPS = lookups(id -> Component.literal(nickname(id)));
+
+    // The same, with each nickname in a light gradient, a colour per character, as nicknames often
+    // are, which the page's colours have to darken
+    private static final Lookups GRADIENT_LOOKUPS = lookups(id -> gradient(nickname(id)));
 
     private static DigestConfig config;
     private static BookConfig book;
@@ -53,8 +53,32 @@ public class BookBenchmark {
         book = DistConfigs.read(SeersDigest.MOD_ID, BookConfig.FILE, BookConfig.CODEC);
     }
 
-    private static WrittenBook write(Issue issue, Issue previous) {
-        return BookWriter.write(issue, Optional.of(previous), config, book, LOOKUPS);
+    private static Lookups lookups(Function<UUID, Component> nicknames) {
+        return new Lookups(
+            id -> Lookups.name(
+                nicknames.apply(id),
+                Optional.of(nicknames.apply(id)),
+                Optional.of("Player" + id.getLeastSignificantBits()),
+                NAME_HOVER
+            ),
+            id -> Optional.of(new AdvancementInfo(Component.literal("Advancement " + id), AdvancementType.TASK, 2))
+        );
+    }
+
+    private static String nickname(UUID id) {
+        return "Nickname" + id.getLeastSignificantBits();
+    }
+
+    // The text with each character a step further from light yellow (#FFFF55) to light aqua
+    // (#55FFFF)
+    private static Component gradient(String text) {
+        final var gradient = Component.empty();
+        for (var index = 0; index < text.length(); index++) {
+            final var step = index * 0xAA / text.length();
+            final var colour = (0xFF - step) << 16 | 0xFF << 8 | (0x55 + step);
+            gradient.append(Component.literal(text.substring(index, index + 1)).withColor(colour));
+        }
+        return gradient;
     }
 
     @BenchmarkTest
@@ -77,10 +101,22 @@ public class BookBenchmark {
 
         // 40 active players, with lots of deaths and advancements
         final var busy = SyntheticIssues.busy(config, 12);
-        time("digest.book.busy_issue", busy, issue(config, 11, busy.activePlayers(), Issue.Moments.EMPTY));
+        final var previous = issue(config, 11, busy.activePlayers(), Issue.Moments.EMPTY);
+        time("digest.book.busy_issue", busy, previous);
+
+        // The same, with every nickname in a gradient
+        time("digest.book.busy_issue_gradients", busy, previous, GRADIENT_LOOKUPS);
     }
 
     private static void time(String name, Issue issue, Issue previous) {
-        Benchmark.time(name, () -> BookLayout.layOut(write(issue, previous)));
+        time(name, issue, previous, LOOKUPS);
+    }
+
+    private static void time(String name, Issue issue, Issue previous, Lookups lookups) {
+        Benchmark.time(name, () -> BookLayout
+            .layOut(BookWriter.write(issue, Optional.of(previous), config, book, lookups))
+            .pages().stream()
+            .map(page -> ReadableColours.onLight(ReadableColours.BOOK_PAGE, page))
+            .toList());
     }
 }

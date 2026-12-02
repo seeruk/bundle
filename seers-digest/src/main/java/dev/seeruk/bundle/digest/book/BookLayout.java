@@ -122,13 +122,18 @@ public final class BookLayout {
     // The section's pages, with as many of its entries as fit in its `maxPages`, then its `more`
     // entry for the rest
     private static List<List<Component>> pagesOf(BookSection section, Wording wording) {
-        final var wrapped = Wrapped.of(section, wording);
         final var entries = section.entries().size();
         if (section.maxPages() == 0) {
-            return wrapped.pagesWithFirstNEntries(entries);
+            return Wrapped.of(section, wording, entries).pagesWithFirstNEntries(entries);
         }
 
-        final var kept = largestThatFits(entries, n -> wrapped.pagesWithFirstNEntries(n).size() <= section.maxPages());
+        // Every entry takes at least a line, so no more entries than its pages have lines can fit,
+        // and the rest don't need wrapping
+        final var wrapped = Wrapped.of(section, wording, Math.min(entries, section.maxPages() * PAGE_LINES));
+        final var kept = largestThatFits(
+            wrapped.entries().size(),
+            n -> wrapped.pagesWithFirstNEntries(n).size() <= section.maxPages()
+        );
         return wrapped.pagesWithFirstNEntries(kept);
     }
 
@@ -154,13 +159,13 @@ public final class BookLayout {
     }
 
     /**
-     * A section wrapped into lines once, so it can be laid out with any number of its entries
-     * without wrapping it again.
+     * A section wrapped into lines once, so it can be laid out with any number of its wrapped
+     * entries without wrapping it again.
      *
      * @param section   The section.
      * @param title     Its title's lines.
      * @param continued Its title's lines on each page it carries on to.
-     * @param entries   Each entry's lines.
+     * @param entries   Each of its first entries' lines, as many as were wrapped.
      */
     private record Wrapped(
         BookSection section,
@@ -168,21 +173,23 @@ public final class BookLayout {
         List<Component> continued,
         List<List<Component>> entries
     ) {
-        static Wrapped of(BookSection section, Wording wording) {
+        // The section with its title and its first `count` entries wrapped
+        static Wrapped of(BookSection section, Wording wording, int count) {
             return new Wrapped(
                 section,
                 lines(section.title()),
                 continuedHeading(section.title(), wording),
-                section.entries().stream().map(BookLayout::lines).toList()
+                section.entries().subList(0, count).stream().map(BookLayout::lines).toList()
             );
         }
 
-        // The section's pages with its first `kept` entries, then its `more` entry for the rest
+        // The section's pages with its first `kept` entries, then its `more` entry for the rest,
+        // counting the entries that weren't wrapped
         List<List<Component>> pagesWithFirstNEntries(int kept) {
             final var pager = new Pager(continued);
             pager.add(title, false);
             entries.subList(0, kept).forEach(entry -> pager.add(entry, true));
-            section.more().apply(entries.size() - kept).ifPresent(more -> pager.add(lines(more), true));
+            section.more().apply(section.entries().size() - kept).ifPresent(more -> pager.add(lines(more), true));
             return pager.pages();
         }
     }

@@ -164,6 +164,17 @@ public class BookLayoutTest {
     }
 
     @Test
+    void countsEveryEntryLeftOutOfALimitedSectionWithMoreEntriesThanLines() {
+        // A one-page section has 13 lines, so only its first 13 entries are wrapped, and 5 of them
+        // fit, each with a blank line above, after the title and before the `more` line
+        final var entries = IntStream.range(0, 30).mapToObj(index -> entry(1)).toArray(Component[]::new);
+        final var pages = layOut(List.of(limited(1, entries)));
+
+        assertEquals(List.of("One", "", "1", "", "1", "", "1", "", "1", "", "1", "", "...and 25 more"), pages.get(2));
+        assertEquals(3, pages.size());
+    }
+
+    @Test
     void keepsEveryEntryOfALimitedSectionThatFits() {
         final var pages = layOut(List.of(limited(2, entry(1), entry(1))));
 
