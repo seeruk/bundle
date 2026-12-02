@@ -31,6 +31,14 @@ public final class Benchmark {
     private Benchmark() {}
 
     /**
+     * Whether benchmarks were asked for, i.e. a benchmark task is running them, so a benchmark in
+     * a GameTest, which always runs with the others, can skip itself otherwise.
+     */
+    public static boolean requested() {
+        return System.getProperty(RESULTS_DIR) != null;
+    }
+
+    /**
      * Times {@code code}: its first run, then its runs after a warm-up. Prints the result, and
      * saves it as the last run when the benchmark task runs it.
      *

@@ -106,6 +106,23 @@ if (hasGameTests) {
     tasks.named { it == "runGameTest" }.configureEach {
         dependsOn(deleteGameTestWorld)
     }
+
+    // The GameTests again, with benchmarks switched on (see core's `Benchmark.requested`), for
+    // benchmarks that need a running server. The benchmark task runs them too.
+    loom.runs.register("benchmarkGameTest") {
+        inherit(loom.runs.getByName("gameTest"))
+        runDir("build/run/benchmarkGameTest")
+        vmArg("-Dbundle.benchmarks.dir=${layout.buildDirectory.dir("benchmarks").get().asFile.absolutePath}")
+    }
+    val deleteBenchmarkGameTestWorld = tasks.register<Delete>("deleteBenchmarkGameTestWorld") {
+        delete(layout.buildDirectory.dir("run/benchmarkGameTest/world"))
+    }
+    tasks.named { it == "runBenchmarkGameTest" }.configureEach {
+        dependsOn(deleteBenchmarkGameTestWorld)
+    }
+    tasks.named("benchmark") {
+        dependsOn("runBenchmarkGameTest")
+    }
 }
 
 // Set every mod to compile against the right Java version.
