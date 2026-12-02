@@ -16,7 +16,7 @@ import java.util.UUID;
  * patterns match them as they would in game. Minecraft must be bootstrapped first.
  */
 public final class SyntheticStats {
-    // Every stat a player can have that most do, which every synthetic player has
+    // Stats most players have, which every synthetic player has
     private static final List<String> COMMON = List.of(
         "minecraft.custom:minecraft.play_time",
         "minecraft.custom:minecraft.walk_one_cm",

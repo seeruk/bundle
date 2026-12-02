@@ -8,7 +8,6 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import java.util.List;
-import java.util.Map;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -135,49 +134,6 @@ public class StatSelectionTest {
         @MethodSource
         void shouldMatch(final String description, final List<String> patterns, final String name, final boolean expected) {
             assertEquals(expected, StatSelection.of(patterns).matches(name));
-        }
-    }
-
-    @Nested
-    class Sum {
-        private static final Map<String, Integer> VALUES = Map.of(
-            "minecraft.mined:minecraft.stone", 10,
-            "minecraft.mined:minecraft.dirt", 5,
-            "minecraft.killed:minecraft.zombie", 3
-        );
-
-        static Stream<Arguments> shouldSum() {
-            return Stream.of(
-                Arguments.of("Adds up every selected stat", List.of("minecraft.mined:*"), 15L),
-                Arguments.of(
-                    "Counts a stat once when patterns overlap",
-                    List.of("minecraft.mined:*", "minecraft.mined:minecraft.stone"),
-                    15L
-                ),
-                Arguments.of(
-                    "Leaves out excluded stats",
-                    List.of("minecraft.mined:*", "!minecraft.mined:minecraft.dirt"),
-                    10L
-                ),
-                Arguments.of(
-                    "Adds stats of different types",
-                    List.of("minecraft.mined:minecraft.dirt", "minecraft.killed:*"),
-                    8L
-                ),
-                Arguments.of("Is zero when nothing matches", List.of("scoreboard:missing"), 0L)
-            );
-        }
-
-        @ParameterizedTest(name = "{0}")
-        @MethodSource
-        void shouldSum(final String description, final List<String> patterns, final long expected) {
-            assertEquals(expected, StatSelection.of(patterns).sum(VALUES));
-        }
-
-        @Test
-        void addsBeyondIntegerLimits() {
-            final var values = Map.of("a", Integer.MAX_VALUE, "b", Integer.MAX_VALUE);
-            assertEquals(2L * Integer.MAX_VALUE, StatSelection.of(List.of("*")).sum(values));
         }
     }
 

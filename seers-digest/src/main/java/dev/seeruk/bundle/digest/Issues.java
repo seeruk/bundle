@@ -1,5 +1,6 @@
 package dev.seeruk.bundle.digest;
 
+import dev.seeruk.bundle.core.stats.StatTotals;
 import dev.seeruk.bundle.digest.DigestConfig.StatGroup;
 import dev.seeruk.bundle.digest.api.Issue;
 import dev.seeruk.bundle.digest.api.Issue.GroupResult;
@@ -13,6 +14,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
@@ -65,11 +67,15 @@ public final class Issues {
             return Optional.empty(); // Nothing happened, so there's nothing to publish
         }
 
+        final var totals = StatTotals.sum(
+            groups.stream().collect(Collectors.toMap(StatGroup::id, StatGroup::stats)),
+            changes
+        );
         final var results = new HashMap<String, GroupResult>();
         for (final var group : groups) {
             // Each player's total for the group's stats, highest first, leaving out anyone on zero
-            final var players = changes.entrySet().stream()
-                .map(entry -> new PlayerTotal(entry.getKey(), group.stats().sum(entry.getValue())))
+            final var players = totals.get(group.id()).entrySet().stream()
+                .map(entry -> new PlayerTotal(entry.getKey(), entry.getValue()))
                 .filter(total -> total.value() > 0)
                 .sorted(RANKING)
                 .toList();

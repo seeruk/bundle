@@ -1,5 +1,7 @@
 package dev.seeruk.bundle.core.benchmark;
 
+import it.unimi.dsi.fastutil.longs.LongArrayList;
+
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -29,7 +31,8 @@ public final class Benchmark {
     private Benchmark() {}
 
     /**
-     * Times {@code code}: its first run, then its runs after a warm-up, and prints the result.
+     * Times {@code code}: its first run, then its runs after a warm-up. Prints the result, and
+     * saves it as the last run when the benchmark task runs it.
      *
      * @param name What's timed, e.g. {@code leaders.sum.500_players}. It names the file the result
      *             is saved in, so it must be unique in the mod.
@@ -43,14 +46,13 @@ public final class Benchmark {
             timeRun(code);
         }
 
-        final var runs = new long[1_000_000];
-        var count = 0;
+        final var runs = new LongArrayList();
         final var measuredEnds = System.nanoTime() + MEASURED.toNanos();
-        while ((System.nanoTime() < measuredEnds || count < MIN_RUNS) && count < runs.length) {
-            runs[count++] = timeRun(code);
+        while (System.nanoTime() < measuredEnds || runs.size() < MIN_RUNS) {
+            runs.add(timeRun(code));
         }
 
-        final var result = Result.of(name, first, Arrays.copyOf(runs, count));
+        final var result = Result.of(name, first, runs.toLongArray());
         report(result);
         return result;
     }
@@ -98,8 +100,8 @@ public final class Benchmark {
      * How long the code took, in nanoseconds.
      *
      * @param name   What was timed.
-     * @param first  Its first run. Only the first benchmark in a class runs on a fresh JVM (the task
-     *               runs each class on its own), so only its first run is cold.
+     * @param first  Its first run. Only the first benchmark in a class runs on a fresh JVM (the
+     *               task runs each class on its own), so only its first run is cold.
      * @param runs   How many times it was run after warming up.
      * @param median The middle of those runs.
      * @param p95    The run that 95% of them were as quick as.

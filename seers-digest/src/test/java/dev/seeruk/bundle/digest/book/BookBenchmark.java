@@ -29,6 +29,17 @@ public class BookBenchmark {
     private static final Instant AT = Instant.parse("2026-11-22T18:00:00Z");
     private static final TextTemplate NAME_HOVER = TextTemplate.parse("Username: ${username}");
 
+    // Shows every player by a nickname ("Nick<n>"), with their username ("Player<n>") on hover
+    private static final Lookups LOOKUPS = new Lookups(
+        id -> Lookups.name(
+            Component.literal("Nick" + id.getLeastSignificantBits()),
+            Optional.of(Component.literal("Nick" + id.getLeastSignificantBits())),
+            Optional.of("Player" + id.getLeastSignificantBits()),
+            NAME_HOVER
+        ),
+        id -> Optional.of(new AdvancementInfo(Component.literal("Advancement " + id), AdvancementType.TASK, 2))
+    );
+
     private static DigestConfig config;
     private static BookConfig book;
 
@@ -39,17 +50,6 @@ public class BookBenchmark {
         config = DistConfigs.read(SeersDigest.MOD_ID, ModConfig.CONFIG, DigestConfig.CODEC);
         book = DistConfigs.read(SeersDigest.MOD_ID, BookConfig.FILE, BookConfig.CODEC);
     }
-
-    // Names every player "Player<n>", with a nickname, so each has a username on hover
-    private static final Lookups LOOKUPS = new Lookups(
-        id -> Lookups.name(
-            Component.literal("Nick" + id.getLeastSignificantBits()),
-            Optional.of(Component.literal("Nick" + id.getLeastSignificantBits())),
-            Optional.of("Player" + id.getLeastSignificantBits()),
-            NAME_HOVER
-        ),
-        id -> Optional.of(new AdvancementInfo(Component.literal("Advancement " + id), AdvancementType.TASK, 2))
-    );
 
     private static List<UUID> players(int count) {
         return IntStream.range(0, count).mapToObj(index -> new UUID(0, index + 1)).toList();

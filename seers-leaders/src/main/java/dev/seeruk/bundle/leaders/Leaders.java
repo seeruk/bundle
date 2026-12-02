@@ -2,6 +2,7 @@ package dev.seeruk.bundle.leaders;
 
 import com.mojang.serialization.Codec;
 import dev.seeruk.bundle.core.stats.AllPlayerStats;
+import dev.seeruk.bundle.core.stats.StatTotals;
 import dev.seeruk.bundle.core.storage.WorldStorage;
 import dev.seeruk.bundle.leaders.Leaderboard.Standing;
 import dev.seeruk.bundle.leaders.LeadersConfig.Category;
@@ -16,6 +17,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 
 import static dev.seeruk.bundle.leaders.SeersLeaders.MOD_ID;
 
@@ -44,18 +46,12 @@ public final class Leaders {
      * then updates loaded leader mannequins.
      */
     public static void refresh(MinecraftServer server, LeadersConfig config) {
-        final var stats = AllPlayerStats.read(server);
+        final var totals = totals(server, config, AllPlayerStats.read(server));
         final var changes = new ArrayList<LeaderEvents.Change>();
-        // Each period's stats, worked out the first time a category in it needs them
-        final var sinceStart = new HashMap<String, Map<UUID, Map<String, Integer>>>();
 
         for (final var category : config.categories()) {
-            final var counted = category.period()
-                .map(period -> sinceStart.computeIfAbsent(period, ignored -> Periods.sinceStart(server, period, stats)))
-                .orElse(stats);
-
             final var previous = Optional.ofNullable(RANKINGS.get(server).get(category.id()));
-            final var board = rank(category, counted, previous.orElse(List.of()));
+            final var board = Leaderboard.rank(totals.get(category.id()), previous.orElse(List.of()));
             BOARDS.put(category.id(), board);
             recordRanking(server, category, previous, board.stream().map(Standing::player).toList())
                 .ifPresent(changes::add);
@@ -107,14 +103,25 @@ public final class Leaders {
         BOARDS.clear();
     }
 
-    // Ranks players by their totals in the category. Ties keep the order from the last refresh.
-    private static List<Standing> rank(
-        Category category, Map<UUID, Map<String, Integer>> counted, List<UUID> previous
+    // Each category's total for each player, by category ID. Categories in the same period are
+    // added up together, from players' stats since it started, and categories without a period are
+    // added up together, from all of each player's stats.
+    private static Map<String, Map<UUID, Long>> totals(
+        MinecraftServer server,
+        LeadersConfig config,
+        Map<UUID, Map<String, Integer>> stats
     ) {
-        final var totals = new HashMap<UUID, Long>();
-        counted.forEach((player, values) -> totals.put(player, category.stats().sum(values)));
+        final var byPeriod = config.categories().stream().collect(Collectors.groupingBy(
+            Category::period,
+            Collectors.toMap(Category::id, Category::stats)
+        ));
 
-        return Leaderboard.rank(totals, previous);
+        final var totals = new HashMap<String, Map<UUID, Long>>();
+        for (final var entry : byPeriod.entrySet()) {
+            final var counted = entry.getKey().map(period -> Periods.sinceStart(server, period, stats)).orElse(stats);
+            totals.putAll(StatTotals.sum(entry.getValue(), counted));
+        }
+        return totals;
     }
 
     private static Optional<Standing> at(List<Standing> board, Seat seat) {

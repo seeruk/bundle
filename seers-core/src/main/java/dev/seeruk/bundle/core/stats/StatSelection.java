@@ -75,14 +75,4 @@ public final class StatSelection {
                     && excluded.stream().noneMatch(p -> p.matcher(n).matches())
         );
     }
-
-    /**
-     * Adds up the values of every selected stat.
-     */
-    public long sum(Map<String, Integer> values) {
-        return values.entrySet().stream()
-            .filter(e -> matches(e.getKey()))
-            .mapToLong(Map.Entry::getValue)
-            .sum();
-    }
 }

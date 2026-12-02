@@ -5,6 +5,7 @@ import dev.seeruk.bundle.core.benchmark.BenchmarkTest;
 import dev.seeruk.bundle.core.benchmark.SyntheticStats;
 import dev.seeruk.bundle.core.config.DistConfigs;
 import dev.seeruk.bundle.core.config.ModConfig;
+import dev.seeruk.bundle.core.stats.StatTotals;
 import net.minecraft.SharedConstants;
 import net.minecraft.server.Bootstrap;
 import org.junit.jupiter.api.BeforeAll;
@@ -13,6 +14,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 public class LeadersBenchmark {
     // Every category in the shipped config is ranked, as a refresh does, from synthetic stats for
@@ -29,14 +31,14 @@ public class LeadersBenchmark {
         config = DistConfigs.read(SeersLeaders.MOD_ID, ModConfig.CONFIG, LeadersConfig.CODEC);
     }
 
-    // Ranks every category's players, as `Leaders.refresh` does
+    // Ranks every category's players, as `Leaders.refresh` does, as if none were in a period
     private static Map<String, List<Leaderboard.Standing>> rankAll(Map<UUID, Map<String, Integer>> stats) {
+        final var selections = config.categories().stream()
+            .collect(Collectors.toMap(LeadersConfig.Category::id, LeadersConfig.Category::stats));
+        final var totals = StatTotals.sum(selections, stats);
+
         final var boards = new HashMap<String, List<Leaderboard.Standing>>();
-        for (final var category : config.categories()) {
-            final var totals = new HashMap<UUID, Long>();
-            stats.forEach((player, values) -> totals.put(player, category.stats().sum(values)));
-            boards.put(category.id(), Leaderboard.rank(totals, List.of()));
-        }
+        totals.forEach((category, players) -> boards.put(category, Leaderboard.rank(players, List.of())));
         return boards;
     }
 
