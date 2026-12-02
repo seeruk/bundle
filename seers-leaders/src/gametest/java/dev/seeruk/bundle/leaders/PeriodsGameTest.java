@@ -1,5 +1,6 @@
 package dev.seeruk.bundle.leaders;
 
+import dev.seeruk.bundle.core.testing.ListenerFailure;
 import dev.seeruk.bundle.core.time.Schedule;
 import dev.seeruk.bundle.leaders.Leaderboard.Standing;
 import dev.seeruk.bundle.leaders.LeadersConfig.Period;
@@ -21,6 +22,7 @@ import static dev.seeruk.bundle.core.testing.TestPlayers.systemMessages;
 import static dev.seeruk.bundle.core.testing.TestTimes.DAILY;
 import static dev.seeruk.bundle.core.testing.TestTimes.at;
 import static dev.seeruk.bundle.core.testing.TestTimes.uniqueDay;
+import static dev.seeruk.bundle.leaders.LeadersFixtures.FAILING_PERIOD;
 import static dev.seeruk.bundle.leaders.LeadersFixtures.periodConfig;
 import static dev.seeruk.bundle.leaders.LeadersFixtures.periodEventsFor;
 
@@ -103,6 +105,49 @@ public class PeriodsGameTest {
                 Leaders.standing(new Seat("ends", 1)),
                 Optional.of(new Standing(player.getUUID(), 2)),
                 "standing in the new period"
+            );
+        } finally {
+            server.getScoreboard().removeObjective(objective);
+        }
+
+        helper.succeed();
+    }
+
+    @GameTest
+    public void listenerFailingDoesNotEndThePeriodAgain(GameTestHelper helper) {
+        final var server = helper.getLevel().getServer();
+        final var day = uniqueDay();
+        final var objective = addObjective(server, "periods_fails");
+        final var config = periodConfig(FAILING_PERIOD, objective, DAILY);
+        final var player = player(helper);
+
+        try {
+            Periods.endIfDue(server, config, at(day));
+            setScore(player, objective, 4);
+
+            // The listener fails once the next period has started, so checking again, as the next
+            // second would, doesn't end it again
+            try {
+                Periods.endIfDue(server, config, at(day.plusDays(1)));
+                helper.fail("The listener didn't fail");
+            } catch (ListenerFailure e) {
+                // As expected
+            }
+            Periods.endIfDue(server, config, at(day.plusDays(1)));
+
+            helper.assertValueEqual(
+                periodEventsFor(FAILING_PERIOD),
+                List.of(new PeriodEnded(
+                    FAILING_PERIOD,
+                    List.of(new Won(FAILING_PERIOD, player.getUUID(), 4, "4")),
+                    true
+                )),
+                "events"
+            );
+            helper.assertValueEqual(
+                Leaders.previous(server, new Seat(FAILING_PERIOD, 1)),
+                Optional.of(new Standing(player.getUUID(), 4)),
+                "previous"
             );
         } finally {
             server.getScoreboard().removeObjective(objective);

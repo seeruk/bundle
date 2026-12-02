@@ -28,8 +28,8 @@ public final class LeaderEvents {
     );
 
     /**
-     * Fired when a period ends, with the winner of each of its categories, just before the next
-     * period starts.
+     * Fired when a period ends, with the winner of each of its categories, once the next period
+     * has started.
      */
     public static final Event<PeriodEnded> PERIOD_ENDED = EventFactory.createArrayBacked(
         PeriodEnded.class,

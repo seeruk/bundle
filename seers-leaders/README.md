@@ -170,8 +170,8 @@ void onLeaderChanged(MinecraftServer server, LeaderEvents.Change change);
 
 #### LeaderEvents.PERIOD_ENDED
 
-Fired when a period ends, with the winner of each of its categories, just before the next period
-starts. It's fired even when the winners aren't announced.
+Fired when a period ends, with the winner of each of its categories, once the next period has
+started. It's fired even when the winners aren't announced.
 
 ```
 dev.seeruk.bundle.leaders.api.LeaderEvents.PERIOD_ENDED

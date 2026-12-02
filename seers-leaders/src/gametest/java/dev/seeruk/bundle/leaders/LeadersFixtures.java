@@ -3,6 +3,7 @@ package dev.seeruk.bundle.leaders;
 import dev.seeruk.bundle.core.stats.StatSelection;
 import dev.seeruk.bundle.core.stats.StatUnit;
 import dev.seeruk.bundle.core.testing.EventLog;
+import dev.seeruk.bundle.core.testing.ListenerFailure;
 import dev.seeruk.bundle.core.time.Schedule;
 import dev.seeruk.bundle.leaders.LeadersConfig.Announcement;
 import dev.seeruk.bundle.leaders.LeadersConfig.Category;
@@ -45,6 +46,9 @@ public final class LeadersFixtures implements ModInitializer {
     // The block mannequins are placed on in tests
     public static final BlockPos BLOCK = new BlockPos(2, 1, 2);
 
+    /** A period whose {@link LeaderEvents#PERIOD_ENDED} listener fails. */
+    public static final String FAILING_PERIOD = "fails";
+
     private static final EventLog<Changed> EVENTS = new EventLog<>();
     private static final EventLog<PeriodEnded> PERIOD_EVENTS = new EventLog<>();
 
@@ -60,6 +64,15 @@ public final class LeadersFixtures implements ModInitializer {
                     .toList(),
                 end.announceable()
             )));
+        // After the log, so it still records the period's end
+        LeaderEvents.PERIOD_ENDED.register((server, end) -> failIfFailingPeriod(end));
+    }
+
+    // Fails as a broken listener in another mod might, but only for `FAILING_PERIOD`
+    private static void failIfFailingPeriod(LeaderEvents.PeriodEnd end) {
+        if (end.period().equals(FAILING_PERIOD)) {
+            throw new ListenerFailure();
+        }
     }
 
     /**

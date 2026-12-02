@@ -2,6 +2,7 @@ package dev.seeruk.bundle.leaders;
 
 import dev.seeruk.bundle.core.config.ModConfig;
 import dev.seeruk.bundle.core.stats.AllPlayerStats;
+import dev.seeruk.bundle.core.tick.RetriedWork;
 import dev.seeruk.bundle.leaders.command.LeadersCommand;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -22,6 +23,9 @@ public class SeersLeaders implements ModInitializer {
 
     // Halfway between Vanilla's autosaves, which are 5 minutes apart
     private static final int AUTOSAVE_OFFSET_TICKS = 150 * SharedConstants.TICKS_PER_SECOND;
+
+    private static final RetriedWork PERIOD_CHECK = new RetriedWork(LOGGER, "The period check");
+    private static final RetriedWork BOARD_REFRESH = new RetriedWork(LOGGER, "The board refresh");
 
     public static Identifier id(String path) {
         return Identifier.fromNamespaceAndPath(MOD_ID, path);
@@ -67,14 +71,14 @@ public class SeersLeaders implements ModInitializer {
         // stopped only ends once every mod has started, and can listen for it.
         var refreshed = false;
         if (server.getTickCount() % SharedConstants.TICKS_PER_SECOND == 0) {
-            refreshed = Periods.endIfDue(server, config, clock);
+            refreshed = PERIOD_CHECK.run(() -> Periods.endIfDue(server, config, clock), false);
         }
         // Boards are refreshed less often, as reading every player's stats costs more. They're kept
         // off Vanilla's autosave ticks (every 5 minutes from start-up), so the two don't add up,
         // and aren't refreshed again if a period starting or ending just refreshed them.
         final var refreshTicks = config.refreshSeconds() * SharedConstants.TICKS_PER_SECOND;
         if (!refreshed && server.getTickCount() % refreshTicks == AUTOSAVE_OFFSET_TICKS % refreshTicks) {
-            Leaders.refresh(server, config);
+            BOARD_REFRESH.run(() -> Leaders.refresh(server, config));
         }
     }
 }
