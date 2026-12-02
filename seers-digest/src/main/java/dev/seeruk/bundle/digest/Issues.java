@@ -42,14 +42,14 @@ public final class Issues {
      * @param playersAtStart Who had stats when that time started.
      * @param moments        What happened in that time that isn't a stat.
      */
-    public static Optional<Issue> build(
+    public static <N extends Number> Optional<Issue> build(
         int number,
         String title,
         String author,
         Instant started,
         Instant ended,
         List<StatGroup> groups,
-        Map<UUID, Map<String, Integer>> changes,
+        Map<UUID, Map<String, N>> changes,
         Set<UUID> playersAtStart,
         Issue.Moments moments
     ) {

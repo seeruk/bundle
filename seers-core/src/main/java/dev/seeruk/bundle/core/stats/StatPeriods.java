@@ -180,7 +180,7 @@ public final class StatPeriods {
      * Each player's stats, counting only what's happened since the period started. Nobody has any
      * until it has started.
      */
-    public Map<UUID, Map<String, Integer>> sinceStart(
+    public Map<UUID, Map<String, Long>> sinceStart(
         MinecraftServer server,
         String id,
         Map<UUID, Map<String, Integer>> stats

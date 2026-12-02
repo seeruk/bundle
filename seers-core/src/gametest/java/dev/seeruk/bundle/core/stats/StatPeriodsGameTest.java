@@ -74,7 +74,7 @@ public class StatPeriodsGameTest {
                     player.getUUID(),
                     Map.of()
                 ).get("scoreboard:stat_periods_since")),
-                Optional.of(3),
+                Optional.of(3L),
                 "since start"
             );
         } finally {
@@ -246,15 +246,15 @@ public class StatPeriodsGameTest {
 
             PERIODS.endNow(server, "same_second", DAILY, clock, stats(server), ended -> {
                 final var before = PERIODS.sinceStart(server, "same_second", AllPlayerStats.read(server));
-                helper.assertValueEqual(before.get(player.getUUID()).get(stat), 3, "old period points");
+                helper.assertValueEqual(before.get(player.getUUID()).get(stat), 3L, "old period points");
                 setScore(player, objective, 6);
             });
 
             final var current = AllPlayerStats.read(server);
             final var rolledOver = PERIODS.sinceStart(server, "same_second", current);
             final var stillRunning = PERIODS.sinceStart(server, "still_running", current);
-            helper.assertValueEqual(rolledOver.get(player.getUUID()).get(stat), 1, "new period points");
-            helper.assertValueEqual(stillRunning.get(player.getUUID()).get(stat), 4, "other period points");
+            helper.assertValueEqual(rolledOver.get(player.getUUID()).get(stat), 1L, "new period points");
+            helper.assertValueEqual(stillRunning.get(player.getUUID()).get(stat), 4L, "other period points");
         } finally {
             server.getScoreboard().removeObjective(objective);
         }

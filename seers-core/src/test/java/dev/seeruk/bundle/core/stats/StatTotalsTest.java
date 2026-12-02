@@ -148,6 +148,17 @@ public class StatTotalsTest {
         }
 
         @Test
+        void sumsChangesAcrossTheFullScoreboardRange() {
+            final var before = Map.of(SEER, Map.of("scoreboard:x", Integer.MIN_VALUE, "scoreboard:y", Integer.MAX_VALUE));
+            final var now = Map.of(SEER, Map.of("scoreboard:x", Integer.MAX_VALUE, "scoreboard:y", Integer.MIN_VALUE));
+            final var totals = StatTotals.of(Map.of("scores", StatSelection.of(List.of("scoreboard:*"))));
+            final var expected = Map.of("scores", Map.of(SEER, 4_294_967_295L));
+
+            assertEquals(expected, totals.sumSince(now, before));
+            assertEquals(expected, totals.sum(StatChanges.since(now, before)));
+        }
+
+        @Test
         void matchesSummingTheChanges() {
             // Steve only has stats from before, so has no totals now
             final var steve = new UUID(0, 3);

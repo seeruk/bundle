@@ -17,16 +17,16 @@ public final class StatChanges {
      * didn't go up are left out, so a value that went down (e.g. a reset scoreboard objective)
      * counts as nothing, rather than taking away. Stats missing from {@code before} count from 0.
      */
-    public static Map<UUID, Map<String, Integer>> since(
+    public static Map<UUID, Map<String, Long>> since(
         Map<UUID, Map<String, Integer>> current,
         Map<UUID, Map<String, Integer>> before
     ) {
-        final var changes = new HashMap<UUID, Map<String, Integer>>();
+        final var changes = new HashMap<UUID, Map<String, Long>>();
         current.forEach((player, values) -> {
             final var was = before.getOrDefault(player, Map.of());
-            final var changed = new HashMap<String, Integer>();
+            final var changed = new HashMap<String, Long>();
             values.forEach((name, value) -> {
-                final var change = value - was.getOrDefault(name, 0);
+                final var change = (long) value - was.getOrDefault(name, 0);
                 if (change > 0) {
                     changed.put(name, change);
                 }

@@ -40,12 +40,12 @@ public final class StatTotals<K> {
      *
      * @param stats Each player's stat values, by UUID.
      */
-    public Map<K, Map<UUID, Long>> sum(Map<UUID, Map<String, Integer>> stats) {
+    public <N extends Number> Map<K, Map<UUID, Long>> sum(Map<UUID, Map<String, N>> stats) {
         final var totals = emptyTotals();
         for (final var player : stats.entrySet()) {
             final var sums = new long[keys.size()];
             for (final var stat : player.getValue().entrySet()) {
-                add(sums, stat.getKey(), stat.getValue());
+                add(sums, stat.getKey(), stat.getValue().longValue());
             }
             put(totals, player.getKey(), sums);
         }
@@ -68,7 +68,7 @@ public final class StatTotals<K> {
             final var was = before.getOrDefault(player.getKey(), Map.of());
             final var sums = new long[keys.size()];
             for (final var stat : player.getValue().entrySet()) {
-                final var change = stat.getValue() - was.getOrDefault(stat.getKey(), 0);
+                final var change = (long) stat.getValue() - was.getOrDefault(stat.getKey(), 0);
                 if (change > 0) {
                     add(sums, stat.getKey(), change);
                 }
@@ -86,7 +86,7 @@ public final class StatTotals<K> {
     }
 
     // Adds the value to the sums of the selections the stat is in, in the order of `keys`
-    private void add(long[] sums, String name, int value) {
+    private void add(long[] sums, String name, long value) {
         for (final var index : selectionsByStat.computeIfAbsent(name, this::selectionsIncluding)) {
             sums[index] += value;
         }

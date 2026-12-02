@@ -17,7 +17,7 @@ public class StatChangesTest {
             Map.of(PLAYER, Map.of("jumps", 7, "mined", 4))
         );
 
-        assertEquals(Map.of(PLAYER, Map.of("jumps", 3)), changes);
+        assertEquals(Map.of(PLAYER, Map.of("jumps", 3L)), changes);
     }
 
     @Test
@@ -27,14 +27,14 @@ public class StatChangesTest {
             Map.of(PLAYER, Map.of())
         );
 
-        assertEquals(Map.of(PLAYER, Map.of("jumps", 10)), changes);
+        assertEquals(Map.of(PLAYER, Map.of("jumps", 10L)), changes);
     }
 
     @Test
     void countsNewPlayersFromZero() {
         final var changes = StatChanges.since(Map.of(PLAYER, Map.of("jumps", 10)), Map.of());
 
-        assertEquals(Map.of(PLAYER, Map.of("jumps", 10)), changes);
+        assertEquals(Map.of(PLAYER, Map.of("jumps", 10L)), changes);
     }
 
     @Test
@@ -45,5 +45,15 @@ public class StatChangesTest {
         );
 
         assertEquals(Map.of(PLAYER, Map.of()), changes);
+    }
+
+    @Test
+    void comparesBothEndsOfTheScoreboardRange() {
+        final var changes = StatChanges.since(
+            Map.of(PLAYER, Map.of("scoreboard:gain", Integer.MAX_VALUE, "scoreboard:loss", Integer.MIN_VALUE)),
+            Map.of(PLAYER, Map.of("scoreboard:gain", Integer.MIN_VALUE, "scoreboard:loss", Integer.MAX_VALUE))
+        );
+
+        assertEquals(Map.of(PLAYER, Map.of("scoreboard:gain", 4_294_967_295L)), changes);
     }
 }
