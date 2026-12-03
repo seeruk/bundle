@@ -9,6 +9,8 @@ import net.minecraft.server.MinecraftServer;
 
 import java.time.Instant;
 import java.time.LocalTime;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -193,6 +195,43 @@ public class StatPeriodsGameTest {
 
         helper.assertValueEqual(outcome, Outcome.STARTED, "outcome");
         helper.assertValueEqual(endings, List.of(), "endings");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void changedTimeZoneStartsAgainWithoutEndingThePeriod(GameTestHelper helper) {
+        final var server = helper.getLevel().getServer();
+        final var day = uniqueDay().withHour(16);
+        final var endings = new ArrayList<Ended>();
+        PERIODS.endIfDue(server, "changed-zone", DAILY, at(day), stats(server), endings::add);
+
+        final var now = at(day.plusHours(1).plusMinutes(30)).withZone(ZoneOffset.ofHours(1));
+        final var outcome = PERIODS.endIfDue(server, "changed-zone", DAILY, now, stats(server), endings::add);
+
+        helper.assertValueEqual(outcome, Outcome.STARTED, "outcome");
+        helper.assertValueEqual(endings, List.of(), "endings");
+        helper.assertValueEqual(PERIODS.started(server, "changed-zone"), Optional.of(now.instant()), "start");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void equivalentTimeZonesKeepThePeriod(GameTestHelper helper) {
+        final var server = helper.getLevel().getServer();
+        final var day = uniqueDay();
+        final var utc = at(day).withZone(ZoneId.of("UTC"));
+        final var alias = at(day.plusHours(1)).withZone(ZoneId.of("Etc/UTC"));
+        final var player = new UUID(0, 1);
+        final var baseline = Map.of(player, Map.of("scoreboard:points", 5));
+        final var current = Map.of(player, Map.of("scoreboard:points", 8));
+        final var endings = new ArrayList<Ended>();
+        PERIODS.endIfDue(server, "equivalent-zones", DAILY, utc, () -> baseline, endings::add);
+
+        final var outcome = PERIODS.endIfDue(server, "equivalent-zones", DAILY, alias, () -> current, endings::add);
+
+        helper.assertValueEqual(outcome, Outcome.UNCHANGED, "outcome");
+        helper.assertValueEqual(endings, List.of(), "endings");
+        helper.assertValueEqual(PERIODS.started(server, "equivalent-zones"), Optional.of(utc.instant()), "start");
+        helper.assertValueEqual(PERIODS.atStart(server, "equivalent-zones"), Optional.of(baseline), "baseline");
         helper.succeed();
     }
 

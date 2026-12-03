@@ -1,13 +1,16 @@
 package dev.seeruk.bundle.core.stats;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.seeruk.bundle.core.SeersCore;
 import dev.seeruk.bundle.core.storage.WorldStorage;
 import dev.seeruk.bundle.core.time.Schedule;
+import dev.seeruk.bundle.core.time.TimeCodecs;
 import net.minecraft.server.MinecraftServer;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.Collection;
@@ -29,11 +32,27 @@ import java.util.function.Supplier;
  * mods (see {@link StatSnapshots}).
  */
 public final class StatPeriods {
-    // The schedule each period was started on, by its full ID (e.g. "seers-leaders:monthly"), so a
-    // changed schedule can be noticed. When it started is the moment its snapshot stands for.
-    private static final WorldStorage<Map<String, Schedule>> SCHEDULES = WorldStorage.create(
-        SeersCore.MOD_ID, "period_schedules", Codec.unboundedMap(Codec.STRING, Schedule.CODEC), Map::of
+    // The schedule each period was started on, and in which time zone, by its full ID (e.g.
+    // "seers-leaders:monthly"), so a change to either can be noticed. When it started is the moment
+    // its snapshot stands for.
+    private static final WorldStorage<Map<String, SavedSchedule>> SCHEDULES = WorldStorage.create(
+        SeersCore.MOD_ID, "period_schedules", Codec.unboundedMap(Codec.STRING, SavedSchedule.CODEC), Map::of
     );
+
+    // A schedule as a period was started on it. The zone matters as well as the schedule, as it
+    // picks the moments the schedule comes round.
+    private record SavedSchedule(Schedule schedule, ZoneId zone) {
+        private static final Codec<SavedSchedule> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+            Schedule.MAP_CODEC.forGetter(SavedSchedule::schedule),
+            TimeCodecs.ZONE.fieldOf("timezone").forGetter(SavedSchedule::zone)
+        ).apply(instance, SavedSchedule::new));
+
+        // Whether the schedules come round at the same moments. Zones match if their rules do, so
+        // another name for the same zone (e.g. "Etc/UTC" for "UTC") isn't a change.
+        private boolean matches(SavedSchedule other) {
+            return schedule.equals(other.schedule()) && zone.getRules().equals(other.zone().getRules());
+        }
+    }
 
     private final String modId;
 
@@ -73,8 +92,8 @@ public final class StatPeriods {
      * Ends the period if its schedule has come round since it started, and starts the next.
      * However many times the schedule has come round, it only ends once, as stats can't change
      * while the server isn't running. A period whose start can't be trusted (it never started, its
-     * schedule has changed, or the clock went back past it) is started again quietly instead, from
-     * now, so the first one is shorter.
+     * schedule or the clock's time zone has changed, or the clock went back past it) is started
+     * again quietly, from now, so the first one is shorter.
      *
      * @param server   The server.
      * @param id       The period's ID, within the mod.
@@ -103,13 +122,15 @@ public final class StatPeriods {
         // this, the schedule's come round since, so it ends here.
         final var latest = schedule.latestAtOrBefore(now);
         final var started = started(server, id);
+        final var configured = new SavedSchedule(schedule, now.getZone());
+        final var saved = SCHEDULES.get(server).get(holder(id));
 
         // The new period is started from now, as that's when its stats are counted from. Starting
         // it from the schedule's last moment would claim it covered time that it didn't cover.
         if (started.isEmpty()
-            || !schedule.equals(SCHEDULES.get(server).get(holder(id)))
+            || saved == null || !saved.matches(configured)
             || started.get().isAfter(now.toInstant())) {
-            start(server, id, schedule, secondOf(now), stats.get());
+            start(server, id, configured, secondOf(now), stats.get());
             return Outcome.STARTED;
         }
 
@@ -117,7 +138,7 @@ public final class StatPeriods {
             return Outcome.UNCHANGED;
         }
 
-        rollOver(server, id, schedule,
+        rollOver(server, id, configured,
             new Ended(started.get(), latest, missedWholePeriod(schedule, started.get(), latest, now)), stats, ending);
         return Outcome.ENDED;
     }
@@ -143,12 +164,13 @@ public final class StatPeriods {
     ) {
         final var now = ZonedDateTime.now(clock);
         final var started = started(server, id);
+        final var configured = new SavedSchedule(schedule, now.getZone());
         if (started.isEmpty()) {
-            start(server, id, schedule, secondOf(now), stats.get());
+            start(server, id, configured, secondOf(now), stats.get());
             return Outcome.STARTED;
         }
 
-        rollOver(server, id, schedule, new Ended(started.get(), secondOf(now), false), stats, ending);
+        rollOver(server, id, configured, new Ended(started.get(), secondOf(now), false), stats, ending);
         return Outcome.ENDED;
     }
 
@@ -231,7 +253,7 @@ public final class StatPeriods {
     private void rollOver(
         MinecraftServer server,
         String id,
-        Schedule schedule,
+        SavedSchedule schedule,
         Ended ended,
         Supplier<Map<UUID, Map<String, Integer>>> stats,
         Consumer<Ended> ending
@@ -243,7 +265,7 @@ public final class StatPeriods {
     }
 
     private void start(
-        MinecraftServer server, String id, Schedule schedule, Instant at, Map<UUID, Map<String, Integer>> baseline
+        MinecraftServer server, String id, SavedSchedule schedule, Instant at, Map<UUID, Map<String, Integer>> baseline
     ) {
         StatSnapshots.hold(server, holder(id), at, baseline);
         SCHEDULES.update(
