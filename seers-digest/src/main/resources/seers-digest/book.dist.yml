@@ -89,8 +89,9 @@ cover:
     ${issue.dates}
 
 # The contents page, after the cover, with an entry for each section that goes to it when clicked.
-#   title: the page's title.
-#   entry: each section's entry, with ${section} for its title, and ${page} for its first page.
+#   title: the page's title, cut short to fit on one page.
+#   entry: each section's entry, with ${section} for its title, and ${page}, without filters, for
+#     its first page.
 #   hover: shown when an entry is hovered, with ${page}.
 contents:
   title: "<bold>Contents</bold>"
@@ -100,7 +101,8 @@ contents:
   hover: "Go to page ${page}"
 
 # Added to a section's title on each page it carries on to, in the title's style. On those pages,
-# a title is cut short with "..." to fit in 3 lines, and this is cut short to fit in one.
+# a title is cut short with "..." to fit in 3 lines. This must fit on one line, and it's cut short
+# if it's too wide for one.
 continued: " (cont.)"
 
 # Shown when a player's name is hovered, with ${username}, their Minecraft username. It's only

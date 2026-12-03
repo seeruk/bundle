@@ -98,6 +98,7 @@ public final class BookWriter {
             return Optional.empty();
         }
         return Optional.of(new BookSection(
+            fixed.id(),
             title(fixed, variables),
             entries,
             fixed.maxPages(),
@@ -127,6 +128,7 @@ public final class BookWriter {
         // the layout cuts any more
         final var leftOutBeforeLayout = items.size() - itemEntries.size();
         return Optional.of(new BookSection(
+            listed.id(),
             title(listed, variables),
             Stream.concat(intro.stream(), itemEntries.stream()).toList(),
             listed.maxPages(),

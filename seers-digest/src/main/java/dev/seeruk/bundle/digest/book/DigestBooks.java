@@ -49,7 +49,8 @@ public final class DigestBooks {
      * The issue's book as it's published: compared with the one before it in the archive, with
      * players and advancements shown as they are now, and colours too light for the page darkened.
      * It's titled with the issue's number, e.g. "Seer's Digest #12", and is a copy of a copy, so it
-     * can't be copied again. Warns if it's too long to fit, so some of its sections are left out.
+     * can't be copied again. Warns if it's too long to fit, so some of its sections are left out,
+     * or if a section's title or {@code more} entry doesn't fit in its {@code maxPages}.
      */
     public static WrittenBookContent layOutForPublishing(
         MinecraftServer server,
@@ -59,6 +60,7 @@ public final class DigestBooks {
     ) {
         final var laidOut = layOut(server, config, book, issue);
         warnIfTooLong(issue, laidOut);
+        warnIfCutToFit(issue, laidOut);
         return content(issue, pages(laidOut));
     }
 
@@ -152,6 +154,22 @@ public final class DigestBooks {
                 "Issue #{} is too long for one book, so its last {} sections are left out. Lower other sections' max_pages in {}.yml to make room for them",
                 issue.number(),
                 laidOut.leftOut().size(),
+                BookConfig.FILE
+            );
+        }
+    }
+
+    private static void warnIfCutToFit(Issue issue, BookLayout.LaidOut laidOut) {
+        for (final var adjusted : laidOut.adjustments()) {
+            final var problem = switch (adjusted.adjustment()) {
+                case TITLE_TOO_LONG -> "has a title too long for its max_pages, so it's left out";
+                case MORE_CUT_SHORT -> "has a more entry too long for its max_pages, so it's cut short or left out";
+            };
+            LOGGER.warn(
+                "Issue #{}'s section '{}' {}. Raise its max_pages in {}.yml to make room",
+                issue.number(),
+                adjusted.section().id(),
+                problem,
                 BookConfig.FILE
             );
         }

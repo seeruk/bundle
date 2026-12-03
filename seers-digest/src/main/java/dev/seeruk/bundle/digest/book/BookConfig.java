@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -29,7 +30,8 @@ import java.util.stream.Stream;
  *                   {@link DateTimeFormatter} pattern.
  * @param cover      The cover page.
  * @param contents   The contents page.
- * @param continued  Added to a section's title on each page it carries on to, in the title's style.
+ * @param continued  Added to a section's title on each page it carries on to, in the title's
+ *                   style. It must be one line.
  * @param nameHover  A player's name's tooltip, with {@code ${username}}.
  * @param sections   The book's sections, in order.
  */
@@ -49,6 +51,8 @@ public record BookConfig(
     // Vanilla allows 32, less " #99999" for the issue's number in copies' titles
     private static final int MAX_TITLE_LENGTH = 25;
 
+    private static final Pattern LINE_BREAK = Pattern.compile("\\R");
+
     private static final Codec<String> TITLE_CODEC = Codec.STRING.validate(title -> {
         if (title.length() > MAX_TITLE_LENGTH) {
             return DataResult.error(() -> "Book titles can be at most " + MAX_TITLE_LENGTH + " characters: " + title);
@@ -65,13 +69,20 @@ public record BookConfig(
         }
     });
 
+    private static final Codec<String> CONTINUED_CODEC = Codec.STRING.validate(continued -> {
+        if (LINE_BREAK.matcher(continued).find()) {
+            return DataResult.error(() -> "continued must be a single line");
+        }
+        return DataResult.success(continued);
+    });
+
     public static final Codec<BookConfig> CODEC = RecordCodecBuilder.create(instance -> instance.group(
         TITLE_CODEC.fieldOf("title").forGetter(BookConfig::title),
         Codec.STRING.fieldOf("author").forGetter(BookConfig::author),
         DATE_FORMAT_CODEC.fieldOf("date_format").forGetter(BookConfig::dateFormat),
         Cover.CODEC.fieldOf("cover").forGetter(BookConfig::cover),
         Contents.CODEC.fieldOf("contents").forGetter(BookConfig::contents),
-        Codec.STRING.fieldOf("continued").forGetter(BookConfig::continued),
+        CONTINUED_CODEC.fieldOf("continued").forGetter(BookConfig::continued),
         TextTemplate.CODEC.fieldOf("name_hover").forGetter(BookConfig::nameHover),
         Section.CODEC.listOf().validate(BookConfig::uniqueIds).fieldOf("sections").forGetter(BookConfig::sections)
     ).apply(instance, BookConfig::new));
@@ -135,16 +146,31 @@ public record BookConfig(
 
     /**
      * @param title The contents page's title.
-     * @param entry Each section's entry, with {@code ${section}} for its title and {@code ${page}}
-     *              for the page it starts on.
+     * @param entry Each section's entry, with {@code ${section}} for its title and {@code ${page}},
+     *              without filters, for the page it starts on.
      * @param hover An entry's tooltip, with {@code ${page}}.
      */
     public record Contents(TextTemplate title, TextTemplate entry, TextTemplate hover) {
+        // The layout measures entries with the widest page number before it knows the real ones
+        // (see `BookLayout`), but a filter could show a smaller number wider, so none are allowed
+        private static final Codec<TextTemplate> ENTRY_CODEC = TextTemplate.CODEC.validate(entry -> {
+            if (entry.placeholders().stream().anyMatch(Contents::isFilteredPage)) {
+                return DataResult.error(() -> "A contents entry's ${page} can't have filters: " + entry.template());
+            }
+            return DataResult.success(entry);
+        });
+
         public static final Codec<Contents> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             TextTemplate.CODEC.fieldOf("title").forGetter(Contents::title),
-            TextTemplate.CODEC.fieldOf("entry").forGetter(Contents::entry),
+            ENTRY_CODEC.fieldOf("entry").forGetter(Contents::entry),
             TextTemplate.CODEC.fieldOf("hover").forGetter(Contents::hover)
         ).apply(instance, Contents::new));
+
+        // Whether the placeholder is the page with filters, e.g. `page|at_least:10`
+        private static boolean isFilteredPage(String placeholder) {
+            final var parts = placeholder.split("\\|", -1);
+            return parts.length > 1 && parts[0].strip().equals("page");
+        }
     }
 
     /**

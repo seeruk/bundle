@@ -83,6 +83,36 @@ public class BookConfigTest {
     }
 
     @Test
+    void refusesFiltersOnThePageInContentsEntries() {
+        for (final var entry : List.of("${section} - ${page|at_least:100}", "${section} - ${ page | round }")) {
+            final var result = parse(Map.of(
+                "contents", Map.of("title", "Contents", "entry", entry, "hover", "Go to page ${page}")
+            ));
+
+            assertTrue(result.error().orElseThrow().message().contains("${page} can't have filters"), entry);
+        }
+    }
+
+    @Test
+    void readsContentsEntriesWithAPlainPageAndHoversWithFilters() {
+        final var contents = parse(Map.of(
+            "contents", Map.of("title", "Contents", "entry", "${section} - ${ page }", "hover", "${page|at_least:100}")
+        )).getOrThrow().contents();
+
+        assertEquals("${section} - ${ page }", contents.entry().template());
+        assertEquals("${page|at_least:100}", contents.hover().template());
+    }
+
+    @Test
+    void refusesLineBreaksInTheContinuationLabel() {
+        for (final var breakText : List.of("\n", "\r", "\r\n", "\u000B", "\f", "\u0085", "\u2028", "\u2029")) {
+            final var result = parse(Map.of("continued", " (continued" + breakText + "here)"));
+
+            assertTrue(result.error().orElseThrow().message().contains("continued must be a single line"));
+        }
+    }
+
+    @Test
     void readsFixedSectionsWithTheirDefaults() {
         final var section = assertInstanceOf(Fixed.class, parse(Map.of()).getOrThrow().sections().getFirst());
 

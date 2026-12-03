@@ -12,6 +12,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.IntStream;
@@ -56,12 +57,13 @@ public class BookLayoutTest {
     }
 
     private static BookSection section(String title, Component... entries) {
-        return new BookSection(Component.literal(title), List.of(entries), 0, left -> Optional.empty());
+        return new BookSection(title, Component.literal(title), List.of(entries), 0, left -> Optional.empty());
     }
 
     // A section of at most the given pages, ending with how many entries were left out, if any
     private static BookSection limited(int maxPages, Component... entries) {
         return new BookSection(
+            "one",
             Component.literal("One"),
             List.of(entries),
             maxPages,
@@ -184,9 +186,175 @@ public class BookLayoutTest {
 
     @Test
     void keepsOnlyTheTitleAndMoreLineIfNoEntryFits() {
-        final var pages = layOut(List.of(limited(1, entry(20))));
+        final var laidOut = BookLayout.layOut(book(List.of(limited(1, entry(20)))));
 
-        assertEquals(List.of("One", "", "...and 1 more"), pages.get(2));
+        assertEquals("One\n\n...and 1 more", laidOut.pages().get(2).getString());
+        assertTrue(laidOut.adjustments().isEmpty());
+    }
+
+    @Test
+    void keepsAWholeMoreEntryThatFitsWithFewerEntries() {
+        final var section = new BookSection(
+            "one",
+            Component.literal("One"),
+            List.of(Component.literal("First entry"), entry(8), entry(20)),
+            1,
+            left -> switch (left) {
+                case 0 -> Optional.empty();
+                case 2 -> Optional.of(Component.literal("Two more"));
+                default -> Optional.of(Component.literal("More\n".repeat(20)));
+            }
+        );
+
+        final var laidOut = BookLayout.layOut(book(List.of(section)));
+
+        assertEquals(3, laidOut.pages().size());
+        final var page = laidOut.pages().getLast().getString();
+        assertTrue(page.contains("First entry"));
+        assertTrue(page.contains("Two more"));
+        assertTrue(laidOut.adjustments().isEmpty());
+    }
+
+    @Test
+    void fitsAMoreEntryWhoseCharactersAreSplitAcrossTextParts() {
+        final var keycaps = Component.empty();
+        // Nine lines of keycap emoji. Each emoji spans two parts.
+        for (var index = 0; index < 108; index++) {
+            keycaps.append(Component.literal("2")).append(Component.literal("\uFE0F\u20E3"));
+        }
+
+        final var tooLong = "長すぎるお知らせ".repeat(100);
+        final var section = new BookSection(
+            "one",
+            Component.literal("One"),
+            List.of(Component.literal("First entry"), entry(8), entry(20)),
+            1,
+            left -> switch (left) {
+                case 0 -> Optional.empty();
+                case 2 -> Optional.of(keycaps);
+                default -> Optional.of(Component.literal(tooLong).append(Integer.toString(left)));
+            }
+        );
+
+        final var laidOut = BookLayout.layOut(book(List.of(section)));
+
+        assertEquals(3, laidOut.pages().size());
+        final var page = laidOut.pages().getLast().getString();
+        assertTrue(page.contains("First entry"));
+        assertTrue(page.contains("2\uFE0F\u20E3"));
+        assertFalse(page.contains("長"));
+        assertTrue(laidOut.adjustments().isEmpty());
+    }
+
+    @Test
+    void measuresBoldMoreEntriesAsBold() {
+        final var words = ("i".repeat(20) + " ").repeat(10);
+        final var section = new BookSection(
+            "one",
+            Component.literal("One"),
+            List.of(Component.literal("First entry"), entry(1), entry(1), entry(20)),
+            1,
+            left -> switch (left) {
+                case 0 -> Optional.empty();
+                case 1 -> Optional.of(entry(20));
+                case 2 -> Optional.of(Component.literal("2 more " + words).withStyle(ChatFormatting.BOLD));
+                default -> Optional.of(Component.literal(left + " more " + words));
+            }
+        );
+
+        final var laidOut = BookLayout.layOut(book(List.of(section)));
+
+        assertEquals(3, laidOut.pages().size());
+        final var page = laidOut.pages().getLast().getString();
+        assertTrue(page.contains("First entry"));
+        assertTrue(page.contains("3 more"));
+        assertTrue(laidOut.adjustments().isEmpty());
+    }
+
+    @Test
+    void cutsTheMoreEntryShortToFitMaxPages() {
+        final var section = new BookSection(
+            "one",
+            Component.literal("One"),
+            List.of(Component.literal("First entry"), entry(20)),
+            1,
+            left -> Optional.of(Component.literal("More\n".repeat(20)))
+        );
+
+        final var laidOut = BookLayout.layOut(book(List.of(section)));
+
+        assertEquals(3, laidOut.pages().size());
+        final var page = laidOut.pages().getLast().getString();
+        assertTrue(page.contains("First entry"));
+        assertTrue(page.contains("More"));
+        assertEquals(
+            List.of(new BookLayout.SectionAdjustment(section, BookLayout.Adjustment.MORE_CUT_SHORT)),
+            laidOut.adjustments()
+        );
+    }
+
+    @Test
+    void cutsShortAMoreEntryAfterEntriesThatNearlyFillThePage() {
+        // The title, a blank line, and 10 lines leave no room for a blank line and a line after it
+        final var section = new BookSection(
+            "one",
+            Component.literal("One"),
+            List.of(entry(10), entry(20)),
+            1,
+            left -> Optional.of(Component.literal("More\n".repeat(20)))
+        );
+
+        final var laidOut = BookLayout.layOut(book(List.of(section)));
+
+        assertEquals(3, laidOut.pages().size());
+        assertTrue(laidOut.pages().getLast().getString().contains("More"));
+        assertEquals(
+            List.of(new BookLayout.SectionAdjustment(section, BookLayout.Adjustment.MORE_CUT_SHORT)),
+            laidOut.adjustments()
+        );
+    }
+
+    @Test
+    void cutsShortAMoreEntryWithoutLineBreaks() {
+        final var section = new BookSection(
+            "one",
+            Component.literal("One"),
+            List.of(Component.literal("First entry"), entry(20)),
+            1,
+            left -> Optional.of(Component.literal("More " + "word ".repeat(1_000) + "Last word"))
+        );
+
+        final var laidOut = BookLayout.layOut(book(List.of(section)));
+
+        assertEquals(3, laidOut.pages().size());
+        final var page = laidOut.pages().getLast().getString();
+        assertTrue(page.contains("First entry"));
+        assertTrue(page.contains("More"));
+        assertFalse(page.contains("Last word"));
+        assertEquals(
+            List.of(new BookLayout.SectionAdjustment(section, BookLayout.Adjustment.MORE_CUT_SHORT)),
+            laidOut.adjustments()
+        );
+    }
+
+    @Test
+    void leavesOutASectionWhoseTitleIsLongerThanItsMaxPages() {
+        final var section = new BookSection(
+            "long-title",
+            Component.literal("Oversized title\n".repeat(BookLayout.PAGE_LINES + 1)),
+            List.of(entry(1)),
+            1,
+            left -> Optional.empty()
+        );
+
+        final var laidOut = BookLayout.layOut(book(List.of(section, section("Next", entry(1)))));
+
+        assertEquals(3, laidOut.pages().size());
+        assertEquals("Contents\nNext - 3", laidOut.pages().get(1).getString());
+        assertEquals(
+            List.of(new BookLayout.SectionAdjustment(section, BookLayout.Adjustment.TITLE_TOO_LONG)),
+            laidOut.adjustments()
+        );
     }
 
     @Test
@@ -248,6 +416,7 @@ public class BookLayoutTest {
     void marksCarriedOnTitlesInTheTitlesStyle() {
         final var style = Style.EMPTY.withBold(true).withColor(ChatFormatting.DARK_RED);
         final var section = new BookSection(
+            "one",
             Component.literal("One").withStyle(style),
             List.of(entry(12)),
             0,
@@ -266,7 +435,7 @@ public class BookLayoutTest {
         // Templates style the text inside the title, rather than the title itself
         final var style = Style.EMPTY.withBold(true).withColor(ChatFormatting.DARK_RED);
         final var title = Component.empty().append(Component.literal("One").withStyle(style));
-        final var section = new BookSection(title, List.of(entry(12)), 0, left -> Optional.empty());
+        final var section = new BookSection("one", title, List.of(entry(12)), 0, left -> Optional.empty());
         final var pages = BookLayout.layOut(book(List.of(section))).pages();
 
         assertEquals(
@@ -338,7 +507,7 @@ public class BookLayoutTest {
     void measuresBoldTitlesAsBold() {
         // 19 a's fit on a line, but only 16 bold ones do, as bold adds a pixel to each
         final var title = Component.literal("a".repeat(19)).withStyle(ChatFormatting.BOLD);
-        final var section = new BookSection(title, List.of(entry(1)), 0, left -> Optional.empty());
+        final var section = new BookSection("one", title, List.of(entry(1)), 0, left -> Optional.empty());
         final var pages = layOut(List.of(section));
 
         assertEquals(List.of("a".repeat(16), "a".repeat(3), "", "1"), pages.get(2));
@@ -375,6 +544,73 @@ public class BookLayoutTest {
     }
 
     @Test
+    void linksMultiLineContentsEntriesToTheirSections() {
+        final var wording = new BookLayout.Wording(
+            WORDING.contents(),
+            WORDING.continued(),
+            (title, page) -> Component.empty().append(title).append(" is a section that starts on page " + page),
+            WORDING.goTo()
+        );
+        final var sections = IntStream.range(0, 30).mapToObj(index -> section("S" + index, entry(1))).toList();
+
+        final var book = BookLayout.layOut(new WrittenBook(Component.literal("Cover"), false, sections, wording));
+
+        final var targets = book.pages().stream()
+            .flatMap(page -> TextChunks.chunks(page).stream())
+            .map(chunk -> chunk.style().getClickEvent())
+            .filter(ClickEvent.ChangePage.class::isInstance)
+            .map(ClickEvent.ChangePage.class::cast)
+            .map(ClickEvent.ChangePage::page)
+            .distinct()
+            .toList();
+        assertEquals(sections.size(), targets.size());
+        for (var index = 0; index < sections.size(); index++) {
+            assertEquals("S" + index, book.pages().get(targets.get(index) - 1).getString().split("\\n")[0]);
+        }
+    }
+
+    @Test
+    void measuresBoldContentsEntriesAsBold() {
+        // "aaaaaaaaaaaaaaa - 3" fits on a line at 110 pixels wide, but not in bold, at 129
+        final var wording = new BookLayout.Wording(
+            Component.literal("Contents"),
+            WORDING.continued(),
+            (title, page) -> Component.empty().append(title).append(" - " + page).withStyle(ChatFormatting.BOLD),
+            WORDING.goTo()
+        );
+        final var sections = List.of(section("a".repeat(15), entry(1)));
+
+        final var book = BookLayout.layOut(new WrittenBook(Component.literal("Cover"), false, sections, wording));
+
+        assertEquals("Contents\n" + "a".repeat(15) + "\n- 3", book.pages().get(1).getString());
+    }
+
+    @Test
+    void capsTheContentsHeadingAndLinksToTheSectionAfterIt() {
+        final var wording = new BookLayout.Wording(
+            Component.literal("Contents\n".repeat(1_400) + "Heading end"),
+            WORDING.continued(),
+            WORDING.entry(),
+            WORDING.goTo()
+        );
+        final var book = BookLayout.layOut(new WrittenBook(
+            Component.literal("Cover"),
+            false,
+            List.of(section("First section", entry(1))),
+            wording
+        ));
+
+        assertTrue(book.pages().size() <= BookLayout.MAX_PAGES);
+        assertEquals(BookLayout.PAGE_LINES, book.pages().get(1).getString().lines().count());
+        final var target = TextChunks.chunks(book.pages().get(2)).stream()
+            .map(chunk -> chunk.style().getClickEvent())
+            .filter(ClickEvent.ChangePage.class::isInstance)
+            .map(ClickEvent.ChangePage.class::cast)
+            .findFirst().orElseThrow();
+        assertTrue(book.pages().get(target.page() - 1).getString().startsWith("First section"));
+    }
+
+    @Test
     void startsSectionsRightAfterContentsThatTakeFewerPagesThanFirstMeasured() {
         // "aaaaaaaaaaaaaa - 100" is too wide for a line, but with a 2-digit page number it fits.
         // Measured with 3 digits, the heading and 13 two-line entries take 3 pages. With their real
@@ -391,6 +627,39 @@ public class BookLayoutTest {
     }
 
     @Test
+    void restoresSectionsWhenTheContentsShrinksEnough() {
+        final var sections = IntStream.range(10, 100)
+            .mapToObj(index -> section("a".repeat(12) + index, entry(1)))
+            .toList();
+
+        final var book = BookLayout.layOut(book(sections));
+
+        assertEquals(99, book.pages().size());
+        assertTrue(book.leftOut().isEmpty());
+        final var lastTarget = book.pages().stream()
+            .flatMap(page -> TextChunks.chunks(page).stream())
+            .map(chunk -> chunk.style().getClickEvent())
+            .filter(ClickEvent.ChangePage.class::isInstance)
+            .map(ClickEvent.ChangePage.class::cast)
+            .mapToInt(ClickEvent.ChangePage::page)
+            .max().orElseThrow();
+        assertEquals(99, lastTarget);
+        assertTrue(book.pages().get(lastTarget - 1).getString().startsWith(sections.getLast().title().getString()));
+    }
+
+    @Test
+    void keepsTheOriginalLayoutIfTheRestoredSectionsExceedThePageLimit() {
+        final var sections = IntStream.range(100, 210)
+            .mapToObj(index -> section("a".repeat(11) + index, entry(1)))
+            .toList();
+
+        final var book = BookLayout.layOut(book(sections));
+
+        assertEquals(92, book.pages().size());
+        assertEquals(sections.subList(84, 110), book.leftOut());
+    }
+
+    @Test
     void leavesOutSectionsFromTheEndToFitTheMostPages() {
         // With 91 one-page sections, the cover and 8 pages of contents make 100 pages
         final var sections = IntStream.rangeClosed(1, 120).mapToObj(index -> section("S" + index, entry(1))).toList();
@@ -399,5 +668,23 @@ public class BookLayoutTest {
         assertEquals(BookLayout.MAX_PAGES, book.pages().size());
         assertEquals(sections.subList(91, 120), book.leftOut());
         assertTrue(book.pages().getLast().getString().startsWith("S91"));
+    }
+
+    @Test
+    void leavesOutAdjustmentsWithTheirSections() {
+        final var front = section("Front", Collections.nCopies(98, entry(11)).toArray(Component[]::new));
+        final var tail = new BookSection(
+            "tail",
+            Component.literal("Tail"),
+            List.of(entry(1), entry(20)),
+            1,
+            left -> left == 0 ? Optional.empty() : Optional.of(Component.literal("More\n".repeat(22)))
+        );
+
+        final var book = BookLayout.layOut(book(List.of(front, tail)));
+
+        assertEquals(BookLayout.MAX_PAGES, book.pages().size());
+        assertEquals(List.of(tail), book.leftOut());
+        assertTrue(book.adjustments().isEmpty());
     }
 }

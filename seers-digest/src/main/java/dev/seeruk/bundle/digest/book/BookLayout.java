@@ -13,6 +13,7 @@ import java.util.Optional;
 import java.util.function.BiFunction;
 import java.util.function.IntFunction;
 import java.util.function.IntPredicate;
+import java.util.stream.Stream;
 
 /**
  * Lays out a book's pages: a cover, a contents page linking to each section, then each section
@@ -44,10 +45,58 @@ public final class BookLayout {
     /**
      * A laid out book.
      *
-     * @param pages   Every page, in order.
-     * @param leftOut Sections that didn't fit within {@link #MAX_PAGES}, which were left out.
+     * @param pages       Every page, in order.
+     * @param leftOut     Sections that didn't fit within {@link #MAX_PAGES}, which were left out.
+     * @param adjustments Sections that were changed to fit their {@code maxPages}, other than those
+     *                    in {@code leftOut}.
      */
-    public record LaidOut(List<Component> pages, List<BookSection> leftOut) {}
+    public record LaidOut(List<Component> pages, List<BookSection> leftOut, List<SectionAdjustment> adjustments) {}
+
+    /**
+     * How a section was changed to fit its {@code maxPages}.
+     */
+    public enum Adjustment {
+        /** Its title alone takes more than its {@code maxPages}, so it was left out. */
+        TITLE_TOO_LONG,
+        /**
+         * Its {@code more} entry didn't fit, even with no entries, so it was cut short, or left out
+         * if there was no room for any of it.
+         */
+        MORE_CUT_SHORT
+    }
+
+    /**
+     * A section that was changed to fit its {@code maxPages}.
+     *
+     * @param section    The section.
+     * @param adjustment How it was changed.
+     */
+    public record SectionAdjustment(BookSection section, Adjustment adjustment) {}
+
+    // A section's pages, and how it was changed to fit its `maxPages`, if it was. A section left
+    // out for its title has no pages.
+    private record SectionPages(
+        BookSection section,
+        List<List<Component>> pages,
+        Optional<Adjustment> adjustment
+    ) {}
+
+    // The contents' title, cut short to one page, and its lines on each page they carry on to
+    private record ContentsHeading(List<Component> title, List<Component> continued) {
+        static ContentsHeading of(Wording wording) {
+            final var wrapped = lines(wording.contents(), PAGE_LINES + 1);
+            if (wrapped.size() <= PAGE_LINES) {
+                return new ContentsHeading(wrapped, continuedHeading(wording.contents(), wording));
+            }
+
+            final var title = List.copyOf(wrapped.subList(0, PAGE_LINES));
+            return new ContentsHeading(title, continuedHeading(join(title), wording));
+        }
+    }
+
+    // The contents' pages, linking to the first `kept` sections, which start after the
+    // `reservedPages` pages kept for the contents
+    private record ContentsLayout(int kept, int reservedPages, List<List<Component>> pages) {}
 
     /**
      * The words the layout adds to a book, around what its sections say.
@@ -66,78 +115,188 @@ public final class BookLayout {
     ) {}
 
     /**
-     * Lays out the cover, the contents, and the sections. The cover is always one page, cut short
-     * if it's too long. Sections are left out from the end, whole, until the book fits within
+     * Lays out the cover, the contents, and the sections. The cover and the contents heading are
+     * cut short to one page. Sections are left out from the end, whole, until the book fits within
      * {@link #MAX_PAGES}.
      */
     public static LaidOut layOut(WrittenBook book) {
-        final var sections = book.sections();
         final var wording = book.wording();
-        final var sectionPages = sections.stream().map(section -> pagesOf(section, wording)).toList();
-        var kept = sections.size();
-        var contentsPages = contents(sections, List.of(), wording).size();
-
-        while (kept > 0 && 1 + contentsPages + pageCount(sectionPages.subList(0, kept)) > MAX_PAGES) {
-            kept--;
-            contentsPages = contents(sections.subList(0, kept), List.of(), wording).size();
-        }
-
-        // Real page numbers are never wider than the widest, so the contents can only take the
-        // same number of pages with them, or fewer. Fewer moves every section forward, which can
-        // only make the numbers narrower again, so this is repeated until the contents stop
-        // shrinking, when their page numbers are right.
-        final var keptSections = sections.subList(0, kept);
-        final var keptPages = sectionPages.subList(0, kept);
-        var contents = contents(keptSections, starts(keptPages, contentsPages), wording);
-        while (contents.size() < contentsPages) {
-            contentsPages = contents.size();
-            contents = contents(keptSections, starts(keptPages, contentsPages), wording);
-        }
+        final var heading = ContentsHeading.of(wording);
+        final var allSections = book.sections().stream().map(section -> pagesOf(section, wording)).toList();
+        final var sections = allSections.stream().filter(section -> !section.pages().isEmpty()).toList();
+        final var contents = fitContents(sections, heading, wording);
+        final var keptSections = sections.subList(0, contents.kept());
 
         final var pages = new ArrayList<List<Component>>();
-        pages.add(lines(book.cover()).stream()
+        pages.add(lines(book.cover(), PAGE_LINES).stream()
             .map(line -> book.centredCover() ? TextComponents.centre(line, PAGE_WIDTH) : line)
-            .limit(PAGE_LINES)
             .toList());
-        pages.addAll(contents);
-        keptPages.forEach(pages::addAll);
+        pages.addAll(contents.pages());
+        keptSections.forEach(section -> pages.addAll(section.pages()));
 
         return new LaidOut(
             pages.stream().map(BookLayout::join).toList(),
-            List.copyOf(sections.subList(kept, sections.size()))
+            sections.subList(contents.kept(), sections.size()).stream().map(SectionPages::section).toList(),
+            adjustments(allSections, keptSections)
         );
     }
 
+    // How the sections were changed to fit their `maxPages`: those left out for their title, then
+    // those kept. Sections left out to fit `MAX_PAGES` aren't in the book, so they're skipped.
+    private static List<SectionAdjustment> adjustments(List<SectionPages> all, List<SectionPages> kept) {
+        return Stream.concat(all.stream().filter(section -> section.pages().isEmpty()), kept.stream())
+            .flatMap(section -> section.adjustment().stream()
+                .map(adjustment -> new SectionAdjustment(section.section(), adjustment)))
+            .toList();
+    }
+
+    // The contents for as many sections as fit within `MAX_PAGES`, from the first, with the page
+    // each starts on
+    private static ContentsLayout fitContents(List<SectionPages> sections, ContentsHeading heading, Wording wording) {
+        var kept = sections.size();
+        var contentsPages = contents(sections, List.of(), heading, wording).size();
+
+        while (kept > 0 && 1 + contentsPages + pageCount(sections.subList(0, kept)) > MAX_PAGES) {
+            kept--;
+            contentsPages = contents(sections.subList(0, kept), List.of(), heading, wording).size();
+        }
+
+        final var fitted = contentsWithStarts(sections.subList(0, kept), contentsPages, heading, wording);
+        if (kept == sections.size() || fitted.pages().size() >= contentsPages) {
+            return fitted;
+        }
+
+        return withRestoredSections(sections, fitted, heading, wording);
+    }
+
+    // The contents with more sections put back, if real page numbers shrank the contents enough to
+    // fit them, or `fitted` if not. Sections are put back in order while the contents, as they
+    // are, still fit in the pages left. The contents are laid out again with them, and kept if
+    // they still fit.
+    private static ContentsLayout withRestoredSections(
+        List<SectionPages> sections, ContentsLayout fitted, ContentsHeading heading, Wording wording
+    ) {
+        var kept = fitted.kept();
+        var contentsBudget = MAX_PAGES - 1 - pageCount(sections.subList(0, kept));
+        while (kept < sections.size()) {
+            final var sectionPages = sections.get(kept).pages().size();
+            if (contentsBudget - sectionPages < fitted.pages().size()) {
+                break;
+            }
+
+            contentsBudget -= sectionPages;
+            kept++;
+        }
+        if (kept == fitted.kept()) {
+            return fitted;
+        }
+
+        final var retry = contentsWithStarts(sections.subList(0, kept), contentsBudget, heading, wording);
+        if (retry.pages().size() == retry.reservedPages()) {
+            return retry;
+        }
+        return fitted;
+    }
+
+    // The contents with the page each section starts on, after `reservedPages` pages for the
+    // contents. Contents that take fewer pages move every section forward, which can only make
+    // their page numbers narrower, so they're laid out again until they stop shrinking.
+    private static ContentsLayout contentsWithStarts(
+        List<SectionPages> sections, int reservedPages, ContentsHeading heading, Wording wording
+    ) {
+        var pages = contents(sections, starts(sections, reservedPages), heading, wording);
+        while (pages.size() < reservedPages) {
+            reservedPages = pages.size();
+            pages = contents(sections, starts(sections, reservedPages), heading, wording);
+        }
+
+        return new ContentsLayout(sections.size(), reservedPages, pages);
+    }
+
     // The page each section starts on, after the cover, the contents, and every section before it
-    private static List<Integer> starts(List<List<List<Component>>> sectionPages, int contentsPages) {
+    private static List<Integer> starts(List<SectionPages> sections, int contentsPages) {
         final var starts = new ArrayList<Integer>();
         var next = 2 + contentsPages;
-        for (final var pages : sectionPages) {
+        for (final var section : sections) {
             starts.add(next);
-            next += pages.size();
+            next += section.pages().size();
         }
         return starts;
     }
 
     // The section's pages, with as many of its entries as fit in its `maxPages`, then its `more`
     // entry for the rest
-    private static List<List<Component>> pagesOf(BookSection section, Wording wording) {
-        final var entries = section.entries().size();
-        if (section.maxPages() == 0) {
-            return Wrapped.of(section, wording, entries).pagesWithFirstNEntries(entries);
+    private static SectionPages pagesOf(BookSection section, Wording wording) {
+        final var maxPages = section.maxPages();
+        final var pager = new Pager(continuedHeading(section.title(), wording));
+        pager.add(lines(section.title()), false);
+        if (maxPages == 0) {
+            section.entries().forEach(entry -> pager.add(lines(entry), true));
+            more(section, section.entries().size()).ifPresent(more -> pager.add(lines(more), true));
+            return new SectionPages(section, pager.pages(), Optional.empty());
         }
 
-        // Every entry takes at least a line, so no more entries than its pages have lines can fit,
-        // and the rest don't need wrapping
-        final var wrapped = Wrapped.of(section, wording, Math.min(entries, section.maxPages() * PAGE_LINES));
-        final var kept = largestThatFits(
-            wrapped.entries().size(),
-            n -> wrapped.pagesWithFirstNEntries(n).size() <= section.maxPages()
-        );
-        return wrapped.pagesWithFirstNEntries(kept);
+        if (pager.pageCount() > maxPages) {
+            return new SectionPages(section, List.of(), Optional.of(Adjustment.TITLE_TOO_LONG));
+        }
+
+        final var ends = new ArrayList<Pager.Position>();
+        ends.add(pager.position());
+        for (final var entry : section.entries()) {
+            // Wrapped to one line more than there's room for, so an entry that's too long is
+            // spotted without wrapping all of it
+            final var entryLines = lines(entry, pager.remainingLines(maxPages) + 1);
+            if (!pager.canAdd(entryLines.size(), true, maxPages)) {
+                break;
+            }
+
+            pager.add(entryLines, true);
+            ends.add(pager.position());
+        }
+
+        return pagesWithMore(section, pager, ends);
     }
 
-    // The largest count from 0 to `max` that fits, e.g. how many entries or characters can be kept.
+    // The section's pages with the entries the pager has, which end at each of `ends`, then its
+    // `more` entry, if it has one. The `more` entry can change with how many are left out, so if
+    // it doesn't fit, entries are taken off the end until it does, reusing the pages before them.
+    // If it never fits whole, it's cut short after the most entries that leave room for some of it.
+    private static SectionPages pagesWithMore(BookSection section, Pager pager, List<Pager.Position> ends) {
+        final var maxPages = section.maxPages();
+        Optional<List<List<Component>>> cutShort = Optional.empty();
+        for (var kept = ends.size() - 1; kept >= 0; kept--) {
+            pager.rewindTo(ends.get(kept));
+            final var more = more(section, kept);
+            if (more.isEmpty()) {
+                return new SectionPages(section, pager.pages(), Optional.empty());
+            }
+
+            // Wrapped to one line more than there's room for, so one that's too long is spotted
+            // without wrapping all of it
+            final var moreLines = lines(more.get(), pager.remainingLines(maxPages) + 1);
+            if (pager.canAdd(moreLines.size(), true, maxPages)) {
+                pager.add(moreLines, true);
+                return new SectionPages(section, pager.pages(), Optional.empty());
+            }
+
+            if (cutShort.isEmpty()) {
+                final var fitting = largestThatFits(moreLines.size(), lines -> pager.canAdd(lines, true, maxPages));
+                if (fitting > 0) {
+                    pager.add(moreLines.subList(0, fitting), true);
+                    cutShort = Optional.of(pager.pages());
+                }
+            }
+        }
+
+        return new SectionPages(section, cutShort.orElseGet(pager::pages), Optional.of(Adjustment.MORE_CUT_SHORT));
+    }
+
+    // The `more` entry for the entries after the first `kept`
+    private static Optional<Component> more(BookSection section, int kept) {
+        return section.more().apply(section.entries().size() - kept);
+    }
+
+    // The largest count from 0 to `max` that fits, e.g. how many characters or lines can be kept.
     // Keeping fewer never takes more room, and keeping none is taken to fit, so it's found by a
     // binary search.
     private static int largestThatFits(int max, IntPredicate fits) {
@@ -158,50 +317,16 @@ public final class BookLayout {
         return fitting;
     }
 
-    /**
-     * A section wrapped into lines once, so it can be laid out with any number of its wrapped
-     * entries without wrapping it again.
-     *
-     * @param section   The section.
-     * @param title     Its title's lines.
-     * @param continued Its title's lines on each page it carries on to.
-     * @param entries   Each of its first entries' lines, as many as were wrapped.
-     */
-    private record Wrapped(
-        BookSection section,
-        List<Component> title,
-        List<Component> continued,
-        List<List<Component>> entries
-    ) {
-        // The section with its title and its first `count` entries wrapped
-        static Wrapped of(BookSection section, Wording wording, int count) {
-            return new Wrapped(
-                section,
-                lines(section.title()),
-                continuedHeading(section.title(), wording),
-                section.entries().subList(0, count).stream().map(BookLayout::lines).toList()
-            );
-        }
-
-        // The section's pages with its first `kept` entries, then its `more` entry for the rest,
-        // counting the entries that weren't wrapped
-        List<List<Component>> pagesWithFirstNEntries(int kept) {
-            final var pager = new Pager(continued);
-            pager.add(title, false);
-            entries.subList(0, kept).forEach(entry -> pager.add(entry, true));
-            section.more().apply(section.entries().size() - kept).ifPresent(more -> pager.add(lines(more), true));
-            return pager.pages();
-        }
-    }
-
     // The contents' pages, with each entry going to its section's start page, or showing the
     // widest page number if the starts aren't known yet
-    private static List<List<Component>> contents(List<BookSection> sections, List<Integer> starts, Wording wording) {
-        final var pager = new Pager(continuedHeading(wording.contents(), wording));
-        pager.add(lines(wording.contents()), false);
+    private static List<List<Component>> contents(
+        List<SectionPages> sections, List<Integer> starts, ContentsHeading heading, Wording wording
+    ) {
+        final var pager = new Pager(heading.continued());
+        pager.add(heading.title(), false);
         for (var index = 0; index < sections.size(); index++) {
             final var page = starts.isEmpty() ? WIDEST_PAGE : starts.get(index);
-            pager.add(lines(contentsEntry(sections.get(index).title(), page, wording)), false);
+            pager.add(lines(contentsEntry(sections.get(index).section().title(), page, wording)), false);
         }
         return pager.pages();
     }
@@ -286,8 +411,21 @@ public final class BookLayout {
             .toList();
     }
 
-    private static int pageCount(List<List<List<Component>>> sections) {
-        return sections.stream().mapToInt(List::size).sum();
+    // The text's first `maxLines` lines, as it would be shown on a page. Only those are wrapped,
+    // so it's quicker than wrapping all of it when only the first few are needed.
+    private static List<Component> lines(Component text, int maxLines) {
+        final var wrapped = new ArrayList<Component>();
+        for (final var line : TextComponents.splitLines(text, maxLines)) {
+            wrapped.addAll(TextComponents.wrapToWidth(line, PAGE_WIDTH, maxLines - wrapped.size()));
+            if (wrapped.size() == maxLines) {
+                break;
+            }
+        }
+        return wrapped;
+    }
+
+    private static int pageCount(List<SectionPages> sections) {
+        return sections.stream().mapToInt(section -> section.pages().size()).sum();
     }
 
     private static Component join(List<Component> lines) {
@@ -312,6 +450,10 @@ public final class BookLayout {
         // How many groups of lines are on the current page, counting its heading
         private int groups = 0;
 
+        // How far the pages had been filled: the finished pages, and the lines and groups on the
+        // current one
+        private record Position(int finishedPages, int lines, int groups) {}
+
         Pager(List<Component> continued) {
             this.continued = continued;
         }
@@ -323,13 +465,7 @@ public final class BookLayout {
          * after a page's title or heading never move, so it isn't left on its own.
          */
         void add(List<Component> lines, boolean spaced) {
-            final var fits = page.size() + gap(page.size(), spaced) + lines.size() <= PAGE_LINES;
-            final var fitsNext = continued.size() + gap(continued.size(), spaced) + lines.size() <= PAGE_LINES;
-
-            if (!fits && fitsNext && groups > 1) {
-                newPage();
-            } else if (gap(page.size(), spaced) > 0 && page.size() + 1 >= PAGE_LINES) {
-                // No room for the blank line and a line after it
+            if (startsNextPage(lines.size(), spaced)) {
                 newPage();
             }
             if (gap(page.size(), spaced) > 0) {
@@ -345,11 +481,59 @@ public final class BookLayout {
             }
         }
 
-        List<List<Component>> pages() {
-            if (!page.isEmpty()) {
-                newPage();
+        // Whether that many lines, added now, would end within `maxPages`
+        boolean canAdd(int lines, boolean spaced, int maxPages) {
+            if (startsNextPage(lines, spaced)) {
+                final var laterPages = maxPages - pages.size() - 1;
+                final var room = laterPages * (PAGE_LINES - continued.size()) - gap(continued.size(), spaced);
+                return lines <= room;
             }
-            return List.copyOf(pages);
+
+            return lines <= remainingLines(maxPages) - gap(page.size(), spaced);
+        }
+
+        // Whether that many lines, added now, would move to the next page
+        private boolean startsNextPage(int lines, boolean spaced) {
+            final var gap = gap(page.size(), spaced);
+            final var fits = page.size() + gap + lines <= PAGE_LINES;
+            final var fitsNext = continued.size() + gap(continued.size(), spaced) + lines <= PAGE_LINES;
+
+            // They also move if this page has no room for the blank line and a line after it
+            return (!fits && fitsNext && groups > 1) || (gap > 0 && page.size() + 1 >= PAGE_LINES);
+        }
+
+        int pageCount() {
+            return pages.size() + (page.isEmpty() ? 0 : 1);
+        }
+
+        // How many more lines fit within `maxPages`, including the blank line before a spaced group
+        int remainingLines(int maxPages) {
+            final var laterPages = maxPages - pages.size() - 1;
+            return PAGE_LINES - page.size() + laterPages * (PAGE_LINES - continued.size());
+        }
+
+        Position position() {
+            return new Position(pages.size(), page.size(), groups);
+        }
+
+        // Takes off everything added since the position
+        void rewindTo(Position position) {
+            if (position.finishedPages() < pages.size()) {
+                page = new ArrayList<>(pages.get(position.finishedPages()));
+                pages.subList(position.finishedPages(), pages.size()).clear();
+            }
+            page.subList(position.lines(), page.size()).clear();
+            groups = position.groups();
+        }
+
+        List<List<Component>> pages() {
+            if (page.isEmpty()) {
+                return List.copyOf(pages);
+            }
+
+            final var all = new ArrayList<>(pages);
+            all.add(List.copyOf(page));
+            return List.copyOf(all);
         }
 
         // A blank line goes before spaced lines, unless they're at the top of a page
