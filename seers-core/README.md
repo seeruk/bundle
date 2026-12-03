@@ -19,8 +19,9 @@ Shared core library mod for my mods.
   Keeps names consistent, and mod code compact.
 - **Storage**: Data saved with each player or the world, and also files written for admins and other
   tools, checked so they can only be saved in the server's folder.
-- **Whole World Data Saves**: Every mod's world data, Vanilla's included, is saved whole, so a crash
-  while saving can't leave a file half-written (see [below](#saving-world-data)).
+- **Whole World Data Saves**: Every mod's world data, Vanilla's included, and players' stats and
+  advancements, are saved whole, so a crash while saving can't leave a file half-written (see
+  [below](#saving-world-data)).
 - **Tab List Names**: Shared functionality to allow several mods change how players are shown in the
   tab list (e.g. adding a nickname, or an AFK marker), and where they're shown, without overriding
   each other.
@@ -47,11 +48,14 @@ again. Their scores remain in the scoreboard.
 
 This changes how Vanilla saves the files in the world's `data` folder, for every mod, not only mine.
 These are Vanilla's own (e.g. the scoreboard, maps, `/data` storage, raids, and the world border),
-and any mod's that save their data the usual way. Vanilla writes each one over the old file in
-place, so a crash while saving can leave a file that can't be read, which Vanilla then treats as
-empty, losing everything in it (e.g. every scoreboard objective). Instead, each file's written
-beside it first, then moved into place, as Vanilla already does for `level.dat` and player data.
+and any mod's that save their data the usual way. It also changes how players' stats and
+advancements are saved, in the world's `stats` and `advancements` folders.
+
+Vanilla writes each of these over the old file in place, so a crash while saving can leave a file
+that can't be read, which Vanilla then treats as empty, losing everything in it (e.g. every
+scoreboard objective, or all of a player's stats). Instead, each file's written beside it first,
+then moved into place, as Vanilla already does for `level.dat` and player data.
 
 Nothing else changes: the files are named the same, hold the same data, and are saved at the same
-times. A crash while saving can leave a `.tmp` file in the `data` folder, which is safe to delete.
-Chunks, and players' stats and advancements, aren't affected.
+times. A crash while saving can leave a `.tmp` file beside the file being saved, which is safe to
+delete. Chunks aren't affected.
