@@ -21,6 +21,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
@@ -84,6 +85,10 @@ public class SeersDigest implements ModInitializer {
 
         ServerLifecycleEvents.SERVER_STARTED.register(server -> onServerStarted(server, schedule));
         ServerTickEvents.END_SERVER_TICK.register(server -> onEndServerTick(server, config, schedule, clock));
+        // Also checked as a player joins, before their stats change, as nothing's checked while
+        // Vanilla pauses an empty server, so the issue only counts what happened before they joined
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
+            ISSUE_CHECK.run(() -> schedule.publishIfDue(server)));
 
         DigestEvents.PUBLISHED.register((server, issue) ->
             IssueAnnouncements.announcePublished(server, distribution, issue));
@@ -123,6 +128,7 @@ public class SeersDigest implements ModInitializer {
         IssueSchedule.forgetOldPeriods(server);
         DigestStats.ensureObjectives(server);
         Moments.seed(server);
+        Archive.addMissingSummaries(server);
         schedule.layOutMissingBooks(server);
     }
 

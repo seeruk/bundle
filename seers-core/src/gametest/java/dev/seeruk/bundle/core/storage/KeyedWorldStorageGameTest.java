@@ -1,10 +1,14 @@
 package dev.seeruk.bundle.core.storage;
 
 import com.mojang.serialization.Codec;
+import dev.seeruk.bundle.core.mixin.SavedDataStorageAccessor;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.Identifier;
 
 import java.io.IOException;
+import java.nio.file.Files;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
@@ -64,6 +68,30 @@ public class KeyedWorldStorageGameTest {
         storage.remove(server, "2");
 
         helper.assertValueEqual(storage.savedKeys(server), Set.of("1"), "saved keys");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void savesOverEarlierSavesLeavingOnlyTheSavedFile(GameTestHelper helper) throws IOException {
+        final var server = helper.getLevel().getServer();
+        final var storage = storage("keyed_whole");
+        final var dataStorage = server.overworld().getDataStorage();
+        storage.set(server, "1", "saved");
+        dataStorage.saveAndJoin();
+
+        storage.set(server, "1", "saved again");
+        dataStorage.saveAndJoin();
+
+        helper.assertValueEqual(storage.readSaved(server, "1"), Optional.of("saved again"), "saved value");
+        final var folder = Identifier.fromNamespaceAndPath("seers-core-gametest", "keyed_whole")
+            .resolveAgainst(((SavedDataStorageAccessor) dataStorage).getDataFolder());
+        try (final var files = Files.list(folder)) {
+            helper.assertValueEqual(
+                files.map(file -> file.getFileName().toString()).toList(),
+                List.of("1.dat"),
+                "files"
+            );
+        }
         helper.succeed();
     }
 

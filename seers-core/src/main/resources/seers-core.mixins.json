@@ -5,6 +5,7 @@
     "mixins": [
         "PlayerAdvancementsMixin",
         "SavedDataStorageAccessor",
+        "SavedDataStorageMixin",
         "ServerCommonPacketListenerImplMixin",
         "ServerPlayerMixin",
         "ServerScoreboardMixin",

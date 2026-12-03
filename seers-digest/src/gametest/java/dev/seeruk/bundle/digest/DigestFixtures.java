@@ -197,6 +197,14 @@ public final class DigestFixtures implements ModInitializer {
     }
 
     /**
+     * Forgets the issue's summary, as if the server crashed while saving it (see
+     * {@link Archive#forgetSummary}).
+     */
+    public static void forgetSummary(GameTestHelper helper, int number) {
+        Archive.forgetSummary(helper.getLevel().getServer(), number);
+    }
+
+    /**
      * A player standing two blocks in front of a lectern at {@link #LECTERN}, looking at it.
      */
     public static ServerPlayer playerFacingLectern(GameTestHelper helper) {

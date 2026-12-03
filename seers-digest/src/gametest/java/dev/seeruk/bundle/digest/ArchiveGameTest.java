@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import static dev.seeruk.bundle.digest.DigestFixtures.forgetBook;
+import static dev.seeruk.bundle.digest.DigestFixtures.forgetSummary;
 
 public class ArchiveGameTest {
     // The archive is shared by the whole test server, so each test adds its own issues after the
@@ -94,6 +95,39 @@ public class ArchiveGameTest {
         Archive.addMissingBooks(server, missing -> book("Laid out again"));
 
         helper.assertValueEqual(Archive.book(server, issue.number()), Optional.of(book("Laid out again")), "book");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void numbersIssuesAfterSavedIssuesMissingFromTheSummaries(GameTestHelper helper) {
+        final var server = helper.getLevel().getServer();
+        final var issue = issue(server);
+        Archive.add(server, issue, book("Published"));
+        server.overworld().getDataStorage().saveAndJoin();
+        forgetSummary(helper, issue.number());
+
+        helper.assertValueEqual(Archive.nextIssueNumber(server), issue.number() + 1, "next number");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void addsSummariesForSavedIssuesMissingFromThem(GameTestHelper helper) {
+        final var server = helper.getLevel().getServer();
+        final var first = issue(server);
+        Archive.add(server, first, book("First"));
+        final var second = issue(server);
+        Archive.add(server, second, book("Second"));
+        server.overworld().getDataStorage().saveAndJoin();
+        forgetSummary(helper, first.number());
+
+        Archive.addMissingSummaries(server);
+
+        final var summaries = Archive.summaries(server);
+        helper.assertValueEqual(
+            summaries.subList(summaries.size() - 2, summaries.size()),
+            List.of(IssueSummary.of(first), IssueSummary.of(second)),
+            "last two summaries"
+        );
         helper.succeed();
     }
 }

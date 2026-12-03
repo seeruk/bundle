@@ -35,6 +35,12 @@ added to it, and the issue is saved with the world, forever. If nobody's been ac
 published, and the next issue starts from then. An issue due while the server's stopped is
 published when it next starts.
 
+Vanilla pauses a server once it's been empty for a while (60 seconds, by default), and nothing's
+checked while it's paused. If an issue comes due while the server is paused, it'll be published as a
+player next joins. Stats can't change while nobody's online, so the issue's the same, just late (as
+is its announcement). If more than one was due, only one is published, covering all of that time. To
+always publish issues on time, set `pause-when-empty-seconds=-1` in `server.properties`.
+
 Each issue's book is written once, when the issue's published, and saved with the world, so every
 copy of an issue is the same, whenever it's picked up. A collector's copy bought months later is
 just like one picked up on the day. Players are shown by the name they had then (or nickname, with

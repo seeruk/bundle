@@ -52,6 +52,11 @@ whole periods were missed while the server was stopped, its winners aren't annou
 any confusion (imagine a server stopped for 2 years, and when it next starts it makes an
 announcement about last month's winners).
 
+Vanilla also pauses a server once it's been empty for a while (60 seconds, by default), and
+nothing's checked while it's paused, so a period that ends while paused will end as a player next
+joins, similar to what happens if the server had been stopped (except they'll see the announcement
+in-game). To end periods on time anyway, set `pause-when-empty-seconds=-1` in `server.properties`.
+
 Finally, place mannequins to show the leaders. Look at the block you want one on, and run
 `/leaders place <category> [rank]`. It's placed on top of that block, facing you (snapped to 45°),
 wearing the skin of whoever holds that rank, with their name (or nickname, with [Seer's Nicks][1])

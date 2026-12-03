@@ -6,11 +6,17 @@ import dev.seeruk.bundle.digest.api.Issue;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.component.WrittenBookContent;
 
+import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
+import static dev.seeruk.bundle.digest.SeersDigest.LOGGER;
 import static dev.seeruk.bundle.digest.SeersDigest.MOD_ID;
 
 /**
@@ -71,11 +77,13 @@ public final class Archive {
     }
 
     /**
-     * The number the next issue should have.
+     * The number the next issue should have: one more than the latest issue, counting saved issues
+     * missing from the summaries, so none of them is ever replaced.
      */
     public static int nextIssueNumber(MinecraftServer server) {
-        final var summaries = summaries(server);
-        return summaries.isEmpty() ? 1 : summaries.getLast().number() + 1;
+        final var listed = latest(server).map(IssueSummary::number).orElse(0);
+        final var saved = savedNumbers(server).stream().max(Integer::compare).orElse(0);
+        return Math.max(listed, saved) + 1;
     }
 
     /**
@@ -92,6 +100,35 @@ public final class Archive {
     }
 
     /**
+     * Adds a summary for each saved issue the summaries are missing, e.g. because the server crashed
+     * while saving them, or their file couldn't be read. An issue that can't be read is logged and
+     * left out, and its files are kept, so it can be recovered by hand.
+     */
+    public static void addMissingSummaries(MinecraftServer server) {
+        final var listed = summaries(server).stream().map(IssueSummary::number).collect(Collectors.toSet());
+        final var found = new ArrayList<IssueSummary>();
+        for (final var number : savedNumbers(server)) {
+            if (listed.contains(number)) {
+                continue;
+            }
+
+            final var issue = get(server, number);
+            if (issue.isEmpty()) {
+                LOGGER.error("Couldn't read issue #{}, so it's left out of the list of issues", number);
+                continue;
+            }
+            found.add(IssueSummary.of(issue.get()));
+        }
+        if (found.isEmpty()) {
+            return;
+        }
+
+        SUMMARIES.update(server, summaries -> Stream.concat(summaries.stream(), found.stream())
+            .sorted(Comparator.comparingInt(IssueSummary::number))
+            .toList());
+    }
+
+    /**
      * Saves a book from {@code books} for each issue without one, e.g. because the server stopped
      * before it was saved.
      */
@@ -104,6 +141,16 @@ public final class Archive {
     }
 
     /**
+     * Forgets the issue's summary, as if the server crashed while saving it. Only tests use this, as
+     * nothing else removes a summary, so they can check what happens when one's missing.
+     */
+    static void forgetSummary(MinecraftServer server, int number) {
+        SUMMARIES.update(server, summaries -> summaries.stream()
+            .filter(summary -> summary.number() != number)
+            .toList());
+    }
+
+    /**
      * Forgets the issue's book, as if the server stopped before it was saved. Only tests use this,
      * as nothing else removes a book, so they can check what happens when one's missing.
      */
@@ -111,7 +158,30 @@ public final class Archive {
         BOOKS.remove(server, key(number));
     }
 
+    // The numbers of the issues with a saved file, or none if they can't be listed, which is logged.
+    // Other files in their folder (e.g. a backup) are left out.
+    private static Set<Integer> savedNumbers(MinecraftServer server) {
+        try {
+            return ISSUES.savedKeys(server).stream()
+                .flatMap(key -> number(key).stream())
+                .collect(Collectors.toUnmodifiableSet());
+        } catch (IOException e) {
+            LOGGER.warn("Couldn't list the saved issues, so only those in the list of issues are counted", e);
+            return Set.of();
+        }
+    }
+
     private static String key(int number) {
         return Integer.toString(number);
+    }
+
+    // The issue number the key is for, if it's one `key` could have written
+    private static Optional<Integer> number(String key) {
+        try {
+            final var number = Integer.parseInt(key);
+            return key(number).equals(key) ? Optional.of(number) : Optional.empty();
+        } catch (NumberFormatException e) {
+            return Optional.empty();
+        }
     }
 }

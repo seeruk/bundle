@@ -9,6 +9,7 @@ import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.SharedConstants;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
@@ -46,6 +47,10 @@ public class SeersLeaders implements ModInitializer {
             Leaders.refresh(server, config);
         });
         ServerTickEvents.END_SERVER_TICK.register(server -> onEndServerTick(server, config, clock));
+        // Also checked as a player joins, before their stats change, as nothing's checked while
+        // Vanilla pauses an empty server, so a period only counts what happened before they joined
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
+            PERIOD_CHECK.run(() -> Periods.endIfDue(server, config, clock), false));
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> Leaders.clear());
 
         LeaderMannequins.init();
