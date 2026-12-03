@@ -112,36 +112,21 @@ public class BookLayoutTest {
     }
 
     @Test
-    void separatesEntriesWithABlankLine() {
-        final var pages = layOut(List.of(section("One", entry(2), entry(1))));
+    void keepsTheTitlesStyleOutOfWhatCarriesOnAfterIt() {
+        final var style = Style.EMPTY.withBold(true).withColor(ChatFormatting.DARK_RED);
+        final var section = new BookSection(
+            "one",
+            Component.literal("One").withStyle(style),
+            List.of(entry(12)),
+            0,
+            left -> Optional.empty()
+        );
+        final var pages = BookLayout.layOut(book(List.of(section))).pages();
 
-        assertEquals(List.of("One", "", "1", "2", "", "1"), pages.get(2));
-    }
-
-    @Test
-    void movesAnEntryThatDoesNotFitToTheNextPageWhole() {
-        final var pages = layOut(List.of(section("One", entry(10), entry(5))));
-
-        assertEquals(concat(List.of("One", ""), lines(10)), pages.get(2));
-        assertEquals(concat(List.of("One (cont.)", ""), lines(5)), pages.get(3));
-    }
-
-    @Test
-    void carriesAnEntryLongerThanAPageOverTheNextPage() {
-        final var pages = layOut(List.of(section("One", entry(3), entry(20))));
-
-        assertEquals(concat(concat(List.of("One", ""), lines(3)), concat(List.of(""), lines(7))), pages.get(2));
-        // Carrying on with the same entry, so without a blank line after the title
-        assertEquals(concat(List.of("One (cont.)"), lines(20).subList(7, 19)), pages.get(3));
-        assertEquals(List.of("One (cont.)", "20"), pages.get(4));
-    }
-
-    @Test
-    void neverLeavesATitleOnItsOwn() {
-        final var pages = layOut(List.of(section("One", entry(12))));
-
-        assertEquals(concat(List.of("One", ""), lines(11)), pages.get(2));
-        assertEquals(List.of("One (cont.)", "12"), pages.get(3));
+        assertEquals(
+            List.of(chunk("One", style), chunk(" (cont.)", style), chunk("\n", Style.EMPTY), chunk("12", Style.EMPTY)),
+            TextChunks.chunks(pages.get(3))
+        );
     }
 
     @Test
@@ -369,79 +354,6 @@ public class BookLayoutTest {
         )).pages();
 
         assertEquals(" ".repeat(13) + "aa\n\n" + " ".repeat(13) + "aa", pages.getFirst().getString());
-    }
-
-    @Test
-    void cutsCarriedOnTitlesToThreeLines() {
-        final var title = "aaaa ".repeat(30).strip();
-        final var page = layOut(List.of(section(title, entry(30)))).get(3);
-
-        assertTrue(page.get(2).endsWith("... (cont.)"), "Title wasn't cut before the continued wording: " + page);
-        assertFalse(String.join(" ", page.subList(0, 3)).contains(" ..."), "Title was cut after a space: " + page);
-        // The entry carries on right after the title's 3 lines
-        assertTrue(page.get(3).matches("\\d+"), "Title took more than 3 lines: " + page);
-    }
-
-    @Test
-    void keepsCarriedOnTitlesThatFitInThreeLines() {
-        final var title = "a".repeat(19 * 2);
-        final var page = layOut(List.of(section(title, entry(30)))).get(3);
-
-        // Wrapped at the continued wording's space
-        assertEquals(List.of("a".repeat(19), "a".repeat(19), "(cont.)"), page.subList(0, 3));
-    }
-
-    @Test
-    void cutsTheContinuedWordingToOneLine() {
-        final var wording = new BookLayout.Wording(
-            Component.literal("Contents"),
-            " " + "b".repeat(40),
-            (title, page) -> Component.literal(title.getString()),
-            page -> Component.literal("Go to page " + page)
-        );
-        final var book = new WrittenBook(
-            Component.literal("Cover"),
-            false,
-            List.of(section("One", entry(30))),
-            wording
-        );
-        final var page = Arrays.asList(BookLayout.layOut(book).pages().get(3).getString().split("\n", -1));
-
-        assertEquals("One", page.get(0));
-        assertTrue(page.get(1).matches("b+\\.\\.\\."), "Continued wording wasn't cut to one line: " + page);
-        assertTrue(page.get(2).matches("\\d+"), "Continued wording took more than one line: " + page);
-    }
-
-    @Test
-    void marksCarriedOnTitlesInTheTitlesStyle() {
-        final var style = Style.EMPTY.withBold(true).withColor(ChatFormatting.DARK_RED);
-        final var section = new BookSection(
-            "one",
-            Component.literal("One").withStyle(style),
-            List.of(entry(12)),
-            0,
-            left -> Optional.empty()
-        );
-        final var pages = BookLayout.layOut(book(List.of(section))).pages();
-
-        assertEquals(
-            List.of(chunk("One", style), chunk(" (cont.)", style), chunk("\n", Style.EMPTY), chunk("12", Style.EMPTY)),
-            TextChunks.chunks(pages.get(3))
-        );
-    }
-
-    @Test
-    void marksCarriedOnTitlesInTheStyleTemplatesGiveThem() {
-        // Templates style the text inside the title, rather than the title itself
-        final var style = Style.EMPTY.withBold(true).withColor(ChatFormatting.DARK_RED);
-        final var title = Component.empty().append(Component.literal("One").withStyle(style));
-        final var section = new BookSection("one", title, List.of(entry(12)), 0, left -> Optional.empty());
-        final var pages = BookLayout.layOut(book(List.of(section))).pages();
-
-        assertEquals(
-            List.of(chunk("One", style), chunk(" (cont.)", style)),
-            TextChunks.chunks(pages.get(3)).subList(0, 2)
-        );
     }
 
     @Test

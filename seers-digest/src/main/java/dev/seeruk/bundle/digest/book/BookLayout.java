@@ -1,7 +1,6 @@
 package dev.seeruk.bundle.digest.book;
 
 import dev.seeruk.bundle.text.TextComponents;
-import dev.seeruk.bundle.text.TextWidths;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
@@ -32,13 +31,6 @@ public final class BookLayout {
     // While sections are being left out, contents entries are measured with the widest page
     // number a book can have, so the contents take at least as many pages as they'll need
     private static final int WIDEST_PAGE = MAX_PAGES;
-
-    // The most lines a title takes on each page its section carries on to, so those pages always
-    // have room for what carries on
-    private static final int MAX_HEADING_LINES = 3;
-
-    // Ends text that's been cut short to fit
-    private static final String CUT = "...";
 
     private BookLayout() {}
 
@@ -86,11 +78,13 @@ public final class BookLayout {
         static ContentsHeading of(Wording wording) {
             final var wrapped = lines(wording.contents(), PAGE_LINES + 1);
             if (wrapped.size() <= PAGE_LINES) {
-                return new ContentsHeading(wrapped, continuedHeading(wording.contents(), wording));
+                final var continued = ContinuedHeadings.of(wording.contents(), wording.continued());
+                return new ContentsHeading(wrapped, continued);
             }
 
             final var title = List.copyOf(wrapped.subList(0, PAGE_LINES));
-            return new ContentsHeading(title, continuedHeading(join(title), wording));
+            final var continued = ContinuedHeadings.of(join(title), wording.continued());
+            return new ContentsHeading(title, continued);
         }
     }
 
@@ -228,7 +222,7 @@ public final class BookLayout {
     // entry for the rest
     private static SectionPages pagesOf(BookSection section, Wording wording) {
         final var maxPages = section.maxPages();
-        final var pager = new Pager(continuedHeading(section.title(), wording));
+        final var pager = new Pager(ContinuedHeadings.of(section.title(), wording.continued()));
         pager.add(lines(section.title()), false);
         if (maxPages == 0) {
             section.entries().forEach(entry -> pager.add(lines(entry), true));
@@ -299,7 +293,7 @@ public final class BookLayout {
     // The largest count from 0 to `max` that fits, e.g. how many characters or lines can be kept.
     // Keeping fewer never takes more room, and keeping none is taken to fit, so it's found by a
     // binary search.
-    private static int largestThatFits(int max, IntPredicate fits) {
+    static int largestThatFits(int max, IntPredicate fits) {
         if (fits.test(max)) {
             return max;
         }
@@ -340,72 +334,8 @@ public final class BookLayout {
                 .withHoverEvent(new HoverEvent.ShowText(wording.goTo().apply(page))));
     }
 
-    // The lines of the title as it's shown on each page its section carries on to, with the
-    // continued wording after it, in the title's style. A title too long for `MAX_HEADING_LINES` is
-    // cut short, ending in "..." right before the continued wording (e.g. "Most act... (cont.)").
-    private static List<Component> continuedHeading(Component title, Wording wording) {
-        final var continued = continuedWording(wording.continued(), lastStyle(title));
-        final var whole = lines(Component.empty().append(title).append(continued));
-        if (whole.size() <= MAX_HEADING_LINES) {
-            return whole;
-        }
-
-        final var kept = largestThatFits(
-            TextComponents.length(title.getString()),
-            n -> cutHeading(title, n, continued).size() <= MAX_HEADING_LINES
-        );
-        return cutHeading(title, kept, continued);
-    }
-
-    // The heading's lines with the title cut short to its first `kept` characters, then the
-    // continued wording
-    private static List<Component> cutHeading(Component title, int kept, Component continued) {
-        return lines(Component.empty().append(cutShort(title, kept)).append(continued));
-    }
-
-    // The continued wording in the given style, cut short to fit on one line
-    private static Component continuedWording(String continued, Style style) {
-        final var whole = Component.literal(continued).withStyle(style);
-        if (TextWidths.width(whole) <= PAGE_WIDTH) {
-            return whole;
-        }
-
-        final var kept = largestThatFits(
-            TextComponents.length(continued),
-            n -> TextWidths.width(cutShort(whole, n)) <= PAGE_WIDTH
-        );
-        return cutShort(whole, kept);
-    }
-
-    // The text's first `kept` characters, without a space at the end, then "..." in the style of
-    // what's kept
-    private static Component cutShort(Component text, int kept) {
-        var length = kept;
-        while (length > 0 && TextComponents.truncate(text, length).getString().endsWith(" ")) {
-            length--;
-        }
-
-        final var cut = TextComponents.truncate(text, length);
-        return Component.empty().append(cut).append(Component.literal(CUT).withStyle(lastStyle(cut)));
-    }
-
-    // The style of the text's last part, so text added after it looks the same. Templates style
-    // the text inside a title rather than the title itself, so a title's own style is often empty
-    private static Style lastStyle(Component text) {
-        final var last = new Style[]{Style.EMPTY};
-        text.visit(
-            (style, content) -> {
-                if (!content.isEmpty()) {
-                    last[0] = style;
-                }
-                return Optional.empty();
-            }, Style.EMPTY
-        );
-        return last[0];
-    }
-
     // The text's lines, as it would be shown on a page
-    private static List<Component> lines(Component text) {
+    static List<Component> lines(Component text) {
         return TextComponents.splitLines(text).stream()
             .flatMap(line -> TextComponents.wrapToWidth(line, PAGE_WIDTH).stream())
             .toList();
@@ -437,114 +367,5 @@ public final class BookLayout {
             page.append(lines.get(index));
         }
         return page;
-    }
-
-    /**
-     * Fills pages with lines, keeping each group of lines (e.g. an entry) on one page where it
-     * can. Every page after the first starts with a heading (e.g. a title marked as carried on).
-     */
-    private static final class Pager {
-        private final List<Component> continued;
-        private final List<List<Component>> pages = new ArrayList<>();
-        private List<Component> page = new ArrayList<>();
-        // How many groups of lines are on the current page, counting its heading
-        private int groups = 0;
-
-        // How far the pages had been filled: the finished pages, and the lines and groups on the
-        // current one
-        private record Position(int finishedPages, int lines, int groups) {}
-
-        Pager(List<Component> continued) {
-            this.continued = continued;
-        }
-
-        /**
-         * Adds the lines after what's already there, with a blank line first if they're spaced and
-         * not at the top of a page. Lines that don't fit on this page, but would fit on the next,
-         * move to the next page, and lines too long for either carry on over it. The lines right
-         * after a page's title or heading never move, so it isn't left on its own.
-         */
-        void add(List<Component> lines, boolean spaced) {
-            if (startsNextPage(lines.size(), spaced)) {
-                newPage();
-            }
-            if (gap(page.size(), spaced) > 0) {
-                page.add(Component.empty());
-            }
-
-            groups++;
-            for (final var line : lines) {
-                if (page.size() == PAGE_LINES) {
-                    newPage();
-                }
-                page.add(line);
-            }
-        }
-
-        // Whether that many lines, added now, would end within `maxPages`
-        boolean canAdd(int lines, boolean spaced, int maxPages) {
-            if (startsNextPage(lines, spaced)) {
-                final var laterPages = maxPages - pages.size() - 1;
-                final var room = laterPages * (PAGE_LINES - continued.size()) - gap(continued.size(), spaced);
-                return lines <= room;
-            }
-
-            return lines <= remainingLines(maxPages) - gap(page.size(), spaced);
-        }
-
-        // Whether that many lines, added now, would move to the next page
-        private boolean startsNextPage(int lines, boolean spaced) {
-            final var gap = gap(page.size(), spaced);
-            final var fits = page.size() + gap + lines <= PAGE_LINES;
-            final var fitsNext = continued.size() + gap(continued.size(), spaced) + lines <= PAGE_LINES;
-
-            // They also move if this page has no room for the blank line and a line after it
-            return (!fits && fitsNext && groups > 1) || (gap > 0 && page.size() + 1 >= PAGE_LINES);
-        }
-
-        int pageCount() {
-            return pages.size() + (page.isEmpty() ? 0 : 1);
-        }
-
-        // How many more lines fit within `maxPages`, including the blank line before a spaced group
-        int remainingLines(int maxPages) {
-            final var laterPages = maxPages - pages.size() - 1;
-            return PAGE_LINES - page.size() + laterPages * (PAGE_LINES - continued.size());
-        }
-
-        Position position() {
-            return new Position(pages.size(), page.size(), groups);
-        }
-
-        // Takes off everything added since the position
-        void rewindTo(Position position) {
-            if (position.finishedPages() < pages.size()) {
-                page = new ArrayList<>(pages.get(position.finishedPages()));
-                pages.subList(position.finishedPages(), pages.size()).clear();
-            }
-            page.subList(position.lines(), page.size()).clear();
-            groups = position.groups();
-        }
-
-        List<List<Component>> pages() {
-            if (page.isEmpty()) {
-                return List.copyOf(pages);
-            }
-
-            final var all = new ArrayList<>(pages);
-            all.add(List.copyOf(page));
-            return List.copyOf(all);
-        }
-
-        // A blank line goes before spaced lines, unless they're at the top of a page
-        private static int gap(int linesAbove, boolean spaced) {
-            return spaced && linesAbove > 0 ? 1 : 0;
-        }
-
-        private void newPage() {
-            pages.add(List.copyOf(page));
-            page = new ArrayList<>(continued);
-            groups = 1;
-        }
     }
 }
