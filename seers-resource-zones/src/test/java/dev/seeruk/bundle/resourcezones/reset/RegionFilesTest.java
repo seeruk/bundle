@@ -1,10 +1,11 @@
 package dev.seeruk.bundle.resourcezones.reset;
 
 import net.minecraft.SharedConstants;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.chunk.storage.RegionFile;
+import net.minecraft.world.level.chunk.storage.RegionFileStorage;
 import net.minecraft.world.level.chunk.storage.RegionStorageInfo;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -13,6 +14,7 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Locale;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -54,6 +56,19 @@ public class RegionFilesTest {
     }
 
     @Test
+    void findsVanillaFilesWhenTheLocaleUsesOtherDigits() throws IOException {
+        final var locale = Locale.getDefault(Locale.Category.FORMAT);
+        try {
+            Locale.setDefault(Locale.Category.FORMAT, Locale.forLanguageTag("ar-EG"));
+            write(STORED);
+
+            assertEquals(Set.of(STORED), RegionFiles.stored(folder, Set.of(STORED, DELETED)));
+        } finally {
+            Locale.setDefault(Locale.Category.FORMAT, locale);
+        }
+    }
+
+    @Test
     void storesNothingWithoutARegionFile() {
         assertEquals(Set.of(), RegionFiles.stored(folder, Set.of(STORED)));
     }
@@ -66,16 +81,20 @@ public class RegionFilesTest {
         assertEquals(Set.of(STORED, DELETED), RegionFiles.stored(folder, Set.of(STORED, DELETED)));
     }
 
+    @Test
+    void keepsTrackedChunksInARegionWithAnIncompleteLocationTable() throws IOException {
+        Files.write(folder.resolve("r.0.0.mca"), new byte[RegionHeaders.SIZE - 1]);
+
+        assertEquals(Set.of(STORED, DELETED), RegionFiles.stored(folder, Set.of(STORED, DELETED)));
+    }
+
     /**
      * Writes a chunk to its region file in the folder, as the game does.
      */
     private void write(ChunkPos chunk) throws IOException {
         final var info = new RegionStorageInfo("test", Level.OVERWORLD, "chunk");
-        try (
-            final var region = new RegionFile(info, folder.resolve(RegionHeaders.fileName(chunk)), folder, true);
-            final var data = region.getChunkDataOutputStream(chunk)
-        ) {
-            data.writeUTF("chunk");
+        try (final var regions = new RegionFileStorage(info, folder, true)) {
+            regions.write(chunk, new CompoundTag());
         }
     }
 }

@@ -2,6 +2,7 @@ package dev.seeruk.bundle.resourcezones.reset;
 
 import net.minecraft.world.level.ChunkPos;
 
+import java.io.EOFException;
 import java.nio.ByteBuffer;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -18,14 +19,15 @@ public final class RegionHeaders {
     private RegionHeaders() {}
 
     /**
-     * Which of the chunks the header says are stored. A header that's cut short stores nothing.
+     * Which of the chunks the header says are stored.
      *
      * @param header The start of a region file, from its first byte to its limit.
      * @param chunks Chunks in the header's region.
+     * @throws EOFException If the header's cut short, before it has an int for every chunk.
      */
-    public static Set<ChunkPos> stored(ByteBuffer header, Set<ChunkPos> chunks) {
+    public static Set<ChunkPos> stored(ByteBuffer header, Set<ChunkPos> chunks) throws EOFException {
         if (header.limit() < SIZE) {
-            return Set.of();
+            throw new EOFException("The region file's header is cut short");
         }
 
         return chunks.stream()
@@ -37,7 +39,7 @@ public final class RegionHeaders {
      * The name of the region file the chunk's stored in, e.g. {@code r.0.-1.mca}.
      */
     public static String fileName(ChunkPos chunk) {
-        return "r.%d.%d.mca".formatted(chunk.getRegionX(), chunk.getRegionZ());
+        return "r." + chunk.getRegionX() + "." + chunk.getRegionZ() + ".mca";
     }
 
     private static int index(ChunkPos chunk) {

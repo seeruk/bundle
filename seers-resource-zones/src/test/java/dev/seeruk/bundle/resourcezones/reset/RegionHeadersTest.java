@@ -4,16 +4,18 @@ import net.minecraft.world.level.ChunkPos;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+import java.io.EOFException;
 import java.nio.ByteBuffer;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 public class RegionHeadersTest {
     @Nested
     class Stored {
         @Test
-        void findsChunksWithAnEntry() {
+        void findsChunksWithAnEntry() throws EOFException {
             final var stored = new ChunkPos(1, 0);
             final var header = header(1);
 
@@ -21,7 +23,7 @@ public class RegionHeadersTest {
         }
 
         @Test
-        void findsNegativeChunksByTheirPlaceInTheRegion() {
+        void findsNegativeChunksByTheirPlaceInTheRegion() throws EOFException {
             // The last chunk of region -1, -1
             final var chunk = new ChunkPos(-1, -1);
 
@@ -29,10 +31,10 @@ public class RegionHeadersTest {
         }
 
         @Test
-        void storesNothingInAShortHeader() {
+        void rejectsAHeaderCutShort() {
             final var header = header(1).limit(100);
 
-            assertEquals(Set.of(), RegionHeaders.stored(header, Set.of(new ChunkPos(1, 0))));
+            assertThrows(EOFException.class, () -> RegionHeaders.stored(header, Set.of(new ChunkPos(1, 0))));
         }
     }
 
