@@ -12,9 +12,11 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.storage.LevelResource;
+import net.minecraft.world.scores.Team;
 
 import java.io.IOException;
 import java.nio.file.Files;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -108,6 +110,59 @@ public class MomentsGameTest {
         }
 
         helper.assertValueEqual(deathsOf(Moments.pending(server), player), List.of(), "deaths");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void onlyRecordsDeathsWhoseMessageEveryoneSees(GameTestHelper helper) {
+        final var level = helper.getLevel();
+        final var scoreboard = level.getScoreboard();
+        final var team = scoreboard.addPlayerTeam("death-visibility");
+        final var victims = new EnumMap<Team.Visibility, ServerPlayer>(Team.Visibility.class);
+
+        try {
+            for (final var visibility : Team.Visibility.values()) {
+                team.setDeathMessageVisibility(visibility);
+                final var victim = player(helper);
+                victims.put(visibility, victim);
+                scoreboard.addPlayerToTeam(victim.getScoreboardName(), team);
+                kill(helper, victim, level.damageSources().cactus());
+            }
+        } finally {
+            scoreboard.removePlayerTeam(team);
+        }
+
+        final var moments = Moments.pending(level.getServer());
+        victims.forEach((visibility, victim) -> helper.assertValueEqual(
+            deathsOf(moments, victim).size(),
+            visibility == Team.Visibility.ALWAYS ? 1 : 0,
+            visibility + " deaths"
+        ));
+        helper.succeed();
+    }
+
+    @GameTest
+    public void privateDeathStillCountsAsTheFirstOfItsCause(GameTestHelper helper) {
+        final var privatePlayer = player(helper);
+        final var publicPlayer = player(helper);
+        final var level = helper.getLevel();
+        final var scoreboard = level.getScoreboard();
+        final var team = scoreboard.addPlayerTeam("private-deaths");
+        team.setDeathMessageVisibility(Team.Visibility.NEVER);
+        scoreboard.addPlayerToTeam(privatePlayer.getScoreboardName(), team);
+
+        try {
+            kill(helper, privatePlayer, level.damageSources().dryOut());
+            kill(helper, publicPlayer, level.damageSources().dryOut());
+        } finally {
+            scoreboard.removePlayerTeam(team);
+        }
+
+        final var moments = Moments.pending(level.getServer());
+        helper.assertValueEqual(deathsOf(moments, privatePlayer), List.of(), "private death");
+        helper.assertValueEqual(firstsOf(moments, privatePlayer), List.of(), "private firsts");
+        helper.assertValueEqual(deathsOf(moments, publicPlayer).size(), 1, "public death");
+        helper.assertValueEqual(firstsOf(moments, publicPlayer), List.of(), "public firsts");
         helper.succeed();
     }
 

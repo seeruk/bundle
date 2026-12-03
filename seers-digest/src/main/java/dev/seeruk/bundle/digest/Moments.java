@@ -18,6 +18,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.storage.LevelResource;
+import net.minecraft.world.scores.Team;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -80,15 +81,26 @@ public final class Moments {
      * Records a player's death, with its death message, and the first it makes, if any. A death
      * with a killer is the first death to its kind of killer, or if that's happened before, the
      * first time that kind of killer killed by its cause. A death with no killer is the first death
-     * of its cause.
+     * of its cause. A death whose message isn't shown to everyone (e.g. on a team that hides them)
+     * isn't recorded, but still counts when spotting firsts, so a later death isn't the first.
      */
     public static void recordDeath(ServerPlayer player, DamageSource source, Component message, Clock clock) {
-        final var at = clock.instant();
         final var cause = source.typeHolder().unwrapKey().map(key -> key.identifier().toString()).orElse("unknown");
         // Whoever Vanilla credits, as in its killed_by stats and death messages, so a player
         // knocked off a cliff by a skeleton was killed by the skeleton
         final var credited = Optional.ofNullable(player.getKillCredit());
         final var killer = credited.map(entity -> BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString());
+        final var keys = killer
+            .map(found -> List.of("killer:" + found, "killer_cause:" + cause + "/" + found))
+            .orElseGet(() -> List.of("cause_of_death:" + cause));
+
+        final var team = player.getTeam();
+        if (team != null && team.getDeathMessageVisibility() != Team.Visibility.ALWAYS) {
+            markSeen(player.level().getServer(), keys);
+            return;
+        }
+
+        final var at = clock.instant();
         final var killerPlayer = credited.filter(Player.class::isInstance).map(Player.class::cast);
 
         final var players = new HashMap<Component, UUID>();
@@ -103,10 +115,6 @@ public final class Moments {
             deathMessage(message, players),
             at
         );
-
-        final var keys = killer
-            .map(found -> List.of("killer:" + found, "killer_cause:" + cause + "/" + found))
-            .orElseGet(() -> List.of("cause_of_death:" + cause));
 
         record(player, at, keys, moments -> moments.withDeath(death));
     }
@@ -192,16 +200,21 @@ public final class Moments {
     private static void record(ServerPlayer player, Instant at, List<String> keys, UnaryOperator<Issue.Moments> add) {
         final var server = player.level().getServer();
         final var seen = SEEN.get(server).keys();
-        final var unseen = keys.stream().filter(key -> !seen.contains(key)).toList();
-        final var firsts = unseen.stream()
+        final var firsts = keys.stream()
+            .filter(key -> !seen.contains(key))
             .findFirst()
             .map(key -> List.of(new Issue.First(player.getUUID(), key, at)))
             .orElse(List.of());
 
-        if (!unseen.isEmpty()) {
-            SEEN.update(server, existing -> existing.with(unseen));
-        }
+        markSeen(server, keys);
         PENDING.update(server, moments -> add.apply(moments).withFirsts(firsts));
+    }
+
+    private static void markSeen(MinecraftServer server, List<String> keys) {
+        final var seen = SEEN.get(server);
+        if (!seen.keys().containsAll(keys)) {
+            SEEN.set(server, seen.with(keys));
+        }
     }
 
     // The kind of entity a killed-by stat is for, e.g. "minecraft.killed_by:minecraft.spider" is
