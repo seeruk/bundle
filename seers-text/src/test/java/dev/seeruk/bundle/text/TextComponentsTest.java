@@ -72,6 +72,16 @@ public class TextComponentsTest {
         void shouldSplitLines(final String description, final Component text, final List<List<Chunk>> expected) {
             assertEquals(expected, TextComponents.splitLines(text).stream().map(TextChunks::chunks).toList());
         }
+
+        @Test
+        void keepsTheFirstStyledLines() {
+            final var text = Component.empty().append(literal("Red ", RED)).append(literal("bold\n\nLast", BOLD));
+
+            assertEquals(
+                List.of(List.of(chunk("Red ", RED), chunk("bold", BOLD)), List.of()),
+                TextComponents.splitLines(text, 2).stream().map(TextChunks::chunks).toList()
+            );
+        }
     }
 
     @Nested
@@ -219,6 +229,20 @@ public class TextComponentsTest {
             assertEquals(
                 expected,
                 TextComponents.wrapToWidth(line, maxWidth).stream().map(TextChunks::chunks).toList()
+            );
+        }
+
+        @Test
+        void keepsTheSameFirstLinesWhenWrappingStopsEarly() {
+            final var text = Component.empty()
+                .append(literal("Red e", RED))
+                .append(literal("\u0301 then the rest of the line ".repeat(30), BOLD));
+
+            final var full = TextComponents.wrapToWidth(text, 36);
+
+            assertEquals(
+                full.subList(0, 3).stream().map(TextChunks::chunks).toList(),
+                TextComponents.wrapToWidth(text, 36, 3).stream().map(TextChunks::chunks).toList()
             );
         }
     }

@@ -28,18 +28,33 @@ public final class TextComponents {
      * a line break stays styled on both lines.
      */
     public static List<Component> splitLines(Component text) {
+        return splitLines(text, Integer.MAX_VALUE);
+    }
+
+    /**
+     * The text's first {@code maxLines} lines, split as {@link #splitLines(Component)} does.
+     */
+    public static List<Component> splitLines(Component text, int maxLines) {
+        if (maxLines <= 0) {
+            return List.of();
+        }
+
         final var lines = new ArrayList<Component>();
         var line = Component.empty();
 
         for (final var chunk : chunks(text)) {
-            final var parts = chunk.text().split("\n", -1);
-            for (var i = 0; i < parts.length; i++) {
-                if (i > 0) {
-                    lines.add(line);
-                    line = Component.empty();
+            var start = 0;
+            for (var end = chunk.text().indexOf('\n'); end >= 0; end = chunk.text().indexOf('\n', start)) {
+                append(line, chunk.text().substring(start, end), chunk.style());
+                lines.add(line);
+                if (lines.size() == maxLines) {
+                    return lines;
                 }
-                append(line, parts[i], chunk.style());
+
+                line = Component.empty();
+                start = end + 1;
             }
+            append(line, chunk.text().substring(start), chunk.style());
         }
 
         lines.add(line);
@@ -57,7 +72,7 @@ public final class TextComponents {
         final var breaks = characterBreaks(text);
         final var widths = new int[breaks.length - 1];
         Arrays.fill(widths, 1);
-        return wrap(line, chunks(line), text, breaks, widths, maxLength);
+        return wrap(line, chunks(line), text, breaks, widths, maxLength, Integer.MAX_VALUE);
     }
 
     /**
@@ -65,9 +80,25 @@ public final class TextComponents {
      * {@link TextWidths}), keeping its styling, and breaking lines as {@link #wrap} does.
      */
     public static List<Component> wrapToWidth(Component line, int maxWidth) {
+        return wrapToWidth(line, maxWidth, Integer.MAX_VALUE);
+    }
+
+    /**
+     * The line's first {@code maxLines} lines, wrapped as {@link #wrapToWidth(Component, int)}
+     * does. Only the part of it that could fit in them is measured, so long text is quicker.
+     */
+    public static List<Component> wrapToWidth(Component line, int maxWidth, int maxLines) {
+        if (maxLines <= 0) {
+            return List.of();
+        }
+
         final var chunks = chunks(line);
         final var text = line.getString();
-        final var breaks = characterBreaks(text);
+        // Each character takes at least a pixel, and each line can also drop the space it breaks
+        // at. One character more is measured, to see where the last line breaks, so the lines are
+        // the same as wrapping all of it would give.
+        final var maxCharacters = (int) Math.min(text.length(), (Math.max(1, maxWidth) + 1L) * maxLines + 1);
+        final var breaks = characterBreaks(text, maxCharacters);
         final var widths = new int[breaks.length - 1];
 
         // Each character is measured by the style of the chunk it starts in, even if it's split
@@ -83,19 +114,20 @@ public final class TextComponents {
             final var bold = chunks.get(chunk).style().isBold();
             widths[character] = TextWidths.characterWidth(text, start, breaks[character + 1], bold);
         }
-        return wrap(line, chunks, text, breaks, widths, maxWidth);
+        return wrap(line, chunks, text, breaks, widths, maxWidth, maxLines);
     }
 
-    // Wraps the line into lines at most `max` wide, given its chunks, its text, where each of its
-    // characters starts (and where it ends), and how wide each character is. At least one
-    // character goes on each line, so a character wider than a line can't loop forever.
+    // Wraps the line into at most `maxLines` lines, each at most `max` wide, given its chunks, its
+    // text, where each of its characters starts (and where it ends), and how wide each is. At
+    // least one character goes on each line, so a character wider than a line can't loop forever.
     private static List<Component> wrap(
         Component line,
         List<Chunk> chunks,
         String text,
         int[] breaks,
         int[] widths,
-        int max
+        int max,
+        int maxLines
     ) {
         final var characters = breaks.length - 1;
         if (Arrays.stream(widths).sum() <= max) {
@@ -115,10 +147,13 @@ public final class TextComponents {
                 lines.add(slice(chunks, breaks[start], breaks[end]));
                 start = end;
             }
+            if (lines.size() == maxLines) {
+                return lines;
+            }
             end = fits(widths, start, max);
         }
 
-        lines.add(slice(chunks, breaks[start], text.length()));
+        lines.add(slice(chunks, breaks[start], breaks[characters]));
         return lines;
     }
 
@@ -186,18 +221,29 @@ public final class TextComponents {
     }
 
     private static int[] characterBreaks(String text) {
+        return characterBreaks(text, text.length());
+    }
+
+    // Where each of the text's first `maxCharacters` characters starts, then where the last ends
+    private static int[] characterBreaks(String text, int maxCharacters) {
         // Each printable ASCII character is a whole character on its own, so text of only those is
-        // split at every `char`, without a `BreakIterator`, which is slower
-        if (text.chars().allMatch(unit -> unit >= ' ' && unit <= '~')) {
-            return IntStream.rangeClosed(0, text.length()).toArray();
+        // split at every `char`, without a `BreakIterator`, which is slower. The `char` after the
+        // last is checked too, as it could join onto it (e.g. an accent).
+        final var count = Math.min(text.length(), maxCharacters);
+        if (text.chars().limit(count + 1L).allMatch(unit -> unit >= ' ' && unit <= '~')) {
+            return IntStream.rangeClosed(0, count).toArray();
         }
 
         final var iterator = BreakIterator.getCharacterInstance(Locale.ROOT);
         iterator.setText(text);
 
-        final var breaks = IntStream.builder();
-        for (var position = iterator.first(); position != BreakIterator.DONE; position = iterator.next()) {
-            breaks.add(position);
+        final var breaks = IntStream.builder().add(iterator.first());
+        for (var character = 0; character < maxCharacters; character++) {
+            final var end = iterator.next();
+            if (end == BreakIterator.DONE) {
+                break;
+            }
+            breaks.add(end);
         }
 
         return breaks.build().toArray();
