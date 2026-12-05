@@ -69,11 +69,16 @@ public final class ResourceZonesStats {
     }
 
     /**
-     * Adds one to the player's score if the block they broke was in a resource zone.
+     * Adds one to the player's score if the block they broke was in a resource zone, and they're
+     * tracked in zones (see {@link ZonePresence#isTracked}).
      */
     public static void recordBlockMined(Level level, Player player, BlockPos pos) {
-        if (ResourceZones.contains(level.getServer(), level.dimension(), ChunkPos.containing(pos))) {
-            BLOCKS_MINED.add(player, 1);
+        if (!ZonePresence.isTracked(player)) {
+            return;
         }
+        if (!ResourceZones.contains(level.getServer(), level.dimension(), ChunkPos.containing(pos))) {
+            return;
+        }
+        BLOCKS_MINED.add(player, 1);
     }
 }

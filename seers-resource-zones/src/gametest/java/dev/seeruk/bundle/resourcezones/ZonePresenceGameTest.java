@@ -143,33 +143,54 @@ public class ZonePresenceGameTest {
     }
 
     @GameTest
-    public void spectatorsArentInZones(GameTestHelper helper) {
-        final var player = player(helper);
-        player.setGameMode(GameType.SPECTATOR);
-        moveTo(player, new ChunkPos(5080, 0));
-        ZonePresence.update(player);
+    public void playersOutsideSurvivalArentInZones(GameTestHelper helper) {
+        final var creative = player(helper);
+        final var adventure = player(helper);
+        final var spectator = player(helper);
+        creative.setGameMode(GameType.CREATIVE);
+        adventure.setGameMode(GameType.ADVENTURE);
+        spectator.setGameMode(GameType.SPECTATOR);
+        final var zone = addZoneChunk(helper, creative, new ChunkPos(5121, 0));
 
-        moveTo(player, addZoneChunk(helper, player, new ChunkPos(5081, 0)));
-        ZonePresence.update(player);
+        for (final var player : List.of(creative, adventure, spectator)) {
+            moveTo(player, new ChunkPos(5120, 0));
+            ZonePresence.update(player);
+            moveTo(player, zone);
+            ZonePresence.update(player);
 
-        helper.assertFalse(ZonePresence.isInZone(player), "Spectator was in a zone");
-        helper.assertValueEqual(eventsFor(player), List.of(), "events");
+            helper.assertFalse(ZonePresence.isInZone(player), "Player in " + player.gameMode() + " was in a zone");
+            helper.assertValueEqual(eventsFor(player), List.of(), "events in " + player.gameMode());
+        }
         helper.succeed();
     }
 
     @GameTest
-    public void stoppingSpectatingInAZoneIsntEntering(GameTestHelper helper) {
+    public void switchingToSurvivalInAZoneIsntEntering(GameTestHelper helper) {
         final var player = player(helper);
-        moveTo(player, new ChunkPos(5090, 0));
+        moveTo(player, new ChunkPos(5130, 0));
         ZonePresence.update(player);
-        player.setGameMode(GameType.SPECTATOR);
-        moveTo(player, addZoneChunk(helper, player, new ChunkPos(5091, 0)));
+        player.setGameMode(GameType.CREATIVE);
+        moveTo(player, addZoneChunk(helper, player, new ChunkPos(5131, 0)));
         ZonePresence.update(player);
 
         player.setGameMode(GameType.SURVIVAL);
         ZonePresence.update(player);
 
         helper.assertTrue(ZonePresence.isInZone(player), "Player wasn't in a zone");
+        helper.assertValueEqual(eventsFor(player), List.of(), "events");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void switchingOutOfSurvivalInAZoneIsntLeaving(GameTestHelper helper) {
+        final var player = player(helper);
+        moveTo(player, addZoneChunk(helper, player, new ChunkPos(5140, 0)));
+        ZonePresence.update(player);
+
+        player.setGameMode(GameType.CREATIVE);
+        ZonePresence.update(player);
+
+        helper.assertFalse(ZonePresence.isInZone(player), "Player in Creative was in a zone");
         helper.assertValueEqual(eventsFor(player), List.of(), "events");
         helper.succeed();
     }

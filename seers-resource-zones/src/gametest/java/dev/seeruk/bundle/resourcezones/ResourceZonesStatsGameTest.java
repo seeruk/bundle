@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.GameType;
 
 import java.util.List;
 
@@ -105,6 +106,29 @@ public class ResourceZonesStatsGameTest {
         ResourceZonesStats.recordBlockMined(helper.getLevel(), player, new BlockPos(6021 * 16, 64, 0));
 
         helper.assertValueEqual(score(player, ResourceZonesStats.BLOCKS_MINED) - before, 1, "score increase");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void onlyBlocksMinedInSurvivalCount(GameTestHelper helper) {
+        final var survival = player(helper);
+        final var creative = player(helper);
+        final var adventure = player(helper);
+        creative.setGameMode(GameType.CREATIVE);
+        adventure.setGameMode(GameType.ADVENTURE);
+        final var pos = addZoneChunk(helper, survival, new ChunkPos(6030, 0)).getMiddleBlockPosition(64);
+        final var survivalBefore = score(survival, ResourceZonesStats.BLOCKS_MINED);
+        final var creativeBefore = score(creative, ResourceZonesStats.BLOCKS_MINED);
+        final var adventureBefore = score(adventure, ResourceZonesStats.BLOCKS_MINED);
+
+        ResourceZonesStats.recordBlockMined(helper.getLevel(), survival, pos);
+        ResourceZonesStats.recordBlockMined(helper.getLevel(), creative, pos);
+        ResourceZonesStats.recordBlockMined(helper.getLevel(), adventure, pos);
+
+        final var stat = ResourceZonesStats.BLOCKS_MINED;
+        helper.assertValueEqual(score(survival, stat) - survivalBefore, 1, "Survival score increase");
+        helper.assertValueEqual(score(creative, stat) - creativeBefore, 0, "Creative score increase");
+        helper.assertValueEqual(score(adventure, stat) - adventureBefore, 0, "Adventure score increase");
         helper.succeed();
     }
 }

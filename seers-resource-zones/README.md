@@ -39,7 +39,7 @@ build worthwhile transport links to them (e.g. nether tunnels, so on).
 
 While you're in a resource zone, a notice is kept in your action bar, so you know that anything you
 build there will be reset eventually. Resource zones are otherwise normal areas, so you can still
-build, place beds, and set your respawn point in them.
+build, use items, and set your respawn point in them.
 
 To see where zones are, turn on particles with `/resourcezones particles <low|medium|high>`. The
 edges of zones near you are then outlined, either as a short band at your height, or as a taller
@@ -156,8 +156,10 @@ void onReset(MinecraftServer server, Map<ResourceKey<Level>, Set<ChunkPos>> chun
 Fired when a player goes into a resource zone from outside one, or out of one, however they got
 there (e.g. walking, teleporting, or respawning). Moving between zone chunks isn't entering, and
 neither joining nor leaving the server while in a zone counts as entering or leaving it. Zones being
-added or removed around a player doesn't count either (e.g. an admin adding the chunk they're in),
-and spectators and players editing zones are left out entirely.
+added or removed around a player doesn't count either (e.g. an admin adding the chunk they're in).
+Only players in Survival are counted, as resource zones are for survival play, so players in
+Creative, Adventure, or Spectator, and players editing zones, are left out entirely. Switching to
+or from Survival while in a zone isn't entering or leaving it.
 
 ```
 dev.seeruk.bundle.resourcezones.api.ResourceZoneEvents.PLAYER_ENTERED
@@ -178,7 +180,8 @@ void onPlayerMoved(ServerPlayer player);
 | `seers_resource_zones.zone_entries` | The total number of times a player has entered a resource zone.   |
 | `seers_resource_zones.blocks_mined` | The total number of blocks a player has broken in resource zones. |
 
-Spectators and players editing zones don't count towards zone ticks or entries.
+Only players in Survival count towards these, and players editing zones don't count towards zone
+ticks or entries.
 
 Objectives can be removed while the server is running, but will be recreated on server restart.
 Removing an objective will reset it for all players.

@@ -5,6 +5,8 @@ import dev.seeruk.bundle.resourcezones.edit.ZoneEditor;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 
 import java.util.Map;
@@ -16,14 +18,24 @@ import java.util.concurrent.ConcurrentHashMap;
  * and {@link ResourceZoneEvents#PLAYER_LEFT} when they move into or out of one.
  *
  * <p>Players are tracked by UUID, so respawning (which makes a new player) only counts as entering
- * a zone if they weren't already in one. Spectators aren't tracked, as they aren't really there,
- * and nor are players editing zones, so editing doesn't count as entering or leaving them.
+ * a zone if they weren't already in one. Only players in Survival are tracked (see
+ * {@link #isTracked}), and not while they're editing zones, so editing doesn't count as
+ * entering or leaving a zone.
  */
 public final class ZonePresence {
     // Player -> whether they're in a zone. Concurrent, as it can be read from many threads.
     private static final Map<UUID, Boolean> IN_ZONE = new ConcurrentHashMap<>();
 
     private ZonePresence() {}
+
+    /**
+     * Whether the player's presence in zones is tracked at all, i.e. they're in Survival, as
+     * resource zones are for survival play. Players in Creative, Adventure, or Spectator aren't.
+     */
+    public static boolean isTracked(Player player) {
+        // Not `GameType.isSurvival`, which is true for Adventure too
+        return player.gameMode() == GameType.SURVIVAL;
+    }
 
     public static boolean isInZone(ServerPlayer player) {
         return IN_ZONE.getOrDefault(player.getUUID(), false);
@@ -37,11 +49,11 @@ public final class ZonePresence {
 
     /**
      * Notes whether the player is in a zone, firing an event if they've entered or left one since
-     * they were last seen. The first time they're seen (e.g. just after joining, or after being a
-     * spectator or editing), nothing's fired.
+     * they were last seen. The first time they're seen (e.g. just after joining, or after editing,
+     * or switching to Survival), nothing's fired.
      */
     public static void update(ServerPlayer player) {
-        if (player.isSpectator() || ZoneEditor.isEditing(player)) {
+        if (!isTracked(player) || ZoneEditor.isEditing(player)) {
             forget(player);
             return;
         }
