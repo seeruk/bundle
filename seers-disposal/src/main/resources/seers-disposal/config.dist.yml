@@ -1,0 +1,15 @@
+# Seer's Disposal config. To change a setting, copy it into config.yml in this folder. Anything
+# that's not in config.yml uses the default from this file.
+#
+# The title and messages can use any of Text Placeholder API's formatting, see:
+# https://placeholders.pb4.eu/user/text-format/
+
+# The disposal inventory's title.
+title: "Disposal"
+
+# What players are told as they use the disposal inventory.
+messages:
+  # Shown in the action bar when a player's disposed of items, with ${count} for how many.
+  disposed: "Items disposed: ${count}"
+  # When a spectator tries to open the disposal inventory.
+  spectating: "You can't use Disposal while spectating"

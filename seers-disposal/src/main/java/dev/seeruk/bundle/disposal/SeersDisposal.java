@@ -1,5 +1,6 @@
 package dev.seeruk.bundle.disposal;
 
+import dev.seeruk.bundle.core.config.ModConfig;
 import dev.seeruk.bundle.disposal.api.DisposalEvents;
 import dev.seeruk.bundle.disposal.command.DisposalCommand;
 import net.fabricmc.api.ModInitializer;
@@ -19,8 +20,10 @@ public class SeersDisposal implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        final var config = ModConfig.load(MOD_ID, DisposalConfig.CODEC);
+
         CommandRegistrationCallback.EVENT.register((dispatcher, buildContext, selection) ->
-            DisposalCommand.register(dispatcher));
+            DisposalCommand.register(dispatcher, config));
 
         ServerLifecycleEvents.SERVER_STARTED.register(DisposalStats::ensureObjectives);
         DisposalEvents.DISPOSED.register(DisposalStats::recordDisposed);

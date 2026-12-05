@@ -51,8 +51,7 @@ public class SeersDisposalClient implements ClientModInitializer {
             return;
         }
 
-        player.sendOverlayMessage(Component.literal(
-            "This server doesn't have Seer's Disposal installed"));
+        player.sendOverlayMessage(Component.translatable("message.seers-disposal.not_installed"));
     }
 
     @Override

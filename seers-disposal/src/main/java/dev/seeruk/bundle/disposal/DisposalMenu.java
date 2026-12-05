@@ -15,23 +15,28 @@ import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.NonNull;
 
+import java.util.Map;
+
 public class DisposalMenu extends ChestMenu {
     public static final int ROWS = 6;
     public static final int COLUMNS = 9;
 
     private final SimpleContainer container;
+    private final DisposalConfig.Messages messages;
 
-    public DisposalMenu(int containerId, Inventory inventory) {
-        this(containerId, inventory, new SimpleContainer(ROWS * COLUMNS));
+    public DisposalMenu(int containerId, Inventory inventory, DisposalConfig.Messages messages) {
+        this(containerId, inventory, new SimpleContainer(ROWS * COLUMNS), messages);
     }
 
     public DisposalMenu(
         int containerId,
         Inventory inventory,
-        SimpleContainer container
+        SimpleContainer container,
+        DisposalConfig.Messages messages
     ) {
         super(MenuType.GENERIC_9x6, containerId, inventory, container, ROWS);
         this.container = container;
+        this.messages = messages;
     }
 
     @Override
@@ -51,14 +56,14 @@ public class DisposalMenu extends ChestMenu {
 
         final var count = items.stream().mapToInt(ItemStack::getCount).sum();
 
-        player.sendOverlayMessage(Component.literal(disposedMessage(count)));
+        player.sendOverlayMessage(disposedMessage(count, messages));
         playSfx(player);
 
         DisposalEvents.DISPOSED.invoker().onDisposed(player, items);
     }
 
-    static String disposedMessage(int count) {
-        return "Disposed of %d item%s".formatted(count, count == 1 ? "" : "s");
+    static Component disposedMessage(int count, DisposalConfig.Messages messages) {
+        return messages.disposed().format(Map.of("count", Component.literal(String.valueOf(count))));
     }
 
     private static void playSfx(Player player) {

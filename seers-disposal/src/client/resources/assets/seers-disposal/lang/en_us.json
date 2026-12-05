@@ -1,3 +1,4 @@
 {
-    "key.seers-disposal.open": "Open Disposal"
+    "key.seers-disposal.open": "Open Disposal",
+    "message.seers-disposal.not_installed": "This server doesn't have Seer's Disposal installed"
 }

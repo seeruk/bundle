@@ -16,6 +16,8 @@ import net.minecraft.world.item.Items;
 
 import java.util.List;
 
+import static dev.seeruk.bundle.disposal.DisposalFixtures.MESSAGES;
+
 public class DisposalMenuGameTest {
     private static final EventLog<Disposed> EVENTS = new EventLog<>();
 
@@ -144,7 +146,7 @@ public class DisposalMenuGameTest {
     @GameTest
     public void inventoryIsCorrectSize(GameTestHelper helper) {
         final var player = helper.makeMockServerPlayerInLevel();
-        final var menu = new DisposalMenu(0, player.getInventory());
+        final var menu = new DisposalMenu(0, player.getInventory(), MESSAGES);
 
         helper.assertValueEqual(menu.getType(), MenuType.GENERIC_9x6, "menu type");
         helper.assertValueEqual(menu.getRowCount(), 6, "rows");
@@ -156,7 +158,7 @@ public class DisposalMenuGameTest {
 
     private static void open(ServerPlayer player, SimpleContainer container) {
         player.openMenu(new SimpleMenuProvider(
-            (id, inventory, owner) -> new DisposalMenu(id, inventory, container),
+            (id, inventory, owner) -> new DisposalMenu(id, inventory, container, MESSAGES),
             Component.literal("Disposal")
         ));
     }

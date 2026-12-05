@@ -11,6 +11,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 import static dev.seeruk.bundle.core.testing.StatScores.score;
+import static dev.seeruk.bundle.disposal.DisposalFixtures.MESSAGES;
 
 public class DisposalStatsGameTest {
     private static final String OBJECTIVE_ID = DisposalStats.DISPOSED.objectiveId();
@@ -63,7 +64,7 @@ public class DisposalStatsGameTest {
         }
 
         player.openMenu(new SimpleMenuProvider(
-            (id, inventory, owner) -> new DisposalMenu(id, inventory, container),
+            (id, inventory, owner) -> new DisposalMenu(id, inventory, container, MESSAGES),
             Component.literal("Disposal")
         ));
         player.closeContainer();

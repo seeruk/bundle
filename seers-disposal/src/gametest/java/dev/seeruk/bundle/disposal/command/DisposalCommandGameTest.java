@@ -8,7 +8,11 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.GameType;
 
+import java.util.List;
+
 import static dev.seeruk.bundle.core.testing.TestCommands.execute;
+import static dev.seeruk.bundle.core.testing.TestPlayers.player;
+import static dev.seeruk.bundle.core.testing.TestPlayers.systemMessages;
 
 public class DisposalCommandGameTest {
     @GameTest
@@ -52,6 +56,21 @@ public class DisposalCommandGameTest {
         // player.containerMenu can't be null, and is set to their inventory when one isn't open
         helper.assertTrue(player.containerMenu == player.inventoryMenu, "A menu was opened for a spectator");
 
+        helper.succeed();
+    }
+
+    @GameTest
+    public void tellsSpectatorsTheyCantUseIt(GameTestHelper helper) throws CommandSyntaxException {
+        final var player = player(helper);
+        player.setGameMode(GameType.SPECTATOR);
+
+        // Run without suppressing what it says, so it can be read
+        helper.getLevel().getServer().getCommands().getDispatcher().execute(
+            DisposalCommand.NAME,
+            player.createCommandSourceStack()
+        );
+
+        helper.assertValueEqual(systemMessages(player), List.of("You can't use Disposal while spectating"), "replies");
         helper.succeed();
     }
 
