@@ -186,4 +186,9 @@ ticks or entries.
 Objectives can be removed while the server is running, but will be recreated on server restart.
 Removing an objective will reset it for all players.
 
+## TODO
+
+* Warnings for players doing risky things in zones; bringing pets in, setting respawn location, etc.
+* Web map markers (third-party mod dependent); maybe separate mods to bridge?
+
 [1]: https://github.com/Querz/mcaselector
