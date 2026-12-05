@@ -37,10 +37,11 @@ public final class ComponentRenderer {
      *
      * @param markdown The message as it was written in Discord.
      * @param mentions The names of what the message mentions.
+     * @param spoiler  What's shown in place of a spoiler's content.
      */
-    public static Component render(String markdown, Mentions mentions) {
+    public static Component render(String markdown, Mentions mentions, Component spoiler) {
         try {
-            return render(MarkdownParser.parse(markdown), mentions);
+            return render(MarkdownParser.parse(markdown), mentions, spoiler);
         } catch (ParseException e) {
             return literal(markdown);
         }
@@ -50,7 +51,7 @@ public final class ComponentRenderer {
      * Returns the nodes as one Component. SimpleAST splits plain text up into many small nodes
      * (e.g. at each punctuation mark), so neighbouring text nodes are joined back together first.
      */
-    private static MutableComponent render(List<Node<Object>> nodes, Mentions mentions) {
+    private static MutableComponent render(List<Node<Object>> nodes, Mentions mentions, Component spoiler) {
         final var result = Component.empty();
         final var text = new StringBuilder();
 
@@ -67,7 +68,7 @@ public final class ComponentRenderer {
                 text.setLength(0);
             }
 
-            result.append(render(node, mentions));
+            result.append(render(node, mentions, spoiler));
         }
 
         return text.isEmpty() ? result : result.append(literal(text.toString()));
@@ -78,11 +79,11 @@ public final class ComponentRenderer {
      * them. Styles from further down the tree (e.g. italics inside bold) are already applied to
      * the children, and are kept.
      */
-    private static MutableComponent render(Node<Object> node, Mentions mentions) {
-        var result = node.hasChildren() ? render(node.getChildren(), mentions) : Component.empty();
+    private static MutableComponent render(Node<Object> node, Mentions mentions, Component spoiler) {
+        var result = node.hasChildren() ? render(node.getChildren(), mentions, spoiler) : Component.empty();
         if (node instanceof StyleNode<?, ?> styled) {
             for (final var style : styled.getStyles()) {
-                result = style(result, style, mentions);
+                result = style(result, style, mentions, spoiler);
             }
         }
         return result;
@@ -90,9 +91,14 @@ public final class ComponentRenderer {
 
     /**
      * Returns the node's content with the style applied, which can also change what's shown, e.g.
-     * a spoiler is shown as "[spoiler]", with its content hidden in a hover.
+     * a spoiler is shown as the given {@code spoiler} label, with its content hidden in a hover.
      */
-    private static MutableComponent style(MutableComponent content, Object style, Mentions mentions) {
+    private static MutableComponent style(
+        MutableComponent content,
+        Object style,
+        Mentions mentions,
+        Component spoiler
+    ) {
         return switch (style) {
             case TextStyle text -> switch (text.getType()) {
                 case BOLD -> content.withStyle(ChatFormatting.BOLD);
@@ -105,7 +111,7 @@ public final class ComponentRenderer {
             case MarkdownElement.Quote _, MarkdownElement.SmallText _ -> content.withStyle(ChatFormatting.GRAY);
             case MarkdownElement.Heading _ -> content.withStyle(ChatFormatting.BOLD);
             // Dark grey, as `TextColours.HOVERABLE` would stand out too much for a spoiler
-            case MarkdownElement.Spoiler _ -> Component.literal("[spoiler]").withStyle(spoiler -> spoiler
+            case MarkdownElement.Spoiler _ -> spoiler.copy().withStyle(hidden -> hidden
                 .withColor(ChatFormatting.DARK_GRAY)
                 .withHoverEvent(new HoverEvent.ShowText(content)));
             case MarkdownElement.Link link -> linked(content, link.url());

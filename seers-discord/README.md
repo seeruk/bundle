@@ -58,16 +58,18 @@ setting and their defaults).
 | `discord.commands` | See `config.dist.yml`          | Which of the bot's slash commands are available, and who sees their replies. |
 | `game.chat`        | See `config.dist.yml`          | How Discord messages are shown in game.                                      |
 | `game.reply`       | See `config.dist.yml`          | How what a Discord reply replied to is shown in game.                        |
+| `game.labels`      | See `config.dist.yml`          | What's shown in game for images, files, stickers, and spoilers.              |
 
 Formats for Discord can use Discord's formatting (e.g. `_italics_`), `${message}` for the message,
 and `${display_name}` for the player's name, as it's shown in chat.
 
-Formats for the game can use the game's formatting tags (e.g. `<blue>`), `${message}` for the
-message, `${display_name}` for the sender's name in the bot's server (e.g. their nickname), and
-`${username}` for their Discord username. By default, the username is shown when hovering over
-their name, as names in a server aren't unique. The chat format can also use `${reply}`, for where
-the reply format goes if the message is a reply, which has the same placeholders, for the message
-that was replied to.
+Formats for the game can use the game's formatting tags (e.g. `<blue>`). The chat and reply formats
+can use `${message}` for the message, `${display_name}` for the sender's name in the bot's server
+(e.g. their nickname), and `${username}` for their Discord username. By default, the username is
+shown when hovering over their name, as names in a server aren't unique. The chat format can also
+use `${reply}`, for where the reply format goes if the message is a reply, which has the same
+placeholders, for the message that was replied to. In `game.labels`, `${name}` is the file's or
+sticker's name.
 
 ### Chat in Discord
 
@@ -96,14 +98,14 @@ aren't shown, so messages relayed from the game don't endlessly echo.
 - **Formatting:** Discord's formatting is kept as well as the game can show it (e.g. bold, italics,
   links, and code), and anything else is shown as it was written, so tags like `<red>` don't work.
   Links are aqua and underlined, and open when clicked.
-- **Spoilers:** these are shown as a dark grey `[spoiler]`, with what's hidden shown when it's
-  hovered over.
+- **Spoilers:** these are shown in dark grey (by default as `[spoiler]`), with what's hidden shown
+  when it's hovered over.
 - **Mentions:** these are shown by name, e.g. `@Seer` or `#general`, in green.
 - **Emoji:** ones the game can show are kept, and others are shown by name, e.g. `:smile:`, this
   includes custom emojis.
 - **Replies:** these start with a `➥`, which shows who and what was replied to when it's hovered
   over.
-- **Attachments and stickers:** these are shown as `[image]`, `[file: notes.txt]`, or
+- **Attachments and stickers:** these are shown by default as `[image]`, `[file: notes.txt]`, or
   `[sticker: Wave]`. Attachments are aqua and underlined, like links, and open when clicked.
 - **Long messages:** these are cut down to 256 characters and 5 lines, ending with a light purple
   `[...]`, which shows the whole message when it's hovered over (up to 1,000 characters and 20

@@ -57,19 +57,38 @@ public record DiscordConfig(String botToken, String channelId, DiscordSettings d
     }
 
     /**
-     * How everything shown in game from Discord looks. Each format can use {@code ${display_name}}
-     * for the sender's name in the bot's server, {@code ${username}} for their Discord username,
-     * and {@code ${message}} for their message.
+     * How everything shown in game from Discord looks. The chat and reply formats can use
+     * {@code ${display_name}} for the sender's name in the bot's server, {@code ${username}} for
+     * their Discord username, and {@code ${message}} for their message.
      *
-     * @param chat  How chat messages are shown. It can also use {@code ${reply}} for where the
-     *              reply format goes, if the message is a reply.
-     * @param reply How the message a reply replied to is shown, with its sender and message.
+     * @param chat   How chat messages are shown. It can also use {@code ${reply}} for where the
+     *               reply format goes, if the message is a reply.
+     * @param reply  How the message a reply replied to is shown, with its sender and message.
+     * @param labels What's shown for things in messages the game can't show.
      */
-    public record GameSettings(TextTemplate chat, TextTemplate reply) {
+    public record GameSettings(TextTemplate chat, TextTemplate reply, Labels labels) {
         public static final Codec<GameSettings> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             TextTemplate.CODEC.fieldOf("chat").forGetter(GameSettings::chat),
-            TextTemplate.CODEC.fieldOf("reply").forGetter(GameSettings::reply)
+            TextTemplate.CODEC.fieldOf("reply").forGetter(GameSettings::reply),
+            Labels.CODEC.fieldOf("labels").forGetter(GameSettings::labels)
         ).apply(instance, GameSettings::new));
+    }
+
+    /**
+     * What's shown for things in messages from Discord that the game can't show.
+     *
+     * @param image   An image attachment.
+     * @param file    Any other attachment, with {@code ${name}} for the file's name.
+     * @param sticker A sticker, with {@code ${name}} for the sticker's name.
+     * @param spoiler A spoiler, in place of what it hides.
+     */
+    public record Labels(TextTemplate image, TextTemplate file, TextTemplate sticker, TextTemplate spoiler) {
+        public static final Codec<Labels> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+            TextTemplate.CODEC.fieldOf("image").forGetter(Labels::image),
+            TextTemplate.CODEC.fieldOf("file").forGetter(Labels::file),
+            TextTemplate.CODEC.fieldOf("sticker").forGetter(Labels::sticker),
+            TextTemplate.CODEC.fieldOf("spoiler").forGetter(Labels::spoiler)
+        ).apply(instance, Labels::new));
     }
 
     /**

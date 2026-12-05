@@ -151,3 +151,11 @@ game:
   # it's a ➥ that shows who and what was replied to when it's hovered over.
   chat: "${reply}<blue><<hover 'Discord user @${username}'>${display_name}</hover>></blue> ${message}"
   reply: "<gray><hover '${display_name}: ${message}'>➥</hover></gray> "
+
+  # What's shown in messages from Discord for things the game can't show, with ${name} for a file's
+  # or sticker's name. Attachments open when clicked, and spoilers show their content on hover.
+  labels:
+    image: "[image]"
+    file: "[file: ${name}]"
+    sticker: "[sticker: ${name}]"
+    spoiler: "[spoiler]"

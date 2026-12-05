@@ -29,6 +29,8 @@ public class ComponentRendererTest {
     private static final Style GRAY = Style.EMPTY.withColor(ChatFormatting.GRAY);
     private static final Style GREEN = Style.EMPTY.withColor(ChatFormatting.GREEN);
 
+    private static final Component SPOILER = Component.literal("(hidden)");
+
     private static final Mentions MENTIONS = new Mentions(
         Map.of(123L, "Seer"),
         Map.of(5L, "Admin"),
@@ -129,7 +131,7 @@ public class ComponentRendererTest {
                 "Hides spoilers until they're hovered over",
                 "||secret||",
                 List.of(chunk(
-                    "[spoiler]",
+                    "(hidden)",
                     Style.EMPTY.withColor(ChatFormatting.DARK_GRAY)
                         .withHoverEvent(new HoverEvent.ShowText(Component.empty().append("secret")))
                 ))
@@ -172,7 +174,7 @@ public class ComponentRendererTest {
     @ParameterizedTest(name = "{0}")
     @MethodSource
     void shouldParseMarkdown(final String description, final String markdown, final List<Chunk> expected) {
-        assertEquals(expected, TextChunks.chunks(ComponentRenderer.render(markdown, MENTIONS)));
+        assertEquals(expected, TextChunks.chunks(ComponentRenderer.render(markdown, MENTIONS, SPOILER)));
     }
 
     private static Chunk plain(String text) {

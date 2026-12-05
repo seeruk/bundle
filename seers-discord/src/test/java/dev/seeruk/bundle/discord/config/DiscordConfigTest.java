@@ -5,6 +5,9 @@ import com.mojang.serialization.JavaOps;
 import dev.seeruk.bundle.core.config.DistConfigs;
 import dev.seeruk.bundle.core.config.ModConfig;
 import dev.seeruk.bundle.discord.SeersDiscord;
+import net.minecraft.SharedConstants;
+import net.minecraft.server.Bootstrap;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -57,6 +60,12 @@ public class DiscordConfigTest {
         Map.entry("server_start", EVENT),
         Map.entry("server_stop", EVENT)
     );
+
+    @BeforeAll
+    static void bootstrap() {
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+    }
 
     @Test
     void readsTheShippedConfig() {
@@ -112,7 +121,16 @@ public class DiscordConfigTest {
                         "status", Map.of("enabled", true)
                     )
                 ),
-                "game", Map.of("chat", "${display_name}: ${message}", "reply", "${message}")
+                "game", Map.of(
+                    "chat", "${display_name}: ${message}",
+                    "reply", "${message}",
+                    "labels", Map.of(
+                        "image", "[image]",
+                        "file", "[file: ${name}]",
+                        "sticker", "[sticker: ${name}]",
+                        "spoiler", "[spoiler]"
+                    )
+                )
             )
         );
     }

@@ -48,7 +48,8 @@ public final class GameRelay {
      * @param settings How chat from Discord is shown in game.
      */
     public static Optional<Component> message(DiscordMessage message, DiscordConfig.GameSettings settings) {
-        final var rendered = ComponentRenderer.render(message.content(), message.mentions());
+        final var labels = settings.labels();
+        final var rendered = ComponentRenderer.render(message.content(), message.mentions(), spoiler(labels));
 
         // If it's cut down, hovering over the end shows the rest of it
         final var content = shortened(
@@ -62,8 +63,8 @@ public final class GameRelay {
         // Attachments and stickers go after the message, separated by spaces
         final List<Component> parts = Stream.of(
             Stream.of(content).filter(text -> !text.getString().isEmpty()),
-            message.attachments().stream().map(GameRelay::attachment),
-            message.stickers().stream().map(GameRelay::sticker)
+            message.attachments().stream().map(attachment -> attachment(attachment, labels)),
+            message.stickers().stream().map(sticker -> sticker(sticker, labels))
         ).flatMap(stream -> stream).toList();
 
         if (parts.isEmpty()) {
@@ -133,22 +134,29 @@ public final class GameRelay {
         return settings.reply().format(Map.of(
             "display_name", ComponentRenderer.literal(reply.displayName()),
             "username", Component.literal(reply.username()),
-            "message", shortened(ComponentRenderer.render(reply.content(), reply.mentions()), REPLY)
+            "message", shortened(
+                ComponentRenderer.render(reply.content(), reply.mentions(), spoiler(settings.labels())),
+                REPLY
+            )
         ));
     }
 
     /**
-     * Returns an attachment as a link that opens it, e.g. {@code [image]}, or
+     * Returns an attachment as a link that opens it, labelled e.g. {@code [image]}, or
      * {@code [file: notes.txt]}.
      */
-    private static Component attachment(DiscordMessage.Attachment attachment) {
+    private static Component attachment(DiscordMessage.Attachment attachment, DiscordConfig.Labels labels) {
         final var label = attachment.image()
-            ? Component.literal("[image]")
-            : Component.literal("[file: ").append(ComponentRenderer.literal(attachment.fileName())).append("]");
-        return ComponentRenderer.linked(label, attachment.url());
+            ? labels.image().format(Map.of())
+            : labels.file().format(Map.of("name", ComponentRenderer.literal(attachment.fileName())));
+        return ComponentRenderer.linked(label.copy(), attachment.url());
     }
 
-    private static Component sticker(String name) {
-        return Component.literal("[sticker: ").append(ComponentRenderer.literal(name)).append("]");
+    private static Component sticker(String name, DiscordConfig.Labels labels) {
+        return labels.sticker().format(Map.of("name", ComponentRenderer.literal(name)));
+    }
+
+    private static Component spoiler(DiscordConfig.Labels labels) {
+        return labels.spoiler().format(Map.of());
     }
 }

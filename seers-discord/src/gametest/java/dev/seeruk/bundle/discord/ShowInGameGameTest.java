@@ -15,7 +15,13 @@ import static dev.seeruk.bundle.discord.DiscordFixtures.gameMessagesContaining;
 public class ShowInGameGameTest {
     private static final DiscordConfig.GameSettings FORMATS = new DiscordConfig.GameSettings(
         TextTemplate.parse("[Discord] ${display_name}: ${message}"),
-        TextTemplate.parse("")
+        TextTemplate.parse(""),
+        new DiscordConfig.Labels(
+            TextTemplate.parse("[image]"),
+            TextTemplate.parse("[file: ${name}]"),
+            TextTemplate.parse("[sticker: ${name}]"),
+            TextTemplate.parse("[spoiler]")
+        )
     );
 
     @GameTest

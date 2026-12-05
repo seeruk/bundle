@@ -40,7 +40,13 @@ public class GameRelayTest {
         TextTemplate.parse(
             "${reply}<blue><<hover 'Discord user @${username}'>${display_name}</hover>></blue> ${message}"
         ),
-        TextTemplate.parse("<gray><hover '${display_name}: ${message}'>➥</hover></gray> ")
+        TextTemplate.parse("<gray><hover '${display_name}: ${message}'>➥</hover></gray> "),
+        new DiscordConfig.Labels(
+            TextTemplate.parse("[image]"),
+            TextTemplate.parse("[file: ${name}]"),
+            TextTemplate.parse("[sticker: ${name}]"),
+            TextTemplate.parse("[spoiler]")
+        )
     );
 
     // What's shown before each message with FORMATS
@@ -229,6 +235,40 @@ public class GameRelayTest {
         )).orElseThrow();
 
         assertEquals(PREFIX + "Hi [sticker: Wave]", shown.getString());
+    }
+
+    @Test
+    void shouldUseTheConfiguredLabels() {
+        final var formats = new DiscordConfig.GameSettings(
+            TextTemplate.parse("${message}"),
+            TextTemplate.parse(""),
+            new DiscordConfig.Labels(
+                TextTemplate.parse("(Image)"),
+                TextTemplate.parse("(File ${name})"),
+                TextTemplate.parse("(Sticker ${name})"),
+                TextTemplate.parse("(Spoiler)")
+            )
+        );
+        final var message = new DiscordMessage(
+            "Seer",
+            "seeruk",
+            "||secret||",
+            Mentions.NONE,
+            Optional.empty(),
+            List.of(
+                new DiscordMessage.Attachment("screenshot.png", "https://cdn.example.com/screenshot.png", true),
+                new DiscordMessage.Attachment("notes.txt", "https://cdn.example.com/notes.txt", false)
+            ),
+            List.of("Wave")
+        );
+
+        final var shown = GameRelay.message(message, formats).orElseThrow();
+
+        assertEquals("(Spoiler) (Image) (File notes.txt) (Sticker Wave)", shown.getString());
+        assertEquals(
+            List.of("https://cdn.example.com/screenshot.png", "https://cdn.example.com/notes.txt"),
+            links(shown)
+        );
     }
 
     @Test
