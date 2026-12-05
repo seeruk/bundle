@@ -29,6 +29,7 @@
         "minecraft": "~26.3",
         "fabricloader": ">=0.20.1",
         "fabric-api": "*",
-        "seers-core": "*"
+        "seers-core": "*",
+        "seers-text": "*"
     }
 }

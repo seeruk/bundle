@@ -81,7 +81,7 @@ public final class PropSwapMode {
     /**
      * Turns PropSwap off for the player if it's unused for {@link #IDLE_TICKS}, and tells them.
      */
-    public static void expireIfIdle(Player player, int now) {
+    public static void expireIfIdle(Player player, int now, PropSwapConfig.Messages messages) {
         final var lastActive = LAST_ACTIVE.get(player.getUUID());
         if (lastActive == null || now - lastActive < IDLE_TICKS) {
             return;
@@ -90,16 +90,22 @@ public final class PropSwapMode {
         disable(player);
 
         final var minutes = IDLE_TICKS / (60 * SharedConstants.TICKS_PER_SECOND);
-        player.sendSystemMessage(Component.literal("PropSwap disabled after " + minutes + " minutes without use"));
+        player.sendSystemMessage(messages.disabledWhenIdle().format(Map.of(
+            "minutes", Component.literal(String.valueOf(minutes))
+        )));
     }
 
-    public static void expireIdle(MinecraftServer server) {
+    /**
+     * Turns PropSwap off for each online player who hasn't used it for {@link #IDLE_TICKS}, and
+     * tells them.
+     */
+    public static void expireIdle(MinecraftServer server, PropSwapConfig.Messages messages) {
         if (LAST_ACTIVE.isEmpty()) {
             return;
         }
 
         for (final var player : server.getPlayerList().getPlayers()) {
-            expireIfIdle(player, server.getTickCount());
+            expireIfIdle(player, server.getTickCount(), messages);
         }
     }
 

@@ -24,7 +24,13 @@ public final class PropSwapInteraction {
      * Swaps the block the player used, if PropSwap is enabled for them and the block can be
      * swapped. Returns {@code PASS} whenever PropSwap shouldn't do anything, leaving it to Vanilla.
      */
-    public static InteractionResult swap(Player player, Level level, InteractionHand hand, BlockHitResult hit) {
+    public static InteractionResult swap(
+        Player player,
+        Level level,
+        InteractionHand hand,
+        BlockHitResult hit,
+        PropSwapConfig.Messages messages
+    ) {
         if (level.isClientSide() || player.isSpectator() || !PropSwapMode.isEnabled(player)) {
             return InteractionResult.PASS;
         }
@@ -54,7 +60,7 @@ public final class PropSwapInteraction {
         }
 
         PropSwapMode.touch(player);
-        player.sendOverlayMessage(result.get().message());
+        player.sendOverlayMessage(SwapMessages.text(result.get().message(), messages));
         return InteractionResult.SUCCESS;
     }
 }

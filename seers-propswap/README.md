@@ -12,6 +12,7 @@ behind them, and more!
 - **Locked Changes**: Changed blocks stay that way, even when blocks around them change.
 - **Datapack-friendly Tools**: Which tools work on which blocks is driven by block tags.
 - **Event Hooks**: Fires an event when a block is PropSwapped, allowing other mods to react.
+- **Configurable Messages**: PropSwap's messages can be reworded or translated.
 - **Optional Client Mod**: Stops your client briefly showing what Vanilla would do instead.
 
 ## Usage
@@ -37,6 +38,27 @@ to determine what to ignore while PropSwap is enabled. It also knows which block
 placing blocks next to them doesn't make them flicker either.
 
 **Note:** Vanilla clients can still connect, and use PropSwap, without the client-side mod.
+
+### Config
+
+Settings live in `config/seers-propswap/config.yml` (see `config.dist.yml` next to it for every
+setting, and their defaults). They're only the messages players see, so a server can reword or
+translate them.
+
+| Setting                            | Default                                                  | Description                                                       |
+|------------------------------------|----------------------------------------------------------|-------------------------------------------------------------------|
+| `messages.reminder`                | `<gray>PropSwap enabled</gray>`                          | Kept in the action bar while PropSwap's on and a tool's held.     |
+| `messages.enabled`                 | `PropSwap enabled`                                       | Shown when a player turns PropSwap on.                            |
+| `messages.disabled`                | `PropSwap disabled`                                      | Shown when a player turns PropSwap off.                           |
+| `messages.disabled_when_idle`      | `PropSwap disabled after ${minutes} minutes without use` | Shown when PropSwap turns itself off after going unused.          |
+| `messages.wall_needs_post_or_side` | `A wall needs a post or at least one side`               | Shown when a wall's post isn't removed, as nothing would be left. |
+| `messages.bed_needed`              | `You need a ${bed} to split this`                        | Shown when a player has no bed of the same kind to split one.     |
+| `messages.bed_split`               | `Bed split`                                              | Shown when a bed is split.                                        |
+
+Messages can all use any of [Text Placeholder API's formatting][1]. `${minutes}` is how long
+PropSwap can go unused before it turns itself off, and `${bed}` is the name of the bed needed.
+Changes to a block's properties are shown in the same way as the debug stick, which each player's
+game translates, so they aren't in the config.
 
 ### Commands
 
@@ -111,3 +133,5 @@ void onSwapped(Player player, Level level, BlockPos pos, BlockState original, Bl
 
 Objectives can be removed while the server is running, but will be recreated on server restart.
 Removing an objective will reset it for all players.
+
+[1]: https://placeholders.pb4.eu/user/text-format/

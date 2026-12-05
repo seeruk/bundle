@@ -1,0 +1,22 @@
+# Seer's PropSwap config. To change a setting, copy it into config.yml in this folder. Anything
+# that's not in config.yml uses the default from this file.
+#
+# Messages can use any of Text Placeholder API's formatting, see:
+# https://placeholders.pb4.eu/user/text-format/
+
+# What players are told as they use PropSwap. Changes to a block's properties are told in the same
+# way as the debug stick, which the player's game translates, so they aren't here.
+messages:
+  # Kept in the action bar while a player has PropSwap on and is holding a tool it works with.
+  reminder: "<gray>PropSwap enabled</gray>"
+  # Replies to /propswap.
+  enabled: "PropSwap enabled"
+  disabled: "PropSwap disabled"
+  # When PropSwap turns itself off after going unused. ${minutes} is how long that takes.
+  disabled_when_idle: "PropSwap disabled after ${minutes} minutes without use"
+  # When a wall's post isn't removed, as the wall would have nothing left.
+  wall_needs_post_or_side: "A wall needs a post or at least one side"
+  # When a bed isn't split, as the player has no bed of the same kind to pay with. ${bed} is that
+  # kind of bed's name.
+  bed_needed: "You need a ${bed} to split this"
+  bed_split: "Bed split"

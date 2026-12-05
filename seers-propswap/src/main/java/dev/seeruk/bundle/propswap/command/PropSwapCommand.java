@@ -5,11 +5,13 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.seeruk.bundle.core.command.CommandExecutors;
 import dev.seeruk.bundle.core.command.NamespacedCommands;
+import dev.seeruk.bundle.propswap.PropSwapConfig;
 import dev.seeruk.bundle.propswap.PropSwapMode;
 import dev.seeruk.bundle.propswap.SeersPropSwap;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.network.chat.Component;
+
+import java.util.Map;
 
 import static dev.seeruk.bundle.core.command.CommandReplies.succeed;
 
@@ -21,17 +23,21 @@ public final class PropSwapCommand {
 
     private PropSwapCommand() {}
 
-    public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+    public static void register(CommandDispatcher<CommandSourceStack> dispatcher, PropSwapConfig.Messages messages) {
         NamespacedCommands.register(
             dispatcher, SeersPropSwap.MOD_ID, NAME, name -> Commands.literal(name)
-                .executes(CommandExecutors.logged(PropSwapCommand::toggle))
+                .executes(CommandExecutors.logged(context -> toggle(context, messages)))
         );
     }
 
-    private static int toggle(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+    private static int toggle(
+        CommandContext<CommandSourceStack> context,
+        PropSwapConfig.Messages messages
+    ) throws CommandSyntaxException {
         final var player = context.getSource().getPlayerOrException();
         final var enabled = PropSwapMode.toggle(player);
 
-        return succeed(context.getSource(), Component.literal(enabled ? "PropSwap enabled" : "PropSwap disabled"));
+        final var message = enabled ? messages.enabled() : messages.disabled();
+        return succeed(context.getSource(), message.format(Map.of()));
     }
 }

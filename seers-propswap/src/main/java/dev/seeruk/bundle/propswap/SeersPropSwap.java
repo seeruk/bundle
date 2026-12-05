@@ -1,6 +1,7 @@
 package dev.seeruk.bundle.propswap;
 
 import dev.seeruk.bundle.core.actionbar.ActionBarMessages;
+import dev.seeruk.bundle.core.config.ModConfig;
 import dev.seeruk.bundle.propswap.api.PropSwapEvents;
 import dev.seeruk.bundle.propswap.command.PropSwapCommand;
 import dev.seeruk.bundle.propswap.lock.LockedBlocks;
@@ -13,6 +14,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -31,27 +33,32 @@ public class SeersPropSwap implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        final var config = ModConfig.load(MOD_ID, PropSwapConfig.CODEC);
+
         LockedBlocks.init();
         PropSwapNetworking.registerPayloads();
 
         CommandRegistrationCallback.EVENT.register((dispatcher, buildContext, selection) ->
-            PropSwapCommand.register(dispatcher));
+            PropSwapCommand.register(dispatcher, config.messages()));
 
         UseBlockCallback.EVENT.addPhaseOrdering(Event.DEFAULT_PHASE, LATE_PHASE);
-        UseBlockCallback.EVENT.register(LATE_PHASE, PropSwapInteraction::swap);
+        UseBlockCallback.EVENT.register(LATE_PHASE, (player, level, hand, hit) ->
+            PropSwapInteraction.swap(player, level, hand, hit, config.messages()));
 
         ServerPlayConnectionEvents.DISCONNECT.register((listener, server) -> PropSwapMode.forget(listener.getPlayer()));
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> PropSwapMode.clear());
-        ServerTickEvents.END_SERVER_TICK.register(server -> {
-            LockedBlocks.forgetRecentlyUnlocked();
-            PropSwapMode.expireIdle(server);
-        });
+        ServerTickEvents.END_SERVER_TICK.register(server -> onEndServerTick(server, config));
 
-        ActionBarMessages.register(id("reminder"), PropSwapReminder::message);
+        ActionBarMessages.register(id("reminder"), player -> PropSwapReminder.message(player, config.messages()));
 
         ServerLifecycleEvents.SERVER_STARTED.register(PropSwapStats::ensureObjectives);
         PropSwapEvents.SWAPPED.register(PropSwapStats::recordSwapped);
 
         LOGGER.info("Initialized");
+    }
+
+    private static void onEndServerTick(MinecraftServer server, PropSwapConfig config) {
+        LockedBlocks.forgetRecentlyUnlocked();
+        PropSwapMode.expireIdle(server, config.messages());
     }
 }

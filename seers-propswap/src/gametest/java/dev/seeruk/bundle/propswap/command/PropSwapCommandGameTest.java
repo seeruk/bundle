@@ -6,7 +6,11 @@ import dev.seeruk.bundle.propswap.SeersPropSwap;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 
+import java.util.List;
+
 import static dev.seeruk.bundle.core.testing.TestCommands.execute;
+import static dev.seeruk.bundle.core.testing.TestPlayers.player;
+import static dev.seeruk.bundle.core.testing.TestPlayers.systemMessages;
 
 public class PropSwapCommandGameTest {
     @GameTest
@@ -37,6 +41,19 @@ public class PropSwapCommandGameTest {
         helper.assertValueEqual(execute(helper, player, PropSwapCommand.NAME), 1, "disable result");
         helper.assertTrue(!PropSwapMode.isEnabled(player), "PropSwap wasn't disabled");
 
+        helper.succeed();
+    }
+
+    @GameTest
+    public void repliesWithTheConfiguredMessages(GameTestHelper helper) throws CommandSyntaxException {
+        final var player = player(helper);
+
+        // Run without suppressing what it says, so it can be read
+        final var dispatcher = helper.getLevel().getServer().getCommands().getDispatcher();
+        dispatcher.execute(PropSwapCommand.NAME, player.createCommandSourceStack());
+        dispatcher.execute(PropSwapCommand.NAME, player.createCommandSourceStack());
+
+        helper.assertValueEqual(systemMessages(player), List.of("PropSwap enabled", "PropSwap disabled"), "replies");
         helper.succeed();
     }
 

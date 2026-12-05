@@ -1,6 +1,5 @@
 package dev.seeruk.bundle.propswap.swap;
 
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.WallSide;
@@ -39,7 +38,7 @@ public final class WallSwap implements Swap {
     private static SwapResult togglePost(BlockState state) {
         final var result = SwapResult.cycled(state, WallBlock.UP, false);
         if (isEmpty(result.state())) {
-            return new SwapResult(state, Component.literal("A wall needs a post or at least one side"));
+            return new SwapResult(state, new SwapMessage.WallNeedsPostOrSide());
         }
 
         return result.locked();

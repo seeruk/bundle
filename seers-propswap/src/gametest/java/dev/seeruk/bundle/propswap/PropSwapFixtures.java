@@ -1,5 +1,7 @@
 package dev.seeruk.bundle.propswap;
 
+import dev.seeruk.bundle.core.config.DistConfigs;
+import dev.seeruk.bundle.core.config.ModConfig;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -21,6 +23,12 @@ public final class PropSwapFixtures {
      * Where tests put the block they're testing.
      */
     public static final BlockPos POS = new BlockPos(1, 1, 1);
+
+    /**
+     * The shipped config's messages.
+     */
+    public static final PropSwapConfig.Messages MESSAGES =
+        DistConfigs.read(SeersPropSwap.MOD_ID, ModConfig.CONFIG, PropSwapConfig.CODEC).messages();
 
     private PropSwapFixtures() {}
 

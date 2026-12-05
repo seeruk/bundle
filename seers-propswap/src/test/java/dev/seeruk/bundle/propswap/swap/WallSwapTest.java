@@ -2,7 +2,6 @@ package dev.seeruk.bundle.propswap.swap;
 
 import net.minecraft.SharedConstants;
 import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.WallBlock;
@@ -111,7 +110,7 @@ public class WallSwapTest {
                 Arguments.of(
                     "Refuses to remove the post without any sides",
                     wall(true),
-                    new SwapResult(wall(true), Component.literal("A wall needs a post or at least one side"))
+                    new SwapResult(wall(true), new SwapMessage.WallNeedsPostOrSide())
                 )
             );
         }

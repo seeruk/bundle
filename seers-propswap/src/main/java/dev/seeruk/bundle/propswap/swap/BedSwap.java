@@ -2,10 +2,8 @@ package dev.seeruk.bundle.propswap.swap;
 
 import dev.seeruk.bundle.propswap.lock.LockedBlocks;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.AbstractBedBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -36,11 +34,7 @@ public final class BedSwap implements PlayerAwareSwap {
         final var state = input.state();
         final var bed = state.getBlock().asItem();
         if (!player.hasInfiniteMaterials() && !take(player, bed)) {
-            final var name = new ItemStack(bed).getHoverName();
-            return Optional.of(new SwapResult(
-                state,
-                Component.literal("You need a ").append(name).append(" to split this")
-            ));
+            return Optional.of(new SwapResult(state, new SwapMessage.BedNeeded(bed)));
         }
 
         final var partner = pos.relative(AbstractBedBlock.getConnectedDirection(state));
@@ -48,7 +42,7 @@ public final class BedSwap implements PlayerAwareSwap {
             LockedBlocks.lock(level, partner);
         }
 
-        return Optional.of(new SwapResult(state, Component.literal("Bed split")).locked());
+        return Optional.of(new SwapResult(state, new SwapMessage.BedSplit()).locked());
     }
 
     /**
