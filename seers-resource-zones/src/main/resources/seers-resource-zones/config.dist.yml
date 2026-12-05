@@ -1,8 +1,8 @@
 # Seer's Resource Zones config. To change a setting, copy it into config.yml in this folder.
 # Anything that's not in config.yml uses the default from this file.
 #
-# Settings that show text (notice, edit.status, and the reset messages) can use any of Text
-# Placeholder API's formatting, see: https://placeholders.pb4.eu/user/text-format/
+# Settings that show text (notice, messages, edit.status, and the reset messages) can use any of
+# Text Placeholder API's formatting, see: https://placeholders.pb4.eu/user/text-format/
 # Colours are one of Minecraft's colour names (e.g. gold), or hex (e.g. "#FFAA00").
 
 # Shown in the action bar while a player is in a resource zone. It takes turns with other mods'
@@ -18,6 +18,20 @@ particles:
   # so the outline follows them around. Larger means more particles, and the game only shows so
   # many at once, so outlines can get patchy if it's set too high.
   radius_blocks: 16
+
+# Replies to the /resourcezones commands any player can use.
+messages:
+  # Replies to /resourcezones particles. ${intensity} is off, low, medium, or high, and ${style} is
+  # band or wall, as they're written in the command.
+  particles:
+    # When a player asks for their particle settings.
+    settings: "Resource zone particles: ${intensity}, ${style} style"
+    # When a player turns particles off.
+    turned_off: "<green>Resource zone particles turned off</green>"
+    # When a player sets their particles' intensity.
+    intensity_set: "<green>Resource zone particles set to ${intensity}</green>"
+    # When a player sets the particles' style.
+    style_set: "<green>Resource zone particles set to the ${style} style</green>"
 
 # How editing resource zones (with /resourcezones edit) looks to admins.
 edit:

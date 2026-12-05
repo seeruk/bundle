@@ -6,6 +6,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.seeruk.bundle.core.command.CommandExecutors;
 import dev.seeruk.bundle.core.command.NamespacedCommands;
 import dev.seeruk.bundle.resourcezones.ResourceZones;
+import dev.seeruk.bundle.resourcezones.ResourceZonesConfig;
 import dev.seeruk.bundle.resourcezones.SeersResourceZones;
 import dev.seeruk.bundle.resourcezones.edit.EditMode;
 import dev.seeruk.bundle.resourcezones.edit.ZoneEdit;
@@ -22,6 +23,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.ChunkPos;
 
 import java.util.List;
+import java.util.Map;
 import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
 
@@ -40,13 +42,16 @@ public final class ResourceZonesCommand {
 
     private ResourceZonesCommand() {}
 
-    public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+    public static void register(
+        CommandDispatcher<CommandSourceStack> dispatcher,
+        ResourceZonesConfig.Messages messages
+    ) {
         NamespacedCommands.register(
             dispatcher, SeersResourceZones.MOD_ID, NAME, name -> Commands.literal(name)
                 .then(chunkCommand("add", ResourceZonesCommand::add).requires(ADMIN))
                 .then(chunkCommand("remove", ResourceZonesCommand::remove).requires(ADMIN))
                 .then(editCommand().requires(ADMIN))
-                .then(particlesCommand())
+                .then(particlesCommand(messages.particles()))
         );
     }
 
@@ -94,18 +99,19 @@ public final class ResourceZonesCommand {
      * The {@code particles} subcommand, which shows the player's particle settings, with a
      * subcommand for each intensity, and a {@code style} subcommand for each style.
      */
-    private static LiteralArgumentBuilder<CommandSourceStack> particlesCommand() {
+    private static LiteralArgumentBuilder<CommandSourceStack> particlesCommand(
+        ResourceZonesConfig.ParticleMessages messages
+    ) {
         final var particles = Commands.literal("particles")
-            .executes(CommandExecutors.logged(context -> describeParticles(context.getSource())));
+            .executes(CommandExecutors.logged(context -> describeParticles(context.getSource(), messages)));
 
         for (final var intensity : ParticleIntensity.values()) {
+            final var template = intensity == ParticleIntensity.OFF ? messages.turnedOff() : messages.intensitySet();
             particles.then(Commands.literal(intensity.getSerializedName())
                 .executes(CommandExecutors.logged(context -> changeParticles(
                     context.getSource(),
                     settings -> settings.withIntensity(intensity),
-                    intensity == ParticleIntensity.OFF
-                        ? "Resource zone particles turned off"
-                        : "Resource zone particles set to " + intensity.getSerializedName()
+                    template.format(Map.of("intensity", Component.literal(intensity.getSerializedName())))
                 ))));
         }
 
@@ -115,7 +121,7 @@ public final class ResourceZonesCommand {
                 .executes(CommandExecutors.logged(context -> changeParticles(
                     context.getSource(),
                     settings -> settings.withStyle(value),
-                    "Resource zone particles set to the " + value.getSerializedName() + " style"
+                    messages.styleSet().format(Map.of("style", Component.literal(value.getSerializedName())))
                 ))));
         }
 
@@ -225,11 +231,14 @@ public final class ResourceZonesCommand {
         return fail(source, TextParsers.parseAsTrusted("<yellow>You're not editing resource zones</yellow>"));
     }
 
-    private static int describeParticles(CommandSourceStack source) throws CommandSyntaxException {
+    private static int describeParticles(
+        CommandSourceStack source,
+        ResourceZonesConfig.ParticleMessages messages
+    ) throws CommandSyntaxException {
         final var settings = ZoneParticles.settings(source.getPlayerOrException());
-        final var message = Component.literal("Resource zone particles: %s, %s style".formatted(
-            settings.intensity().getSerializedName(),
-            settings.style().getSerializedName()
+        final var message = messages.settings().format(Map.of(
+            "intensity", Component.literal(settings.intensity().getSerializedName()),
+            "style", Component.literal(settings.style().getSerializedName())
         ));
 
         return succeed(source, message);
@@ -238,12 +247,11 @@ public final class ResourceZonesCommand {
     private static int changeParticles(
         CommandSourceStack source,
         UnaryOperator<ParticleSettings> update,
-        String message
+        Component message
     ) throws CommandSyntaxException {
         ZoneParticles.updateSettings(source.getPlayerOrException(), update);
 
-        final var changed = TextParsers.parseAsTrusted("<green>" + message + "</green>");
-        return succeed(source, changed);
+        return succeed(source, message);
     }
 
     private static String describe(ZoneEdit edit) {

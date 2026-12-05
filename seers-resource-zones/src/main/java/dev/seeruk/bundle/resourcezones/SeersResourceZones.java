@@ -37,7 +37,7 @@ public class SeersResourceZones implements ModInitializer {
         final var config = ModConfig.load(MOD_ID, ResourceZonesConfig.CODEC);
 
         CommandRegistrationCallback.EVENT.register((dispatcher, buildContext, selection) ->
-            ResourceZonesCommand.register(dispatcher));
+            ResourceZonesCommand.register(dispatcher, config.messages()));
 
         ServerTickEvents.END_SERVER_TICK.register(server -> ZoneParticles.showAll(server, config.particles()));
 

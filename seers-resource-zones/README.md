@@ -81,23 +81,30 @@ their bed) when they next join, or to spawn if they don't have one, and told why
 Settings live in `config/seers-resource-zones/config.yml` (see `config.dist.yml` next to it for
 every setting, and their defaults).
 
-| Setting                        | Default               | Description                                                                   |
-|--------------------------------|-----------------------|-------------------------------------------------------------------------------|
-| `notice`                       | See `config.dist.yml` | Kept in the action bar while a player is in a resource zone.                  |
-| `particles.colour`             | `gold`                | The particles' colour, as a colour name (e.g. `gold`), or hex.                |
-| `particles.radius_blocks`      | `16`                  | How many blocks around each player (horizontally) zones are outlined.         |
-| `edit.status`                  | See `config.dist.yml` | Kept in the action bar while editing zones.                                   |
-| `edit.markers.radius_chunks`   | `8`                   | How many chunks around an editing admin are marked.                           |
-| `edit.markers.colours.zone`    | `blue`                | The colour of markers on chunks in a zone that aren't changing.               |
-| `edit.markers.colours.added`   | `green`               | The colour of markers on chunks being added.                                  |
-| `edit.markers.colours.removed` | `red`                 | The colour of markers on chunks being removed.                                |
-| `reset.moved_to_respawn_point` | See `config.dist.yml` | Sent to a player moved to their respawn point, because their chunk was reset. |
-| `reset.moved_to_spawn`         | See `config.dist.yml` | Sent instead when they're moved to spawn, because they have no respawn point. |
-| `export.folder`                | `resource-zones`      | The folder zones are exported to, inside the server's folder.                 |
+| Setting                            | Default               | Description                                                                   |
+|------------------------------------|-----------------------|-------------------------------------------------------------------------------|
+| `notice`                           | See `config.dist.yml` | Kept in the action bar while a player is in a resource zone.                  |
+| `particles.colour`                 | `gold`                | The particles' colour, as a colour name (e.g. `gold`), or hex.                |
+| `particles.radius_blocks`          | `16`                  | How many blocks around each player (horizontally) zones are outlined.         |
+| `messages.particles.settings`      | See `config.dist.yml` | Shown when a player asks for their particle settings.                         |
+| `messages.particles.turned_off`    | See `config.dist.yml` | Shown when a player turns particles off.                                      |
+| `messages.particles.intensity_set` | See `config.dist.yml` | Shown when a player sets their particles' intensity.                          |
+| `messages.particles.style_set`     | See `config.dist.yml` | Shown when a player sets their particles' style.                              |
+| `edit.status`                      | See `config.dist.yml` | Kept in the action bar while editing zones.                                   |
+| `edit.markers.radius_chunks`       | `8`                   | How many chunks around an editing admin are marked.                           |
+| `edit.markers.colours.zone`        | `blue`                | The colour of markers on chunks in a zone that aren't changing.               |
+| `edit.markers.colours.added`       | `green`               | The colour of markers on chunks being added.                                  |
+| `edit.markers.colours.removed`     | `red`                 | The colour of markers on chunks being removed.                                |
+| `reset.moved_to_respawn_point`     | See `config.dist.yml` | Sent to a player moved to their respawn point, because their chunk was reset. |
+| `reset.moved_to_spawn`             | See `config.dist.yml` | Sent instead when they're moved to spawn, because they have no respawn point. |
+| `export.folder`                    | `resource-zones`      | The folder zones are exported to, inside the server's folder.                 |
 
 Going too much higher than 16 blocks around a player to show particles can result in hitting the
 client particle cap when using wall + high particles, and they'll stop showing correctly in weird
 ways.
+
+In `messages.particles`, `${intensity}` is `off`, `low`, `medium`, or `high`, and `${style}` is
+`band` or `wall`, as they're written in the command.
 
 ### Commands
 

@@ -8,14 +8,23 @@ import net.minecraft.network.chat.TextColor;
 /**
  * @param notice    Shown in the action bar while a player is in a resource zone.
  * @param particles How resource zones are outlined with particles.
+ * @param messages  Replies to the {@code /resourcezones} commands any player can use.
  * @param edit      How editing resource zones looks.
  * @param reset     What players are told when resets affect them.
  * @param export    Where resource zones are exported for MCA Selector.
  */
-public record ResourceZonesConfig(TextTemplate notice, Particles particles, Edit edit, Reset reset, Export export) {
+public record ResourceZonesConfig(
+    TextTemplate notice,
+    Particles particles,
+    Messages messages,
+    Edit edit,
+    Reset reset,
+    Export export
+) {
     public static final Codec<ResourceZonesConfig> CODEC = RecordCodecBuilder.create(instance -> instance.group(
         TextTemplate.CODEC.fieldOf("notice").forGetter(ResourceZonesConfig::notice),
         Particles.CODEC.fieldOf("particles").forGetter(ResourceZonesConfig::particles),
+        Messages.CODEC.fieldOf("messages").forGetter(ResourceZonesConfig::messages),
         Edit.CODEC.fieldOf("edit").forGetter(ResourceZonesConfig::edit),
         Reset.CODEC.fieldOf("reset").forGetter(ResourceZonesConfig::reset),
         Export.CODEC.fieldOf("export").forGetter(ResourceZonesConfig::export)
@@ -30,6 +39,37 @@ public record ResourceZonesConfig(TextTemplate notice, Particles particles, Edit
             TextColor.CODEC.fieldOf("colour").forGetter(Particles::colour),
             Codec.intRange(1, 64).fieldOf("radius_blocks").forGetter(Particles::radiusBlocks)
         ).apply(instance, Particles::new));
+    }
+
+    /**
+     * @param particles Replies to {@code /resourcezones particles}.
+     */
+    public record Messages(ParticleMessages particles) {
+        public static final Codec<Messages> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+            ParticleMessages.CODEC.fieldOf("particles").forGetter(Messages::particles)
+        ).apply(instance, Messages::new));
+    }
+
+    /**
+     * @param settings     Shown when a player asks for their particle settings, with their
+     *                     {@code ${intensity}} and {@code ${style}} as they're written in commands.
+     * @param turnedOff    Shown when a player turns particles off.
+     * @param intensitySet Shown when a player sets their particles' intensity. {@code ${intensity}}
+     *                     is the new intensity.
+     * @param styleSet     Shown when a player sets their particles' style, with {@code ${style}}.
+     */
+    public record ParticleMessages(
+        TextTemplate settings,
+        TextTemplate turnedOff,
+        TextTemplate intensitySet,
+        TextTemplate styleSet
+    ) {
+        public static final Codec<ParticleMessages> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+            TextTemplate.CODEC.fieldOf("settings").forGetter(ParticleMessages::settings),
+            TextTemplate.CODEC.fieldOf("turned_off").forGetter(ParticleMessages::turnedOff),
+            TextTemplate.CODEC.fieldOf("intensity_set").forGetter(ParticleMessages::intensitySet),
+            TextTemplate.CODEC.fieldOf("style_set").forGetter(ParticleMessages::styleSet)
+        ).apply(instance, ParticleMessages::new));
     }
 
     /**
