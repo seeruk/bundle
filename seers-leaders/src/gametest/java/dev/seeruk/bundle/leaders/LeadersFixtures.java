@@ -140,10 +140,18 @@ public final class LeadersFixtures implements ModInitializer {
      * {@link #periodConfig}.
      */
     public static LeadersConfig periodsConfig(List<String> periods, Objective objective, Schedule schedule) {
-        return config(
-            periods.stream().map(period -> new Period(period, TextTemplate.parse(period), schedule)).toList(),
-            periods.stream().map(period -> category(period, objective, Optional.of(period), true)).toList()
-        );
+        return periodsConfig(periods, objective, schedule, true);
+    }
+
+    /**
+     * A config like {@link #periodConfig}, but its category has no {@code previousDescription}.
+     */
+    public static LeadersConfig periodConfigWithoutPreviousDescription(
+        String period,
+        Objective objective,
+        Schedule schedule
+    ) {
+        return periodsConfig(List.of(period), objective, schedule, false);
     }
 
     /**
@@ -154,7 +162,21 @@ public final class LeadersFixtures implements ModInitializer {
      * @param announceChanges Whether its new leaders are announced.
      */
     public static Category category(String id, Objective objective, boolean announceChanges) {
-        return category(id, objective, Optional.empty(), announceChanges);
+        return category(id, objective, Optional.empty(), true, announceChanges);
+    }
+
+    private static LeadersConfig periodsConfig(
+        List<String> periods,
+        Objective objective,
+        Schedule schedule,
+        boolean withPreviousDescription
+    ) {
+        return config(
+            periods.stream().map(period -> new Period(period, TextTemplate.parse(period), schedule)).toList(),
+            periods.stream()
+                .map(period -> category(period, objective, Optional.of(period), withPreviousDescription, true))
+                .toList()
+        );
     }
 
     private static LeadersConfig config(List<Period> periods, List<Category> categories) {
@@ -172,7 +194,16 @@ public final class LeadersFixtures implements ModInitializer {
         );
     }
 
-    private static Category category(String id, Objective objective, Optional<String> period, boolean announceChanges) {
+    private static Category category(
+        String id,
+        Objective objective,
+        Optional<String> period,
+        boolean withPreviousDescription,
+        boolean announceChanges
+    ) {
+        final var previousDescription = withPreviousDescription
+            ? Optional.of(TextTemplate.parse("Last: ${player}"))
+            : Optional.<TextTemplate>empty();
         return new Category(
             id,
             TextTemplate.parse("Test"),
@@ -183,7 +214,7 @@ public final class LeadersFixtures implements ModInitializer {
             TextTemplate.parse("${player} - ${value}"),
             TextTemplate.parse("${category} #${rank}"),
             TextTemplate.parse("Nobody yet"),
-            Optional.of(TextTemplate.parse("Last: ${player}")),
+            previousDescription,
             Optional.of(Items.STICK),
             announceChanges
         );

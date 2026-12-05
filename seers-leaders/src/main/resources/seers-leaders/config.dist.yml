@@ -74,7 +74,7 @@ periods:
 #     ${category}.
 #   previous_description: Used instead of empty_description for a periodic category, when nobody
 #     holds the rank yet but someone did when the last period ended (optional). Has the same
-#     placeholders as description, for whoever that was.
+#     placeholders as description, for whoever that was. Mannequins wear that player's skin too.
 #   announce_changes: Whether a new leader is announced (optional, true by default). Periodic
 #     categories here don't, as early in a period the lead changes often, and their winners are
 #     announced when it ends anyway.

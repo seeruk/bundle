@@ -43,7 +43,7 @@ players, maybe even if they've not played for a long time. Periodic categories h
 this by showcasing leaders across a period of time (say, a month), so only activity during that
 period is counted. You can also show all-time and periodic leaders side-by-side. When a period ends
 its winners are announced. The new period starts immediately, so until someone takes a rank in it,
-that rank's mannequins name whoever held it last period (if the category has a
+that rank's mannequins name whoever held it last period, and wear their skin (if the category has a
 `previous_description`).
 
 A period that ends while the server is stopped ends when the server next starts. Nobody will be

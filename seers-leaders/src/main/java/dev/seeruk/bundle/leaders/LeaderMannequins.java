@@ -10,6 +10,7 @@ import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -165,17 +166,34 @@ public final class LeaderMannequins {
         }
 
         final var standing = Leaders.standing(seat);
-        showText(mannequin, seat, category.get(), standing);
-        showLook(mannequin, category.get(), standing);
+        final var previous = previousIfEmpty(mannequin.level().getServer(), seat, category.get(), standing);
+        showText(mannequin, seat, category.get(), standing, previous);
+        showLook(mannequin, category.get(), standing.or(() -> previous));
     }
 
-    // Its name and description, for whoever's in the seat, or for an empty seat
-    private static void showText(Mannequin mannequin, Seat seat, Category category, Optional<Standing> standing) {
-        // Who held the seat last period, shown while nobody holds it, if the category says how
-        final var previous = standing.isPresent() || category.previousDescription().isEmpty()
-            ? Optional.<Standing>empty()
-            : Leaders.previous(mannequin.level().getServer(), seat);
+    // Who held the seat when its category's last period ended, if nobody holds it now and the
+    // category has a `previousDescription`
+    private static Optional<Standing> previousIfEmpty(
+        MinecraftServer server,
+        Seat seat,
+        Category category,
+        Optional<Standing> standing
+    ) {
+        if (standing.isPresent() || category.previousDescription().isEmpty()) {
+            return Optional.empty();
+        }
+        return Leaders.previous(server, seat);
+    }
 
+    // Its name and description, for whoever's in the seat, or for an empty seat, naming
+    // `previous`'s player if there is one
+    private static void showText(
+        Mannequin mannequin,
+        Seat seat,
+        Category category,
+        Optional<Standing> standing,
+        Optional<Standing> previous
+    ) {
         final TextTemplate name;
         final TextTemplate description;
         if (standing.isPresent()) {
@@ -192,11 +210,10 @@ public final class LeaderMannequins {
         ((MannequinInvoker) mannequin).invokeSetDescription(description.format(values));
     }
 
-    // Its skin and held item. Each is only changed when it's different, so a skin isn't looked up
-    // again on every refresh. An empty seat gets the default skin, even if last period's holder is
-    // named, as nobody's in it now.
-    private static void showLook(Mannequin mannequin, Category category, Optional<Standing> standing) {
-        final var profile = standing
+    // Its skin and held item, for whoever it shows, or the default skin if it shows nobody. Each is
+    // only changed when it's different, so a skin isn't looked up again on every refresh.
+    private static void showLook(Mannequin mannequin, Category category, Optional<Standing> shown) {
+        final var profile = shown
             .map(found -> ResolvableProfile.createUnresolved(found.player()))
             .orElse(Mannequin.DEFAULT_PROFILE);
         if (!profile.partialProfile().id().equals(mannequin.getProfile().partialProfile().id())) {

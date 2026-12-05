@@ -23,6 +23,7 @@ import static dev.seeruk.bundle.core.testing.TestTimes.uniqueDay;
 import static dev.seeruk.bundle.leaders.LeadersFixtures.BLOCK;
 import static dev.seeruk.bundle.leaders.LeadersFixtures.config;
 import static dev.seeruk.bundle.leaders.LeadersFixtures.periodConfig;
+import static dev.seeruk.bundle.leaders.LeadersFixtures.periodConfigWithoutPreviousDescription;
 import static dev.seeruk.bundle.leaders.LeadersFixtures.playerFacingBlock;
 
 public class LeaderMannequinsGameTest {
@@ -288,10 +289,64 @@ public class LeaderMannequinsGameTest {
             final var mannequin = placed(helper, LeaderMannequins.place(player, config, new Seat("previous", 1)));
 
             // Ending the period empties the seat, so the mannequin shows who held it instead (from
-            // the config's previous_description), but not their skin, as they don't hold it now
+            // the config's `previousDescription`), with their skin
             Periods.endIfDue(server, config, at(day.plusDays(1)));
 
             helper.assertValueEqual(description(mannequin), "Last: " + player.getGameProfile().name(), "description");
+            helper.assertValueEqual(profileId(mannequin), Optional.of(player.getUUID()), "profile");
+        } finally {
+            server.getScoreboard().removeObjective(objective);
+        }
+
+        helper.succeed();
+    }
+
+    @GameTest
+    public void periodicSeatShowsItsNewHolderOnceFilledAgain(GameTestHelper helper) {
+        final var server = helper.getLevel().getServer();
+        final var objective = addObjective(server, "mannequins_filled_again");
+        final var config = periodConfig("filled_again", objective, DAILY);
+        final var player = playerFacingBlock(helper);
+        final var newHolder = player(helper);
+
+        try {
+            final var day = uniqueDay();
+            Periods.endIfDue(server, config, at(day));
+            setScore(player, objective, 5);
+            final var mannequin = placed(helper, LeaderMannequins.place(player, config, new Seat("filled_again", 1)));
+            Periods.endIfDue(server, config, at(day.plusDays(1)));
+
+            // Someone scoring in the new period takes the seat from who held it last period
+            setScore(newHolder, objective, 3);
+            Leaders.refresh(server, config);
+
+            helper.assertValueEqual(profileId(mannequin), Optional.of(newHolder.getUUID()), "profile");
+            helper.assertValueEqual(description(mannequin), newHolder.getGameProfile().name() + " - 3", "description");
+        } finally {
+            server.getScoreboard().removeObjective(objective);
+        }
+
+        helper.succeed();
+    }
+
+    @GameTest
+    public void emptyPeriodicSeatWithoutPreviousDescriptionShowsNobody(GameTestHelper helper) {
+        final var server = helper.getLevel().getServer();
+        final var objective = addObjective(server, "mannequins_no_previous");
+        final var config = periodConfigWithoutPreviousDescription("no_previous", objective, DAILY);
+        final var player = playerFacingBlock(helper);
+
+        try {
+            final var day = uniqueDay();
+            Periods.endIfDue(server, config, at(day));
+            setScore(player, objective, 5);
+            final var mannequin = placed(helper, LeaderMannequins.place(player, config, new Seat("no_previous", 1)));
+
+            // Ending the period empties the seat, and the category has no `previousDescription`, so
+            // it's shown as empty, with the default skin
+            Periods.endIfDue(server, config, at(day.plusDays(1)));
+
+            helper.assertValueEqual(description(mannequin), "Nobody yet", "description");
             helper.assertValueEqual(profileId(mannequin), Optional.empty(), "profile");
         } finally {
             server.getScoreboard().removeObjective(objective);
