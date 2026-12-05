@@ -27,15 +27,16 @@ public final class MessageFormatter {
      *
      * @param player  The player who wrote the message, or null if it wasn't a player.
      * @param message The message, as the given player wrote it.
+     * @param tags    The wording chat tags are filled in with.
      */
-    public static Component format(ServerPlayer player, Component message) {
+    public static Component format(ServerPlayer player, Component message, ChatConfig.Tags tags) {
         if (player == null) {
             return message;
         }
 
         final var parser = isTrusted(player) ? TRUSTED : UNTRUSTED;
         final var context = ServerPlaceholderContext.of(player).asParserContext()
-            .with(ChatTags.KEY, tag -> ChatTags.resolve(player, tag));
+            .with(ChatTags.KEY, tag -> ChatTags.resolve(player, tag, tags));
 
         final var text = message.getString();
         final var formatted = parser.parseNode(text).toComponent(context);

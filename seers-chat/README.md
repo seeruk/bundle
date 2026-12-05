@@ -9,6 +9,7 @@ A simple and opinionated chat mod, adding formatting, item links, and handy tags
 - **Utility Tags**: Players can share where they are, where they died, their health, and more.
 - **Trusted Players**: Operators can use every kind of formatting, and placeholders.
 - **Emotes**: Emotes sent with Vanilla's `/me` are shown in grey italics.
+- **Configurable Text**: The wording chat tags are filled in with can be changed or translated.
 
 ## Usage
 
@@ -42,6 +43,23 @@ secure chat will see them as they were written instead.
 
 Items show their tooltip when hovered over. Coordinates show their dimension when hovered over, and
 copy them when clicked. Tags with nothing to show (e.g. an empty hand) are left as written.
+
+### Config
+
+Settings live in `config/seers-chat/config.yml` (see `config.dist.yml` next to it for every setting,
+and their defaults). They're only the wording chat tags are filled in with, so a server can
+reword or translate it.
+
+| Setting              | Description                                                      |
+|----------------------|------------------------------------------------------------------|
+| `tags.level`         | What `<level>` becomes, e.g. "Level 30".                         |
+| `tags.click_to_copy` | Shown below the dimension's name when hovering over coordinates. |
+| `tags.dimensions`    | Dimensions' names, each with an `id` and a `name`.               |
+
+The text, including each dimension's `name`, can use any of [Text Placeholder API's
+formatting][1]. `${level}` is the player's experience level. A dimension that isn't in
+`tags.dimensions` is named from its ID, e.g. `example:mining_world` is "Mining World". The list is
+replaced whole, so copy all of it into `config.yml` to add to it.
 
 ### Events
 

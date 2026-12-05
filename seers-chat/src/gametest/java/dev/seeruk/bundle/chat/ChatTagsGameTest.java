@@ -1,6 +1,7 @@
 package dev.seeruk.bundle.chat;
 
 import dev.seeruk.bundle.text.TextColours;
+import dev.seeruk.bundle.text.TextTemplate;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -157,6 +158,34 @@ public class ChatTagsGameTest {
         ));
     }
 
+    @GameTest
+    public void tagsUseTheConfiguredText(GameTestHelper helper) {
+        final var player = player(helper);
+        player.setExperienceLevels(30);
+        final var tags = new ChatConfig.Tags(
+            TextTemplate.parse("Lvl ${level}"),
+            TextTemplate.parse("Copy"),
+            List.of(new ChatConfig.DimensionName(Level.OVERWORLD.identifier(), TextTemplate.parse("Surface")))
+        );
+
+        final var position = ChatTags.resolve(player, "pos", tags);
+
+        helper.assertValueEqual(ChatTags.resolve(player, "level", tags).getString(), "Lvl 30", "level");
+        helper.assertValueEqual(ChatTags.resolve(player, "dim", tags).getString(), "Surface", "dimension");
+        helper.assertValueEqual(hoverText(position), "Surface\nCopy", "hover text");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void unlistedDimensionsAreNamedFromTheirId(GameTestHelper helper) {
+        final var player = player(helper);
+        player.setLastDeathLocation(Optional.of(GlobalPos.of(Level.NETHER, new BlockPos(1, 2, 3))));
+        final var tags = new ChatConfig.Tags(TextTemplate.parse("Level"), TextTemplate.parse("Copy"), List.of());
+
+        helper.assertValueEqual(hoverText(ChatTags.resolve(player, "death", tags)), "The Nether\nCopy", "hover text");
+        helper.succeed();
+    }
+
     private static Component content(GameTestHelper helper, ServerPlayer player) {
         return onlySentBy(helper, player).message().decoratedContent();
     }
@@ -184,11 +213,15 @@ public class ChatTagsGameTest {
 
     private static void assertPosition(GameTestHelper helper, Component content, String dimension, String copied) {
         final var style = styles(content).getFirst();
-        final var hover = (HoverEvent.ShowText) Objects.requireNonNull(style.getHoverEvent());
         final var click = (ClickEvent.CopyToClipboard) Objects.requireNonNull(style.getClickEvent());
 
         helper.assertValueEqual(style.getColor(), TextColor.fromLegacyFormat(TextColours.CLICKABLE), "colour");
-        helper.assertValueEqual(hover.value().getString(), dimension + "\nClick to copy", "hover text");
+        helper.assertValueEqual(hoverText(content), dimension + "\nClick to copy", "hover text");
         helper.assertValueEqual(click.value(), copied, "copied text");
+    }
+
+    private static String hoverText(Component content) {
+        final var hover = (HoverEvent.ShowText) Objects.requireNonNull(styles(content).getFirst().getHoverEvent());
+        return hover.value().getString();
     }
 }

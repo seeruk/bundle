@@ -1,0 +1,22 @@
+# Seer's Chat config. To change a setting, copy it into config.yml in this folder. Anything that's
+# not in config.yml uses the default from this file.
+#
+# The text can use any of Text Placeholder API's formatting, see:
+# https://placeholders.pb4.eu/user/text-format/
+
+# The wording chat tags are filled in with.
+tags:
+  # What <level> becomes, with ${level} for the player's experience level.
+  level: "<green>Level ${level}</green>"
+  # Shown below the dimension's name when hovering over coordinates from <pos> or <death>.
+  click_to_copy: "<gray>Click to copy</gray>"
+  # Dimensions' names, for <dim> and the hover on coordinates. A dimension that isn't listed is
+  # named from its ID, e.g. example:mining_world is "Mining World". This list is replaced whole, so
+  # copy all of it into config.yml to add to it.
+  dimensions:
+    - id: "minecraft:overworld"
+      name: "Overworld"
+    - id: "minecraft:the_nether"
+      name: "The Nether"
+    - id: "minecraft:the_end"
+      name: "The End"

@@ -1,5 +1,6 @@
 package dev.seeruk.bundle.chat;
 
+import dev.seeruk.bundle.core.config.ModConfig;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.message.v1.ServerMessageDecoratorEvent;
@@ -18,7 +19,10 @@ public class SeersChat implements ModInitializer {
 
     @Override
     public void onInitialize() {
-        ServerMessageDecoratorEvent.EVENT.register(ServerMessageDecoratorEvent.CONTENT_PHASE, MessageFormatter::format);
+        final var config = ModConfig.load(MOD_ID, ChatConfig.CODEC);
+
+        ServerMessageDecoratorEvent.EVENT.register(ServerMessageDecoratorEvent.CONTENT_PHASE, (player, message) ->
+            MessageFormatter.format(player, message, config.tags()));
 
         ServerLifecycleEvents.SERVER_STARTED.register(ChatStats::ensureObjectives);
         ServerMessageEvents.CHAT_MESSAGE.register((message, sender, chatType) ->

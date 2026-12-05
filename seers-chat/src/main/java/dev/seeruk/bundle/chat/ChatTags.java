@@ -46,12 +46,6 @@ public final class ChatTags {
         EquipmentSlot.FEET
     );
 
-    private static final Map<ResourceKey<Level>, String> DIMENSION_NAMES = Map.of(
-        Level.OVERWORLD, "Overworld",
-        Level.NETHER, "The Nether",
-        Level.END, "The End"
-    );
-
     static final TextTag[] TAGS = Stream.concat(
         Stream.of(
             // <item> links the main hand item, and <item head> etc. link another slot
@@ -76,19 +70,21 @@ public final class ChatTags {
      *
      * @param player The player who wrote the tag.
      * @param tag    The tag as it was written, without the angle brackets, e.g. {@code item head}.
+     * @param tags   The wording chat tags are filled in with.
      */
-    static Component resolve(ServerPlayer player, String tag) {
+    static Component resolve(ServerPlayer player, String tag, ChatConfig.Tags tags) {
         final var parts = tag.split(" ", 2);
         final Optional<Component> resolved = switch (parts[0]) {
             case "item" -> item(player, parts.length > 1 ? parts[1] : EquipmentSlot.MAINHAND.getName());
-            case "pos" -> Optional.of(position(player.level().dimension(), player.blockPosition()));
-            case "dim" -> Optional.of(Component.literal(dimensionName(player.level().dimension())));
-            case "death" -> player.getLastDeathLocation().map(death -> position(death.dimension(), death.pos()));
+            case "pos" -> Optional.of(position(player.level().dimension(), player.blockPosition(), tags));
+            case "dim" -> Optional.of(dimensionName(player.level().dimension(), tags));
+            case "death" -> player.getLastDeathLocation().map(death -> position(death.dimension(), death.pos(), tags));
             case "biome" -> player.level().getBiome(player.blockPosition()).unwrapKey()
                 .map(biome -> Component.translatable(biome.identifier().toLanguageKey("biome")));
             case "health" -> Optional.of(health(player));
-            case "level" -> Optional.of(Component.literal("Level " + player.experienceLevel)
-                .withStyle(ChatFormatting.GREEN));
+            case "level" -> Optional.of(tags.level().format(Map.of(
+                "level", Component.literal(String.valueOf(player.experienceLevel))
+            )));
             default -> item(player, parts[0]);
         };
 
@@ -115,9 +111,11 @@ public final class ChatTags {
      * Returns the given block position as {@code [x, y, z]}, showing the dimension when hovered
      * over, and copying the coordinates when clicked.
      */
-    private static Component position(ResourceKey<Level> dimension, BlockPos pos) {
-        final var hover = Component.literal(dimensionName(dimension))
-            .append(Component.literal("\nClick to copy").withStyle(ChatFormatting.GRAY));
+    private static Component position(ResourceKey<Level> dimension, BlockPos pos, ChatConfig.Tags tags) {
+        final var hover = Component.empty()
+            .append(dimensionName(dimension, tags))
+            .append("\n")
+            .append(tags.clickToCopy().format(Map.of()));
 
         return Component.literal("[%d, %d, %d]".formatted(pos.getX(), pos.getY(), pos.getZ()))
             .withStyle(style -> style
@@ -128,15 +126,20 @@ public final class ChatTags {
     }
 
     /**
-     * The dimension's name, e.g. "The Nether". Vanilla doesn't name dimensions, so ones other than
-     * its own are named from their ID, e.g. {@code example:mining_world} is "Mining World".
+     * The dimension's name from the config, e.g. "The Nether". Vanilla doesn't name dimensions, so
+     * ones that aren't listed are named from their ID (e.g. {@code example:mining_world} is named
+     * "Mining World").
      */
-    private static String dimensionName(ResourceKey<Level> dimension) {
-        return DIMENSION_NAMES.getOrDefault(
-            dimension, Arrays.stream(dimension.identifier().getPath().split("_"))
-                .map(word -> word.isEmpty() ? word : Character.toUpperCase(word.charAt(0)) + word.substring(1))
-                .collect(Collectors.joining(" "))
-        );
+    private static Component dimensionName(ResourceKey<Level> dimension, ChatConfig.Tags tags) {
+        return tags.dimensionName(dimension)
+            .map(name -> name.format(Map.of()))
+            .orElseGet(() -> Component.literal(nameFromId(dimension)));
+    }
+
+    private static String nameFromId(ResourceKey<Level> dimension) {
+        return Arrays.stream(dimension.identifier().getPath().split("_"))
+            .map(word -> word.isEmpty() ? word : Character.toUpperCase(word.charAt(0)) + word.substring(1))
+            .collect(Collectors.joining(" "));
     }
 
     private static Component health(ServerPlayer player) {
