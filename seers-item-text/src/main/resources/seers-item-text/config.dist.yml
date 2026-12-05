@@ -1,0 +1,43 @@
+# Seer's Item Text config. To change a setting, copy it into config.yml in this folder. Anything
+# that's not in config.yml uses the default from this file.
+#
+# Messages and the lore dialog's text can use any of Text Placeholder API's formatting, see:
+# https://placeholders.pb4.eu/user/text-format/
+
+# What players are told as they edit their items' text.
+messages:
+  # When a player can't edit the item in their main hand, as they're spectating, or it's empty.
+  spectating: "<red>You can't modify this item while spectating!</red>"
+  no_item: "<red>Hold an item in your main hand for it to be modified</red>"
+
+  name:
+    # ${name} is the item's new name.
+    updated: "<green>Name updated:</green>\n${name}"
+    blank: "<red>New name cannot be blank</red>"
+    # ${max_length} is the most characters a name can have, and ${length} is how many it has.
+    too_long: "<red>New name cannot be longer than ${max_length} characters (yours is ${length})</red>"
+    no_custom_name: "<red>This item has no custom name</red>"
+
+  lore:
+    # ${lore} is the item's new lore. Each line is written using the line setting below, or none if
+    # there's no lore left.
+    updated: "<green>Lore updated:</green>\n${lore}"
+    # ${number} is the line's number, from 1, and ${line} is the line itself.
+    line: "<gray>${number}: </gray>${line}"
+    none: "<gray>No lore</gray>"
+    # ${max_lines} is the most lines lore can have, and ${lines} is how many the new lore has.
+    too_many_lines: "<red>Lore can't be more than ${max_lines} lines (yours is ${lines})</red>"
+    # ${max_length} is the most characters the lore dialog can save at once.
+    too_long: "<red>Lore can't be longer than ${max_length} characters</red>"
+
+# The text in the lore dialog.
+lore_dialog:
+  title: "Edit Lore"
+  # The label above the box the lore's written in.
+  input: "Lore"
+  save: "Save"
+  # Tips on writing lore in the box.
+  hint: "<gray>Each line here is a line of lore, and long lines wrap. Formatting tags can span lines.</gray>"
+  # Shown above the hint when the item's lore wasn't written with Item Text, so the box only has its
+  # plain text.
+  not_as_written: "<yellow>This item's lore was changed via other means, so its formatting isn't shown here. Saving will update it.</yellow>"

@@ -6,6 +6,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.seeruk.bundle.core.command.CommandExecutors;
 import dev.seeruk.bundle.core.command.NamespacedCommands;
 import dev.seeruk.bundle.itemtext.EditableItem;
+import dev.seeruk.bundle.itemtext.ItemTextConfig;
 import dev.seeruk.bundle.itemtext.LoreEditMessages;
 import dev.seeruk.bundle.itemtext.LoreEditResult;
 import dev.seeruk.bundle.itemtext.LoreEditor;
@@ -29,44 +30,51 @@ public final class ItemLoreCommand {
 
     private ItemLoreCommand() {}
 
-    public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+    public static void register(CommandDispatcher<CommandSourceStack> dispatcher, ItemTextConfig config) {
         NamespacedCommands.register(
             dispatcher, SeersItemText.MOD_ID, NAME, name -> Commands.literal(name)
-                .executes(CommandExecutors.logged(ItemLoreCommand::openEditor))
+                .executes(CommandExecutors.logged(context -> openEditor(context, config)))
                 .then(Commands.literal("edit")
-                    .executes(CommandExecutors.logged(ItemLoreCommand::openEditor)))
+                    .executes(CommandExecutors.logged(context -> openEditor(context, config))))
                 .then(Commands.literal("remove")
-                    .executes(CommandExecutors.logged(ItemLoreCommand::remove)))
+                    .executes(CommandExecutors.logged(context -> remove(context, config.messages()))))
         );
     }
 
-    private static int openEditor(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+    private static int openEditor(
+        CommandContext<CommandSourceStack> context,
+        ItemTextConfig config
+    ) throws CommandSyntaxException {
         final var player = context.getSource().getPlayerOrException();
-        final var stack = EditableItem.inMainHand(player, context.getSource()::sendFailure);
+        final var stack = EditableItem.inMainHand(player, config.messages(), context.getSource()::sendFailure);
         if (stack.isEmpty()) {
             return 0;
         }
 
-        LoreDialog.open(player, stack.get());
+        LoreDialog.open(player, stack.get(), config.loreDialog());
         return 1;
     }
 
-    private static int remove(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
-        return edit(context, LoreEditor::remove);
+    private static int remove(
+        CommandContext<CommandSourceStack> context,
+        ItemTextConfig.Messages messages
+    ) throws CommandSyntaxException {
+        return edit(context, messages, LoreEditor::remove);
     }
 
     private static int edit(
         CommandContext<CommandSourceStack> context,
+        ItemTextConfig.Messages messages,
         BiFunction<Player, ItemStack, LoreEditResult> callback
     ) throws CommandSyntaxException {
         final var player = context.getSource().getPlayerOrException();
-        final var stack = EditableItem.inMainHand(player, context.getSource()::sendFailure);
+        final var stack = EditableItem.inMainHand(player, messages, context.getSource()::sendFailure);
         if (stack.isEmpty()) {
             return 0;
         }
 
         final var result = callback.apply(player, stack.get());
-        final var message = LoreEditMessages.of(result);
+        final var message = LoreEditMessages.of(result, messages.lore());
         if (result instanceof LoreEditResult.Edited) {
             return succeed(context.getSource(), message);
         }

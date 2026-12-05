@@ -1,14 +1,13 @@
 package dev.seeruk.bundle.itemtext.dialog;
 
 import dev.seeruk.bundle.itemtext.EditableItem;
+import dev.seeruk.bundle.itemtext.ItemTextConfig;
 import dev.seeruk.bundle.itemtext.LoreEditMessages;
 import dev.seeruk.bundle.itemtext.LoreEditResult;
 import dev.seeruk.bundle.itemtext.LoreEditor;
 import dev.seeruk.bundle.itemtext.LoreInput;
 import dev.seeruk.bundle.itemtext.SeersItemText;
 import dev.seeruk.bundle.text.TextComponents;
-import dev.seeruk.bundle.text.TextParsers;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.CommonComponents;
@@ -30,6 +29,7 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -46,14 +46,6 @@ public final class LoreDialog {
     // Fits 15 lines of text, the same way Vanilla sizes a box for a number of lines
     private static final int HEIGHT = 9 * 15 + 8;
 
-    private static final Component HINT = Component.literal(
-        "Each line here is a line of lore, and long lines wrap. Formatting tags can span lines."
-    ).withStyle(ChatFormatting.GRAY);
-
-    private static final Component NOT_AS_WRITTEN = Component.literal(
-        "This item's lore was changed via other means, so its formatting isn't shown here. Saving will update it."
-    ).withStyle(ChatFormatting.YELLOW);
-
     private LoreDialog() {}
 
     /**
@@ -62,11 +54,12 @@ public final class LoreDialog {
      *
      * @param player The player opening the dialog.
      * @param stack  The item that's being edited.
+     * @param text   The config's text for the dialog.
      */
-    public static void open(ServerPlayer player, ItemStack stack) {
+    public static void open(ServerPlayer player, ItemStack stack, ItemTextConfig.LoreDialogText text) {
         final var input = LoreInput.get(stack);
         if (input.isPresent()) {
-            open(player, input.get(), Optional.empty());
+            open(player, input.get(), Optional.empty(), text);
             return;
         }
 
@@ -76,16 +69,27 @@ public final class LoreDialog {
             .map(Component::getString)
             .collect(Collectors.joining("\n"));
 
-        open(player, plain, lines.isEmpty() ? Optional.empty() : Optional.of(NOT_AS_WRITTEN));
+        if (lines.isEmpty()) {
+            open(player, plain, Optional.empty(), text);
+            return;
+        }
+
+        open(player, plain, Optional.of(text.notAsWritten().format(Map.of())), text);
     }
 
     /**
      * @param player  The player to open the dialog for.
-     * @param text    The text to fill the dialog with.
-     * @param message Shown above the text, e.g. what went wrong when saving.
+     * @param input   The text to fill the dialog's box with.
+     * @param message Shown above the box, e.g. what went wrong when saving.
+     * @param text    The config's text for the dialog.
      */
-    private static void open(ServerPlayer player, String text, Optional<Component> message) {
-        player.openDialog(Holder.direct(create(text, message)));
+    private static void open(
+        ServerPlayer player,
+        String input,
+        Optional<Component> message,
+        ItemTextConfig.LoreDialogText text
+    ) {
+        player.openDialog(Holder.direct(create(input, message, text)));
     }
 
     /**
@@ -94,48 +98,51 @@ public final class LoreDialog {
      *
      * @param player  The player who pressed Save.
      * @param payload The dialog's values, sent by the player's client.
+     * @param config  The mod's config.
      */
-    public static void save(ServerPlayer player, CompoundTag payload) {
-        final var stack = EditableItem.inMainHand(player, player::sendSystemMessage);
+    public static void save(ServerPlayer player, CompoundTag payload, ItemTextConfig config) {
+        final var messages = config.messages();
+        final var stack = EditableItem.inMainHand(player, messages, player::sendSystemMessage);
         if (stack.isEmpty()) {
             return;
         }
 
         final var input = payload.getStringOr(INPUT, "");
         if (input.length() > MAX_INPUT_LENGTH) {
-            open(
-                player, input, Optional.of(TextParsers.parseAsTrusted(
-                    "<red>Lore can't be longer than %d characters</red>".formatted(MAX_INPUT_LENGTH)
-                ))
-            );
+            final var tooLong = messages.lore().tooLong().format(Map.of(
+                "max_length", Component.literal(String.valueOf(MAX_INPUT_LENGTH))
+            ));
+            open(player, input, Optional.of(tooLong), config.loreDialog());
             return;
         }
 
         final var result = LoreEditor.replace(player, stack.get(), input);
+        final var message = LoreEditMessages.of(result, messages.lore());
         if (result instanceof LoreEditResult.Edited) {
-            player.sendSystemMessage(LoreEditMessages.of(result));
+            player.sendSystemMessage(message);
         } else {
-            open(player, input, Optional.of(LoreEditMessages.of(result)));
+            open(player, input, Optional.of(message), config.loreDialog());
         }
     }
 
     /**
      * Builds the dialog, component-by-component.
      *
-     * @param text    The text to fill the dialog input with. Cut down to {@link #MAX_INPUT_LENGTH}
+     * @param input   The text to fill the dialog's box with. Cut down to {@link #MAX_INPUT_LENGTH}
      *                if needed, as the client refuses longer text.
-     * @param message Shown above the text, e.g. what went wrong when saving.
+     * @param message Shown above the box, e.g. what went wrong when saving.
+     * @param text    The config's text for the dialog.
      */
-    static Dialog create(String text, Optional<Component> message) {
+    static Dialog create(String input, Optional<Component> message, ItemTextConfig.LoreDialogText text) {
         final var body = new ArrayList<DialogBody>();
         message.ifPresent(m -> body.add(new PlainMessage(m, WIDTH)));
-        body.add(new PlainMessage(HINT, WIDTH));
+        body.add(new PlainMessage(text.hint().format(Map.of()), WIDTH));
 
-        final var initial = TextComponents.truncate(text, MAX_INPUT_LENGTH);
-        final var input = new Input(
+        final var initial = TextComponents.truncate(input, MAX_INPUT_LENGTH);
+        final var box = new Input(
             INPUT, new TextInput(
             WIDTH,
-            Component.literal("Lore"),
+            text.input().format(Map.of()),
             false,
             initial,
             MAX_INPUT_LENGTH,
@@ -147,16 +154,16 @@ public final class LoreDialog {
 
         return new ConfirmationDialog(
             new CommonDialogData(
-                Component.literal("Edit Lore"),
+                text.title().format(Map.of()),
                 Optional.empty(),
                 true,
                 false,
                 DialogAction.CLOSE,
                 List.copyOf(body),
-                List.of(input)
+                List.of(box)
             ),
             new ActionButton(
-                new CommonButtonData(Component.literal("Save"), Optional.empty(), CommonButtonData.DEFAULT_WIDTH),
+                new CommonButtonData(text.save().format(Map.of()), Optional.empty(), CommonButtonData.DEFAULT_WIDTH),
                 Optional.of(new CustomAll(SAVE_ACTION, Optional.empty()))
             ),
             new ActionButton(

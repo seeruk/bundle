@@ -1,12 +1,11 @@
 package dev.seeruk.bundle.itemtext;
 
-import dev.seeruk.bundle.text.TextParsers;
-import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.world.item.component.ItemLore;
 
 import java.util.List;
+import java.util.Map;
 import java.util.stream.IntStream;
 
 /**
@@ -18,35 +17,31 @@ public final class LoreEditMessages {
     /**
      * The message for the result of editing the lore, with a preview of the lore if it was edited.
      */
-    public static Component of(LoreEditResult result) {
+    public static Component of(LoreEditResult result, ItemTextConfig.LoreMessages messages) {
         return switch (result) {
-            case LoreEditResult.Edited edited -> Component.empty()
-                .append(TextParsers.parseAsTrusted("<green>Lore updated:</green>\n"))
-                .append(preview(edited.edited()));
-            case LoreEditResult.MaxLinesExceeded failure -> TextParsers.parseAsTrusted(
-                "<red>Lore can't be more than %d lines (yours is %d)</red>".formatted(
-                    failure.maxLines(),
-                    failure.resultingLines()
-                )
-            );
+            case LoreEditResult.Edited edited ->
+                messages.updated().format(Map.of("lore", preview(edited.edited(), messages)));
+            case LoreEditResult.MaxLinesExceeded failure -> messages.tooManyLines().format(Map.of(
+                "max_lines", Component.literal(String.valueOf(failure.maxLines())),
+                "lines", Component.literal(String.valueOf(failure.resultingLines()))
+            ));
         };
     }
 
     /**
      * Constructs a preview of the lore lines as a single component, numbering each line.
      */
-    private static Component preview(List<Component> lines) {
+    private static Component preview(List<Component> lines, ItemTextConfig.LoreMessages messages) {
         final var styled = new ItemLore(lines).styledLines();
         if (styled.isEmpty()) {
-            return Component.literal("No lore").withStyle(ChatFormatting.GRAY);
+            return messages.none().format(Map.of());
         }
 
         final var numbered = IntStream.range(0, styled.size())
-            .mapToObj(i ->
-                Component.empty()
-                    .append(Component.literal((i + 1) + ": ").withStyle(ChatFormatting.GRAY))
-                    .append(styled.get(i))
-            )
+            .mapToObj(i -> messages.line().format(Map.of(
+                "number", Component.literal(String.valueOf(i + 1)),
+                "line", styled.get(i)
+            )))
             .toList();
 
         return ComponentUtils.formatList(numbered, Component.literal("\n"));

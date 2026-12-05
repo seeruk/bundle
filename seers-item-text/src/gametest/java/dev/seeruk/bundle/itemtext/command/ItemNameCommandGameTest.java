@@ -8,11 +8,15 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.inventory.AnvilMenu;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 
+import java.util.List;
 import java.util.Optional;
 
 import static dev.seeruk.bundle.core.testing.TestCommands.execute;
+import static dev.seeruk.bundle.core.testing.TestPlayers.player;
+import static dev.seeruk.bundle.core.testing.TestPlayers.systemMessages;
 import static dev.seeruk.bundle.itemtext.NameFixtures.literal;
 import static dev.seeruk.bundle.itemtext.NameFixtures.withName;
 
@@ -31,6 +35,25 @@ public class ItemNameCommandGameTest {
             "Command not registered as " + SeersItemText.MOD_ID + ":" + ItemNameCommand.NAME
         );
 
+        helper.succeed();
+    }
+
+    @GameTest
+    public void repliesWithTheConfiguredMessages(GameTestHelper helper) throws CommandSyntaxException {
+        final var player = player(helper);
+        player.setItemInHand(InteractionHand.MAIN_HAND, withName("Testing"));
+
+        // Run without suppressing what it says, so it can be read
+        final var dispatcher = helper.getLevel().getServer().getCommands().getDispatcher();
+        dispatcher.execute(ItemNameCommand.NAME + " set Sword", player.createCommandSourceStack());
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        dispatcher.execute(ItemNameCommand.NAME + " set Sword", player.createCommandSourceStack());
+
+        helper.assertValueEqual(
+            systemMessages(player),
+            List.of("Name updated:\nSword", "Hold an item in your main hand for it to be modified"),
+            "replies"
+        );
         helper.succeed();
     }
 

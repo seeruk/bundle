@@ -7,6 +7,7 @@ Adds player utilities for editing item text, including support for formatting ma
 - **Item Text Commands**: Commands any player can run to edit an item's name and lore.
 - **Formatting Support**: Support for formatting markup and tags, including allowing setting colour,
   bold, italic, and more.
+- **Configurable Text**: Item Text's messages and lore dialog can be reworded or translated.
 
 ## Usage
 
@@ -15,6 +16,35 @@ This mod is server-side.
 All the functionality of this mod is driven by commands, listed below. Formatting uses the excellent
 [Text Placeholder API][1] by Patbox. You can find more information about available tags and
 formatting options in the [Text Placeholder API documentation][2].
+
+### Config
+
+Settings live in `config/seers-item-text/config.yml` (see `config.dist.yml` next to it for every
+setting, and their defaults). They're only the text players see, so a server can reword or
+translate it.
+
+| Setting                        | Description                                                              |
+|--------------------------------|--------------------------------------------------------------------------|
+| `messages.spectating`          | Shown when a spectator tries to edit their item.                         |
+| `messages.no_item`             | Shown when a player tries to edit their item with an empty hand.         |
+| `messages.name.updated`        | Shown when an item's name is set or reset, with `${name}`.               |
+| `messages.name.blank`          | Shown when a new name is blank.                                          |
+| `messages.name.too_long`       | Shown when a new name is too long, with `${max_length}` and `${length}`. |
+| `messages.name.no_custom_name` | Shown when a name's reset, but the item has no custom name.              |
+| `messages.lore.updated`        | Shown when an item's lore is edited, with `${lore}`.                     |
+| `messages.lore.line`           | Each line in `${lore}`, with `${number}` and `${line}`.                  |
+| `messages.lore.none`           | Used for `${lore}` when there's no lore left.                            |
+| `messages.lore.too_many_lines` | Shown when lore has too many lines, with `${max_lines}` and `${lines}`.  |
+| `messages.lore.too_long`       | Shown when the lore dialog's text is too long, with `${max_length}`.     |
+| `lore_dialog.title`            | The lore dialog's title.                                                 |
+| `lore_dialog.input`            | The label of the box the lore's written in.                              |
+| `lore_dialog.save`             | The save button's label.                                                 |
+| `lore_dialog.hint`             | Tips on writing lore in the box.                                         |
+| `lore_dialog.not_as_written`   | Shown when the item's lore wasn't written with Item Text.                |
+
+All of these can use any of [Text Placeholder API's formatting][2]. The `${max_*}` placeholders are
+the limits (see [Limits](#limits)). `${length}` is how many characters the new name has, and
+`${lines}` is how many lines the new lore has, once long lines are wrapped.
 
 ### Commands
 
@@ -45,6 +75,8 @@ counts as 5 characters).
 | Maximum item name length     | 50    |
 | Maximum number of lore lines | 10    |
 | Maximum lore line length     | 60    |
+
+The lore dialog can also only save 2048 characters at once, which does include formatting tags.
 
 ### Events
 

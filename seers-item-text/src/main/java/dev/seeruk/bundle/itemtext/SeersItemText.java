@@ -1,6 +1,7 @@
 package dev.seeruk.bundle.itemtext;
 
 import dev.seeruk.bundle.core.action.CustomActions;
+import dev.seeruk.bundle.core.config.ModConfig;
 import dev.seeruk.bundle.itemtext.api.ItemLoreEvents;
 import dev.seeruk.bundle.itemtext.api.ItemNameEvents;
 import dev.seeruk.bundle.itemtext.command.ItemLoreCommand;
@@ -23,16 +24,18 @@ public class SeersItemText implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        final var config = ModConfig.load(MOD_ID, ItemTextConfig.CODEC);
+
         CommandRegistrationCallback.EVENT.register((dispatcher, buildContext, selection) -> {
-            ItemLoreCommand.register(dispatcher);
-            ItemNameCommand.register(dispatcher);
+            ItemLoreCommand.register(dispatcher, config);
+            ItemNameCommand.register(dispatcher, config.messages());
         });
 
         ServerLifecycleEvents.SERVER_STARTED.register(ItemTextStats::ensureObjectives);
         ItemNameEvents.CHANGED.register(ItemTextStats::recordNameWritten);
         ItemLoreEvents.CHANGED.register(ItemTextStats::recordLoreWritten);
 
-        CustomActions.register(LoreDialog.SAVE_ACTION, LoreDialog::save);
+        CustomActions.register(LoreDialog.SAVE_ACTION, (player, payload) -> LoreDialog.save(player, payload, config));
 
         LOGGER.info("Initialized");
     }
