@@ -9,12 +9,14 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
+import java.util.List;
 import java.util.Optional;
 
 import static dev.seeruk.bundle.core.testing.TestCommands.adminSource;
 import static dev.seeruk.bundle.core.testing.TestCommands.execute;
 import static dev.seeruk.bundle.core.testing.TestCommands.executeAsAdmin;
 import static dev.seeruk.bundle.core.testing.TestPlayers.player;
+import static dev.seeruk.bundle.core.testing.TestPlayers.systemMessages;
 import static dev.seeruk.bundle.nicks.NicksFixtures.nickname;
 
 public class NickCommandGameTest {
@@ -46,6 +48,62 @@ public class NickCommandGameTest {
 
         helper.assertValueEqual(result, 1, "command result");
         helper.assertValueEqual(nicknameFor(player), Optional.of(nickname), "nickname");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void repliesWithTheConfiguredMessages(GameTestHelper helper) throws CommandSyntaxException {
+        final var player = player(helper);
+        final var nickname = nickname("Seer");
+
+        // Runs without suppressed output, so the replies can be read
+        final var dispatcher = helper.getLevel().getServer().getCommands().getDispatcher();
+        for (final var subcommand : List.of(" set " + nickname, " reset", " reset")) {
+            dispatcher.execute(NickCommand.NAME + subcommand, player.createCommandSourceStack());
+        }
+
+        helper.assertValueEqual(
+            systemMessages(player),
+            List.of(
+                "Your nickname is now: " + Nickname.PREFIX + nickname,
+                "Your nickname has been reset",
+                "You don't have a nickname"
+            ),
+            "replies"
+        );
+        helper.succeed();
+    }
+
+    @GameTest
+    public void adminsAreToldAboutTheOtherPlayer(GameTestHelper helper) throws CommandSyntaxException {
+        final var admin = player(helper);
+        final var target = player(helper);
+        final var name = target.getGameProfile().name();
+        final var nickname = nickname("Seer");
+        systemMessages(admin); // Reads Vanilla's message about the target joining, so it's left out
+
+        // Runs without suppressed output, so the replies can be read
+        final var dispatcher = helper.getLevel().getServer().getCommands().getDispatcher();
+        for (final var subcommand : List.of(
+            " set " + nickname,
+            " set " + "a".repeat(Nickname.MAX_LENGTH + 1),
+            " reset",
+            " reset"
+        )) {
+            dispatcher.execute(NickCommand.NAME + " player " + name + subcommand, adminSource(admin));
+        }
+
+        helper.assertValueEqual(
+            systemMessages(admin),
+            List.of(
+                name + "'s nickname is now: " + Nickname.PREFIX + nickname,
+                "Nicknames can't be longer than " + Nickname.MAX_LENGTH + " characters (yours is "
+                    + (Nickname.MAX_LENGTH + 1) + ")",
+                name + "'s nickname has been reset",
+                name + " doesn't have a nickname"
+            ),
+            "replies"
+        );
         helper.succeed();
     }
 

@@ -6,11 +6,12 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.seeruk.bundle.core.command.CommandExecutors;
 import dev.seeruk.bundle.core.command.NamespacedCommands;
+import dev.seeruk.bundle.nicks.NickEditMessages;
 import dev.seeruk.bundle.nicks.NickEditResult;
 import dev.seeruk.bundle.nicks.Nickname;
 import dev.seeruk.bundle.nicks.Nicknames;
+import dev.seeruk.bundle.nicks.NicksConfig;
 import dev.seeruk.bundle.nicks.SeersNicks;
-import dev.seeruk.bundle.text.TextComponents;
 import dev.seeruk.bundle.text.TextParsers;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -35,52 +36,63 @@ public final class NickCommand {
 
     private NickCommand() {}
 
-    public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+    public static void register(CommandDispatcher<CommandSourceStack> dispatcher, NicksConfig.Messages messages) {
         NamespacedCommands.register(
             dispatcher, SeersNicks.MOD_ID, NAME, name -> Commands.literal(name)
                 .then(Commands.literal("set")
                     .then(Commands.argument("nickname", StringArgumentType.greedyString())
-                        .executes(CommandExecutors.logged(NickCommand::set))))
+                        .executes(CommandExecutors.logged(context -> set(context, messages)))))
                 .then(Commands.literal("reset")
-                    .executes(CommandExecutors.logged(NickCommand::reset)))
+                    .executes(CommandExecutors.logged(context -> reset(context, messages))))
                 .then(Commands.literal("player")
                     .requires(ADMIN)
                     .then(Commands.argument("player", GameProfileArgument.gameProfile())
                         .then(Commands.literal("set")
                             .then(Commands.argument("nickname", StringArgumentType.greedyString())
-                                .executes(CommandExecutors.logged(NickCommand::setPlayer))))
+                                .executes(CommandExecutors.logged(context -> setPlayer(context, messages)))))
                         .then(Commands.literal("reset")
-                            .executes(CommandExecutors.logged(NickCommand::resetPlayer)))))
+                            .executes(CommandExecutors.logged(context -> resetPlayer(context, messages))))))
         );
     }
 
-    private static int set(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+    private static int set(CommandContext<CommandSourceStack> context, NicksConfig.Messages messages)
+        throws CommandSyntaxException {
         final var player = context.getSource().getPlayerOrException();
         final var input = StringArgumentType.getString(context, "nickname");
         final var trusted = ADMIN.test(context.getSource());
         final var target = new NameAndId(player.getUUID(), player.getGameProfile().name());
 
-        return feedback(context, Nicknames.set(context.getSource().getServer(), target, input, trusted), target, true);
+        final var result = Nicknames.set(context.getSource().getServer(), target, input, trusted);
+        return reply(context.getSource(), result, NickEditMessages.of(result, messages));
     }
 
-    private static int reset(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+    private static int reset(CommandContext<CommandSourceStack> context, NicksConfig.Messages messages)
+        throws CommandSyntaxException {
         final var player = context.getSource().getPlayerOrException();
         final var target = new NameAndId(player.getUUID(), player.getGameProfile().name());
 
-        return feedback(context, Nicknames.reset(context.getSource().getServer(), target), target, true);
+        final var result = Nicknames.reset(context.getSource().getServer(), target);
+        return reply(context.getSource(), result, NickEditMessages.of(result, messages));
     }
 
-    private static int setPlayer(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+    private static int setPlayer(CommandContext<CommandSourceStack> context, NicksConfig.Messages messages)
+        throws CommandSyntaxException {
         final var input = StringArgumentType.getString(context, "nickname");
-        return forPlayer(context, target -> Nicknames.set(context.getSource().getServer(), target, input, true));
+        return forPlayer(
+            context,
+            messages,
+            target -> Nicknames.set(context.getSource().getServer(), target, input, true)
+        );
     }
 
-    private static int resetPlayer(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
-        return forPlayer(context, target -> Nicknames.reset(context.getSource().getServer(), target));
+    private static int resetPlayer(CommandContext<CommandSourceStack> context, NicksConfig.Messages messages)
+        throws CommandSyntaxException {
+        return forPlayer(context, messages, target -> Nicknames.reset(context.getSource().getServer(), target));
     }
 
     private static int forPlayer(
         CommandContext<CommandSourceStack> context,
+        NicksConfig.Messages messages,
         Function<NameAndId, NickEditResult> edit
     ) throws CommandSyntaxException {
         final var targets = GameProfileArgument.getGameProfiles(context, "player");
@@ -89,60 +101,27 @@ public final class NickCommand {
         }
 
         final var target = targets.iterator().next();
-        return feedback(context, edit.apply(target), target, false);
+        final var result = edit.apply(target);
+        return reply(context.getSource(), result, playerMessage(result, target, messages));
     }
 
-    private static int feedback(CommandContext<CommandSourceStack> context, NickEditResult result, NameAndId target, boolean own) {
+    // What an admin's told after editing another player's nickname. Only success and `NoNickname`
+    // are worded for another player, and the rest are the config's messages.
+    private static Component playerMessage(NickEditResult result, NameAndId target, NicksConfig.Messages messages) {
         return switch (result) {
-            case NickEditResult.Edited edited -> {
-                final var whose = own ? "Your nickname" : target.name() + "'s nickname";
-                final Component message = edited.edited()
-                    .<Component>map(nickname -> Component.empty()
-                        .append(TextParsers.parseAsTrusted("<green>" + whose + " is now:</green> "))
-                        .append(Nickname.PREFIX)
-                        .append(nickname))
-                    .orElseGet(() -> TextParsers.parseAsTrusted("<green>" + whose + " has been reset</green>"));
-
-                yield succeed(context.getSource(), message);
-            }
-            case NickEditResult.BlankName _ -> fail(
-                context.getSource(), TextParsers.parseAsTrusted(
-                    "<red>Nicknames can't be blank</red>"
-                )
+            case NickEditResult.Edited edited -> edited.edited()
+                .<Component>map(nickname -> Component.empty()
+                    .append(TextParsers.parseAsTrusted("<green>" + target.name() + "'s nickname is now:</green> "))
+                    .append(Nickname.prefixed(nickname)))
+                .orElseGet(() -> TextParsers.parseAsTrusted("<green>" + target.name() + "'s nickname has been reset</green>"));
+            case NickEditResult.NoNickname _ -> TextParsers.parseAsTrusted(
+                "<red>" + target.name() + " doesn't have a nickname</red>"
             );
-            case NickEditResult.SurroundingWhitespace _ -> fail(
-                context.getSource(), TextParsers.parseAsTrusted(
-                    "<red>Nicknames can't start or end with spaces</red>"
-                )
-            );
-            case NickEditResult.InvisibleCharacters _ -> fail(
-                context.getSource(), TextParsers.parseAsTrusted(
-                    "<red>Nicknames can't have invisible characters in them, e.g. zero-width spaces</red>"
-                )
-            );
-            case NickEditResult.MaxLengthExceeded failure -> fail(
-                context.getSource(), TextParsers.parseAsTrusted(
-                    "<red>Nicknames can't be longer than %d characters (yours is %d)</red>".formatted(
-                        failure.maxNameLength(),
-                        TextComponents.length(failure.name().getString())
-                    )
-                )
-            );
-            case NickEditResult.UsernameTaken _ -> fail(
-                context.getSource(), TextParsers.parseAsTrusted(
-                    "<red>That's another player's username</red>"
-                )
-            );
-            case NickEditResult.NicknameTaken _ -> fail(
-                context.getSource(), TextParsers.parseAsTrusted(
-                    "<red>That's another player's nickname</red>"
-                )
-            );
-            case NickEditResult.NoNickname _ -> fail(
-                context.getSource(), TextParsers.parseAsTrusted(
-                    "<red>" + (own ? "You don't" : target.name() + " doesn't") + " have a nickname</red>"
-                )
-            );
+            default -> NickEditMessages.of(result, messages);
         };
+    }
+
+    private static int reply(CommandSourceStack source, NickEditResult result, Component message) {
+        return result instanceof NickEditResult.Edited ? succeed(source, message) : fail(source, message);
     }
 }

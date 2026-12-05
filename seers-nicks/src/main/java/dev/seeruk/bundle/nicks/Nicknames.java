@@ -4,7 +4,7 @@ import com.mojang.serialization.Codec;
 import dev.seeruk.bundle.core.storage.WorldStorage;
 import dev.seeruk.bundle.nicks.api.NicksEvents;
 import dev.seeruk.bundle.nicks.mixin.CachedUserNameToIdResolverAccessor;
-import dev.seeruk.bundle.text.TextParsers;
+import dev.seeruk.bundle.text.TextTemplate;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -116,9 +116,10 @@ public final class Nicknames {
 
     /**
      * Resets any nickname a player set that's the username of a player who's just joined, as it
-     * was set before the server knew about them. Nicknames set by admins are left alone.
+     * was set before the server knew about them, and tells its owner with {@code released} if
+     * they're online. Nicknames set by admins are left alone.
      */
-    public static void releaseUsername(MinecraftServer server, NameAndId joined) {
+    public static void releaseUsername(MinecraftServer server, NameAndId joined, TextTemplate released) {
         // Nicknames other players set themselves that read as the joined player's username
         final var clashing = STORAGE.get(server).entrySet().stream()
             .filter(entry -> !entry.getKey().equals(joined.id()) && !entry.getValue().trusted())
@@ -131,9 +132,7 @@ public final class Nicknames {
 
             final var owner = server.getPlayerList().getPlayer(id);
             if (owner != null) {
-                owner.sendSystemMessage(TextParsers.parseAsTrusted(
-                    "<yellow>Your nickname has been reset, as it's now another player's username</yellow>"
-                ));
+                owner.sendSystemMessage(released.format(Map.of()));
             }
         }
     }
@@ -183,7 +182,7 @@ public final class Nicknames {
      */
     private record Formatted(Component nickname, Component displayName) {
         private Formatted(Component nickname) {
-            this(nickname, Component.literal(Nickname.PREFIX).append(nickname));
+            this(nickname, Nickname.prefixed(nickname));
         }
     }
 }

@@ -1,0 +1,34 @@
+# Seer's Nicks config. To change a setting, copy it into config.yml in this folder. Anything that's
+# not in config.yml uses the default from this file.
+#
+# The tab list name and messages can use any of Text Placeholder API's formatting, see:
+# https://placeholders.pb4.eu/user/text-format/
+
+# A nicknamed player's name in the tab list. ${nickname} is their nickname (with its ≈, and their
+# team's styling, if they're in one), and ${username} is their username.
+tab_list_name: "${nickname} <gray>(${username})</gray>"
+
+# What players are told about nicknames. Admins changing another player's nickname get the same
+# messages when the new nickname isn't allowed.
+messages:
+  # When a player sets their nickname. ${nickname} is their new nickname, with its ≈.
+  set: "<green>Your nickname is now:</green> ${nickname}"
+  # When a player resets their nickname.
+  reset: "<green>Your nickname has been reset</green>"
+  # When a player resets their nickname, but doesn't have one.
+  no_nickname: "<red>You don't have a nickname</red>"
+  # When a new nickname is blank.
+  blank: "<red>Nicknames can't be blank</red>"
+  # When a new nickname starts or ends with spaces.
+  surrounding_whitespace: "<red>Nicknames can't start or end with spaces</red>"
+  # When a new nickname has characters in it that can't be seen.
+  invisible_characters: "<red>Nicknames can't have invisible characters in them, e.g. zero-width spaces</red>"
+  # When a new nickname is too long. ${max_length} is the most characters a nickname can have, and
+  # ${length} is how many it has.
+  too_long: "<red>Nicknames can't be longer than ${max_length} characters (yours is ${length})</red>"
+  # When a new nickname is another player's username.
+  username_taken: "<red>That's another player's username</red>"
+  # When a new nickname is another player's nickname.
+  nickname_taken: "<red>That's another player's nickname</red>"
+  # When a player's nickname is reset, as a new player's joined with it as their username.
+  released: "<yellow>Your nickname has been reset, as it's now another player's username</yellow>"

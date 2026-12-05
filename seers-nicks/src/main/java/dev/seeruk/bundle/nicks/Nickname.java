@@ -29,6 +29,13 @@ public record Nickname(String input, boolean trusted) {
     }
 
     /**
+     * The formatted nickname with {@link #PREFIX} in front, as it's shown.
+     */
+    public static Component prefixed(Component nickname) {
+        return Component.literal(PREFIX).append(nickname);
+    }
+
+    /**
      * @param name      The formatted nickname.
      * @param trusted   Whether an admin is setting it, who can use anyone's username or nickname.
      * @param usernames Whether some text is another player's username.

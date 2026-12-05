@@ -1,5 +1,6 @@
 package dev.seeruk.bundle.nicks;
 
+import dev.seeruk.bundle.text.TextTemplate;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
@@ -18,6 +19,23 @@ public class NicksTabListGameTest {
 
         final var expected = Nickname.PREFIX + nickname + " (" + player.getGameProfile().name() + ")";
         helper.assertValueEqual(player.getTabListDisplayName().getString(), expected, "tab list name");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void usesTheConfiguredTemplate(GameTestHelper helper) {
+        final var player = player(helper);
+        final var nickname = nickname("Seer");
+        Nicknames.set(helper.getLevel().getServer(), nameAndId(player), nickname, false);
+
+        final var name = NicksTabList.name(
+            player,
+            Component.literal("Unused"),
+            TextTemplate.parse("${username} as ${nickname}")
+        );
+
+        final var expected = player.getGameProfile().name() + " as " + Nickname.PREFIX + nickname;
+        helper.assertValueEqual(name.getString(), expected, "tab list name");
         helper.succeed();
     }
 

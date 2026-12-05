@@ -11,6 +11,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static dev.seeruk.bundle.core.testing.TestPlayers.player;
+import static dev.seeruk.bundle.core.testing.TestPlayers.systemMessages;
 import static dev.seeruk.bundle.nicks.NicksFixtures.nameAndId;
 import static dev.seeruk.bundle.nicks.NicksFixtures.nickname;
 import static dev.seeruk.bundle.nicks.NicksFixtures.offline;
@@ -171,6 +172,22 @@ public class NicknamesGameTest {
 
         helper.assertValueEqual(Nicknames.get(player.id()), Optional.empty(), "player's nickname");
         helper.assertValueEqual(text(Nicknames.get(admin.id())), Optional.of(joining.name()), "admin-set nickname");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void releasedNicknamesOwnerIsTold(GameTestHelper helper) {
+        final var owner = player(helper);
+        final var joining = offline("Joining");
+        Nicknames.set(helper.getLevel().getServer(), nameAndId(owner), joining.name(), false);
+
+        player(helper, joining);
+
+        // Vanilla's join message is sent too
+        helper.assertTrue(
+            systemMessages(owner).contains("Your nickname has been reset, as it's now another player's username"),
+            "Owner wasn't told their nickname was reset"
+        );
         helper.succeed();
     }
 
