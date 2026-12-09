@@ -48,8 +48,10 @@ public final class DiscordBot {
     );
 
     private static final Duration SHUTDOWN_TIMEOUT = Duration.ofSeconds(5);
-    private static final int FIRST_WEBHOOK_RETRY_SECONDS = 2;
-    private static final int MAX_WEBHOOK_RETRY_SECONDS = 60;
+    // How long to wait before retrying something that failed (i.e. logging in, or setting up the
+    // webhook), doubling each time
+    private static final int FIRST_RETRY_SECONDS = 2;
+    private static final int MAX_RETRY_SECONDS = 60;
 
     // How long reading the webhook's avatar can take, e.g. if it's a URL that doesn't respond
     private static final int AVATAR_TIMEOUT_MILLIS = 10_000;
@@ -149,27 +151,13 @@ public final class DiscordBot {
         Consumer<DiscordMessage> received,
         DiscordListener.CommandHandler commands
     ) {
-        final JDA connected;
-        try {
-            connected = JDABuilder.createLight(config.botToken(), INTENTS)
-                .addEventListeners(new DiscordListener(
-                    config.channelId(),
-                    received,
-                    commands,
-                    config.discord().commands().publicReplies()
-                ))
-                .setEnableShutdownHook(false) // The server controls the shutdown
-                .build();
-        } catch (InvalidTokenException e) {
-            LOGGER.error("Couldn't log in to Discord, as bot_token is invalid");
-            ready(null, Optional.empty());
-            return;
-        } catch (RuntimeException e) {
-            LOGGER.error("Couldn't log in to Discord", e);
+        final var built = connect(config, received, commands);
+        if (built.isEmpty()) {
             ready(null, Optional.empty());
             return;
         }
 
+        final var connected = built.get();
         synchronized (LOCK) {
             if (stopped) {
                 connected.shutdownNow();
@@ -195,6 +183,46 @@ public final class DiscordBot {
         } else {
             ready(connected, Optional.empty());
         }
+    }
+
+    /**
+     * Connects to Discord, retrying with a growing wait while it can't be reached (e.g. it's down,
+     * or rate limiting the bot). Gives up if the server stops, or retrying wouldn't help (e.g. the
+     * token's invalid).
+     */
+    private static Optional<JDA> connect(
+        DiscordConfig config,
+        Consumer<DiscordMessage> received,
+        DiscordListener.CommandHandler commands
+    ) {
+        var delay = FIRST_RETRY_SECONDS;
+        while (!isStopped()) {
+            try {
+                return Optional.of(JDABuilder.createLight(config.botToken(), INTENTS)
+                    .addEventListeners(new DiscordListener(
+                        config.channelId(),
+                        received,
+                        commands,
+                        config.discord().commands().publicReplies()
+                    ))
+                    .setEnableShutdownHook(false) // The server controls the shutdown
+                    .build());
+            } catch (InvalidTokenException e) {
+                LOGGER.error("Couldn't log in to Discord, as bot_token is invalid");
+                return Optional.empty();
+            } catch (RuntimeException e) {
+                if (!canRetry(e)) {
+                    LOGGER.error("Couldn't log in to Discord", e);
+                    return Optional.empty();
+                }
+                LOGGER.warn("Couldn't log in to Discord. Retrying in {}s", delay, e);
+                if (!waitToRetry(delay)) {
+                    return Optional.empty();
+                }
+                delay = Math.min(delay * 2, MAX_RETRY_SECONDS);
+            }
+        }
+        return Optional.empty();
     }
 
     /**
@@ -250,7 +278,7 @@ public final class DiscordBot {
 
     // Runs on a background thread while the bounded message queue waits for a webhook.
     private static void setUpWebhook(JDA connected, TextChannel channel) {
-        var delay = FIRST_WEBHOOK_RETRY_SECONDS;
+        var delay = FIRST_RETRY_SECONDS;
         while (isCurrent(connected)) {
             final Webhook found;
             try {
@@ -259,18 +287,15 @@ public final class DiscordBot {
                 if (!isCurrent(connected)) {
                     return;
                 }
-                if (!canRetryWebhookSetup(e)) {
+                if (!canRetry(e)) {
                     LOGGER.error("Couldn't set up a webhook in #{}", channel.getName(), e);
                     break;
                 }
                 LOGGER.warn("Couldn't set up a webhook in #{}. Retrying in {}s", channel.getName(), delay, e);
-                try {
-                    Thread.sleep(Duration.ofSeconds(delay));
-                } catch (InterruptedException interrupted) {
-                    Thread.currentThread().interrupt();
+                if (!waitToRetry(delay)) {
                     break;
                 }
-                delay = Math.min(delay * 2, MAX_WEBHOOK_RETRY_SECONDS);
+                delay = Math.min(delay * 2, MAX_RETRY_SECONDS);
                 continue;
             }
 
@@ -280,7 +305,11 @@ public final class DiscordBot {
         ready(connected, Optional.empty());
     }
 
-    static boolean canRetryWebhookSetup(RuntimeException failure) {
+    /**
+     * Whether a request to Discord that failed is worth retrying, i.e. it failed on Discord's side,
+     * was rate limited, or couldn't reach Discord.
+     */
+    static boolean canRetry(RuntimeException failure) {
         if (failure instanceof ErrorResponseException error) {
             final var response = error.getResponse();
             if ((response.code >= 500 && response.code < 600) || response.isRateLimit()) {
@@ -430,6 +459,23 @@ public final class DiscordBot {
             pending.add(message);
         } else {
             dropped++;
+        }
+    }
+
+    // Waits before retrying, returning false if the thread's interrupted
+    private static boolean waitToRetry(int seconds) {
+        try {
+            Thread.sleep(Duration.ofSeconds(seconds));
+            return true;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
+        }
+    }
+
+    private static boolean isStopped() {
+        synchronized (LOCK) {
+            return stopped;
         }
     }
 

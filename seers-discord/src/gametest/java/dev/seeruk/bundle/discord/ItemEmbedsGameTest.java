@@ -57,6 +57,17 @@ public class ItemEmbedsGameTest {
     }
 
     @GameTest
+    public void itemNamesCantUseDiscordsFormatting(GameTestHelper helper) {
+        final var stick = new ItemStack(Items.STICK);
+        stick.set(DataComponents.CUSTOM_NAME, Component.literal("**Wand**"));
+
+        final var embed = embeds(helper, stick).getFirst();
+
+        helper.assertValueEqual(embed.getTitle(), "\\*\\*Wand\\*\\*", "title");
+        helper.succeed();
+    }
+
+    @GameTest
     public void attackDamageAndSpeedIncludeThePlayers(GameTestHelper helper) {
         final var description = embeds(helper, new ItemStack(Items.NETHERITE_SWORD)).getFirst().getDescription();
 

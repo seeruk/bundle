@@ -88,7 +88,8 @@ public final class ItemEmbeds {
         }
 
         final var name = tooltip.getFirst();
-        final var title = (item.count() > 1 ? item.count() + " × " : "") + name.getString();
+        // Escaped, as players can rename items to anything
+        final var title = (item.count() > 1 ? item.count() + " × " : "") + MarkdownRenderer.escape(name.getString());
 
         final var details = new ArrayList<>(tooltip.subList(1, tooltip.size()));
         final var display = stack.getOrDefault(DataComponents.TOOLTIP_DISPLAY, TooltipDisplay.DEFAULT);

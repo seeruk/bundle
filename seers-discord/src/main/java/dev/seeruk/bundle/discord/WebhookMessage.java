@@ -23,8 +23,8 @@ public record WebhookMessage(String username, String avatarUrl, String content, 
     }
 
     /**
-     * Returns a message that's only embeds, sent as the webhook itself. There can be at most
-     * {@link Message#MAX_EMBED_COUNT}.
+     * Returns a message that's only embeds, sent as the webhook itself. There can be
+     * at most {@link Message#MAX_EMBED_COUNT}.
      */
     public static WebhookMessage embeds(List<MessageEmbed> embeds) {
         return new WebhookMessage(null, null, "", List.copyOf(embeds));

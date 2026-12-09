@@ -17,8 +17,8 @@ class DiscordBotTest {
         final var outage = new Response(null, 503, "Service Unavailable", 0, Set.of());
         final var timeout = new Response(new SocketTimeoutException(), Set.of());
 
-        assertTrue(DiscordBot.canRetryWebhookSetup(ErrorResponseException.create(ErrorResponse.SERVER_ERROR, outage)));
-        assertTrue(DiscordBot.canRetryWebhookSetup(ErrorResponseException.create(ErrorResponse.SERVER_ERROR, timeout)));
+        assertTrue(DiscordBot.canRetry(ErrorResponseException.create(ErrorResponse.SERVER_ERROR, outage)));
+        assertTrue(DiscordBot.canRetry(ErrorResponseException.create(ErrorResponse.SERVER_ERROR, timeout)));
     }
 
     @Test
@@ -26,6 +26,6 @@ class DiscordBotTest {
         final var denied = new Response(null, 403, "Forbidden", 0, Set.of());
         final var failure = ErrorResponseException.create(ErrorResponse.MISSING_PERMISSIONS, denied);
 
-        assertFalse(DiscordBot.canRetryWebhookSetup(failure));
+        assertFalse(DiscordBot.canRetry(failure));
     }
 }

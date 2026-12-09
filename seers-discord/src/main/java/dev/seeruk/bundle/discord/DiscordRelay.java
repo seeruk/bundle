@@ -313,8 +313,8 @@ public final class DiscordRelay {
 
     /**
      * Returns the embed for a player completing an advancement. It's only an embed, not a whole
-     * message, as advancements completed at once are sent together (see
-     * {@link AdvancementBatcher}).
+     * message, as advancements completed at once are sent together
+     * (see {@link AdvancementBatcher}).
      *
      * @param player      The player who completed it.
      * @param advancement The advancement, which needs a display, as announced ones do.

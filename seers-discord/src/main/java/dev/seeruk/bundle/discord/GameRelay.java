@@ -74,7 +74,7 @@ public final class GameRelay {
         return Optional.of(settings.chat().format(Map.of(
             "reply", message.reply().map(reply -> replied(reply, settings)).orElse(Component.empty()),
             "display_name", ComponentRenderer.literal(message.displayName()),
-            "username", Component.literal(message.username()),
+            "username", ComponentRenderer.literal(message.username()),
             "message", ComponentUtils.formatList(parts, Component.literal(" "))
         )));
     }
@@ -133,7 +133,7 @@ public final class GameRelay {
     private static Component replied(DiscordMessage.Reply reply, DiscordConfig.GameSettings settings) {
         return settings.reply().format(Map.of(
             "display_name", ComponentRenderer.literal(reply.displayName()),
-            "username", Component.literal(reply.username()),
+            "username", ComponentRenderer.literal(reply.username()),
             "message", shortened(
                 ComponentRenderer.render(reply.content(), reply.mentions(), spoiler(settings.labels())),
                 REPLY
@@ -142,8 +142,8 @@ public final class GameRelay {
     }
 
     /**
-     * Returns an attachment as a link that opens it, labelled e.g. {@code [image]}, or
-     * {@code [file: notes.txt]}.
+     * Returns an attachment as a link that opens it, labelled e.g. {@code [image]},
+     * or {@code [file: notes.txt]}.
      */
     private static Component attachment(DiscordMessage.Attachment attachment, DiscordConfig.Labels labels) {
         final var label = attachment.image()

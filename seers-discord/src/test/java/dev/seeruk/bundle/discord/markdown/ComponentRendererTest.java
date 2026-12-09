@@ -165,6 +165,11 @@ public class ComponentRendererTest {
                 "<@99999999999999999999999>",
                 List.of(chunk("@unknown-user", GREEN))
             ),
+            Arguments.of(
+                "Shows users with IDs just too big for a long as unknown",
+                "<@99999999999999999999>",
+                List.of(chunk("@unknown-user", GREEN))
+            ),
             Arguments.of("Names custom emoji", "<:pepe:123>", List.of(plain(":pepe:"))),
             Arguments.of("Names animated custom emoji", "<a:dance:123>", List.of(plain(":dance:"))),
             Arguments.of("Names emoji the game can't show", "Hi 😄", List.of(plain("Hi :smile:")))

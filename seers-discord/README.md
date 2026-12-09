@@ -15,7 +15,8 @@ A mod that adds Discord integration to a server.
 
 ## Usage
 
-This mod is server-side.
+This mod is server-side, and only runs on dedicated servers. In singleplayer (or a LAN world), it
+stays disabled, and logs why.
 
 The mod is entirely configuration driven, with no in-game commands or configuration options. Once
 configured successfully, the mod will just do its thing!

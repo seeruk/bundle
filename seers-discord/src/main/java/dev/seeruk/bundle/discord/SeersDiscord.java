@@ -3,6 +3,7 @@ package dev.seeruk.bundle.discord;
 import dev.seeruk.bundle.core.api.PlayerEvents;
 import dev.seeruk.bundle.core.config.ModConfig;
 import dev.seeruk.bundle.discord.config.DiscordConfig;
+import net.dv8tion.jda.api.entities.MessageEmbed;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -20,6 +21,7 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 public class SeersDiscord implements ModInitializer {
@@ -38,35 +40,7 @@ public class SeersDiscord implements ModInitializer {
         final var isAfkLoaded = FabricLoader.getInstance().isModLoaded("seers-afk");
         final Predicate<ServerPlayer> isAfk = isAfkLoaded ? AfkEventsBridge::isAfk : player -> false;
 
-        ServerLifecycleEvents.SERVER_STARTED.register(server -> {
-            final var started = Instant.now();
-
-            // Messages and commands from Discord arrive on JDA's threads, so they're handled on
-            // the server's own
-            DiscordBot.start(
-                config,
-                config.discord().server().avatarLocation(server.getServerDirectory(), serverIcon(server)),
-                message -> server.execute(() -> broadcast(server, message, config.game())),
-                (command, reply) -> {
-                    // A stopping server won't run anything else on its thread, so it'd never reply
-                    if (!server.isRunning()) {
-                        reply.accept(DiscordCommands.stopping());
-                        return;
-                    }
-
-                    server.execute(() -> reply.accept(DiscordCommands.reply(
-                        command,
-                        server,
-                        Duration.between(started, Instant.now()),
-                        isAfk,
-                        config.discord().commands()
-                    )));
-                }
-            );
-
-            // Sent once the bot's logged in, which happens in the background
-            DiscordRelay.serverStarted(events).ifPresent(DiscordBot::send);
-        });
+        ServerLifecycleEvents.SERVER_STARTED.register(server -> startIfDedicated(server, config, isAfk));
 
         // The bot only stops once the server has, so the server stopping is sent before it does
         ServerLifecycleEvents.SERVER_STOPPING.register(server ->
@@ -100,6 +74,8 @@ public class SeersDiscord implements ModInitializer {
 
         if (FabricLoader.getInstance().isModLoaded("seers-leaders")) {
             LeadersEventsBridge.register(events);
+            // New leaders found together (in one refresh, so in one tick) are sent together
+            ServerTickEvents.END_SERVER_TICK.register(server -> LeadersEventsBridge.sendChanges());
         }
 
         if (FabricLoader.getInstance().isModLoaded("seers-resource-zones")) {
@@ -113,6 +89,45 @@ public class SeersDiscord implements ModInitializer {
         LOGGER.info("Initialized");
     }
 
+    // Starts the bot, then sends that the server's started, once it's logged in. It only runs on
+    // dedicated servers, as a singleplayer world can be closed and opened again while the bot's
+    // still logging in, and it isn't worth handling that.
+    private static void startIfDedicated(MinecraftServer server, DiscordConfig config, Predicate<ServerPlayer> isAfk) {
+        if (!server.isDedicatedServer()) {
+            LOGGER.info("Not starting, as it only runs on dedicated servers");
+            return;
+        }
+
+        final var started = Instant.now();
+        // Messages and commands from Discord arrive on JDA's threads, so they're handled on the
+        // server's thread
+        DiscordBot.start(
+            config,
+            config.discord().server().avatarLocation(server.getServerDirectory(), serverIcon(server)),
+            message -> server.execute(() -> broadcast(server, message, config.game())),
+            (command, reply) -> answer(server, command, reply, Duration.between(started, Instant.now()), isAfk, config)
+        );
+        DiscordRelay.serverStarted(config.discord().events()).ifPresent(DiscordBot::send);
+    }
+
+    // Answers one of the bot's slash commands on the server's thread, or says the server's
+    // stopping, as a stopping server won't run anything else on its thread, so it'd never reply
+    private static void answer(
+        MinecraftServer server,
+        String command,
+        Consumer<MessageEmbed> reply,
+        Duration uptime,
+        Predicate<ServerPlayer> isAfk,
+        DiscordConfig config
+    ) {
+        if (!server.isRunning()) {
+            reply.accept(DiscordCommands.stopping());
+            return;
+        }
+
+        server.execute(() -> reply.accept(DiscordCommands.reply(command, server, uptime, isAfk, config.discord().commands())));
+    }
+
     /**
      * Broadcasts a message from Discord in game, to every player (and the server's log), unless
      * there's nothing in it the game can show.
@@ -123,12 +138,9 @@ public class SeersDiscord implements ModInitializer {
     }
 
     /**
-     * Returns the server's icon, if it has one, i.e. the picture the server list shows for it: its
-     * server-icon.png, or in single player, the world's icon.
+     * Returns the server's server-icon.png, if it has one, which the server list shows for it.
      */
     private static Optional<Path> serverIcon(MinecraftServer server) {
-        return Optional.of(server.getFile("server-icon.png"))
-            .filter(Files::isRegularFile)
-            .or(() -> server.getWorldScreenshotFile().filter(Files::isRegularFile));
+        return Optional.of(server.getFile("server-icon.png")).filter(Files::isRegularFile);
     }
 }
