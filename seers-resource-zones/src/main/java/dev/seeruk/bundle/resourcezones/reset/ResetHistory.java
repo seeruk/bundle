@@ -61,7 +61,7 @@ public record ResetHistory(int resets, ZoneChunks generated, Map<ResourceKey<Lev
      *
      * @param dimension The dimension.
      * @param zone      The dimension's chunks that are in zones.
-     * @param existing  Which of those chunks exist (e.g. are loaded, or stored in region files).
+     * @param existing  Which of those chunks exist (e.g. are loaded, or stored fully generated).
      */
     public ResetHistory withRefreshedGenerated(
         ResourceKey<Level> dimension,

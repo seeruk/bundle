@@ -83,6 +83,20 @@ public class ResourceZonesStatsGameTest {
     }
 
     @GameTest
+    public void deadPlayersDontGainTicks(GameTestHelper helper) {
+        final var player = player(helper);
+        moveTo(player, addZoneChunk(helper, player, new ChunkPos(6002, 0)));
+        ZonePresence.update(player);
+        player.setHealth(0);
+        final var before = score(player, ResourceZonesStats.ZONE_TICKS);
+
+        ResourceZonesStats.recordZoneTick(helper.getLevel().getServer());
+
+        helper.assertValueEqual(score(player, ResourceZonesStats.ZONE_TICKS) - before, 0, "score increase");
+        helper.succeed();
+    }
+
+    @GameTest
     public void enteringAZoneCountsAsAnEntry(GameTestHelper helper) {
         final var player = player(helper);
         moveTo(player, new ChunkPos(6010, 0));

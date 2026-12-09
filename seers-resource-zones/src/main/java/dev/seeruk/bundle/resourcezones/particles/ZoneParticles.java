@@ -15,8 +15,8 @@ import static dev.seeruk.bundle.resourcezones.SeersResourceZones.MOD_ID;
 
 /**
  * Outlines resource zones near each player with particles, as each player has chosen (see
- * {@link ParticleSettings}). Particles are only sent to the player they're for (see
- * {@link DustPackets}).
+ * {@link ParticleSettings}). Particles are only sent to the player they're for
+ * (see {@link DustPackets}).
  */
 public final class ZoneParticles {
     private static final PlayerStorage<ParticleSettings> SETTINGS = PlayerStorage.create(

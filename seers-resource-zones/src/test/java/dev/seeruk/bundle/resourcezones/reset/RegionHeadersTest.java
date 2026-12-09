@@ -4,37 +4,55 @@ import net.minecraft.world.level.ChunkPos;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-import java.io.EOFException;
 import java.nio.ByteBuffer;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 
 public class RegionHeadersTest {
+    // Long enough for a chunk in the first sector after the header
+    private static final long FILE_SIZE = 3 * 4096;
+
     @Nested
     class Stored {
         @Test
-        void findsChunksWithAnEntry() throws EOFException {
+        void findsChunksWithAnEntry() {
             final var stored = new ChunkPos(1, 0);
             final var header = header(1);
 
-            assertEquals(Set.of(stored), RegionHeaders.stored(header, Set.of(stored, new ChunkPos(2, 0))));
+            assertEquals(Set.of(stored), RegionHeaders.stored(header, FILE_SIZE, Set.of(stored, new ChunkPos(2, 0))));
         }
 
         @Test
-        void findsNegativeChunksByTheirPlaceInTheRegion() throws EOFException {
+        void findsNegativeChunksByTheirPlaceInTheRegion() {
             // The last chunk of region -1, -1
             final var chunk = new ChunkPos(-1, -1);
 
-            assertEquals(Set.of(chunk), RegionHeaders.stored(header(1023), Set.of(chunk)));
+            assertEquals(Set.of(chunk), RegionHeaders.stored(header(1023), FILE_SIZE, Set.of(chunk)));
         }
 
         @Test
-        void rejectsAHeaderCutShort() {
-            final var header = header(1).limit(100);
+        void readsAHeaderCutShortAsEmptyWhereItsMissing() {
+            final var kept = new ChunkPos(1, 0);
+            final var cutOff = new ChunkPos(30, 0);
+            final var header = header(1, 30).limit(100);
 
-            assertThrows(EOFException.class, () -> RegionHeaders.stored(header, Set.of(new ChunkPos(1, 0))));
+            assertEquals(Set.of(kept), RegionHeaders.stored(header, FILE_SIZE, Set.of(kept, cutOff)));
+        }
+
+        @Test
+        void leavesOutChunksTheGameWouldntLoad() {
+            final var header = header(1);
+            final var chunk = new ChunkPos(1, 0);
+            header.putInt(Integer.BYTES, 0x101);
+
+            assertEquals(Set.of(), RegionHeaders.stored(header, FILE_SIZE, Set.of(chunk)), "In the header's sectors");
+
+            header.putInt(Integer.BYTES, 0x200);
+            assertEquals(Set.of(), RegionHeaders.stored(header, FILE_SIZE, Set.of(chunk)), "With no sectors");
+
+            header.putInt(Integer.BYTES, 0x201);
+            assertEquals(Set.of(), RegionHeaders.stored(header, RegionHeaders.SIZE, Set.of(chunk)), "Past the file's end");
         }
     }
 

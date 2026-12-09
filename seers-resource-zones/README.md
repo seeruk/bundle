@@ -146,7 +146,8 @@ void onChanged(MinecraftServer server, ResourceKey<Level> dimension);
 
 Fired when the server starts, if any resource zone chunks were reset while it was stopped (i.e.
 chunks that had been generated were deleted, e.g. by MCA Selector). It's fired at most once each
-time the server starts, with every reset chunk.
+time the server starts, with every reset chunk. Only chunks that were fully generated count, not
+the ones around them that the game stores part way through generating, which nobody's seen.
 
 ```
 dev.seeruk.bundle.resourcezones.api.ResourceZoneEvents.RESET
@@ -188,7 +189,7 @@ void onPlayerMoved(ServerPlayer player);
 | `seers_resource_zones.blocks_mined` | The total number of blocks a player has broken in resource zones. |
 
 Only players in Survival count towards these, and players editing zones don't count towards zone
-ticks or entries.
+ticks or entries. Zone ticks don't count while a player's dead.
 
 Objectives can be removed while the server is running, but will be recreated on server restart.
 Removing an objective will reset it for all players.

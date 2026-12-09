@@ -20,8 +20,8 @@ import java.util.stream.Collectors;
 import static dev.seeruk.bundle.resourcezones.SeersResourceZones.LOGGER;
 
 /**
- * Checks which chunks are stored in a dimension's region files, by reading their headers (see
- * {@link RegionHeaders}).
+ * Checks which chunks are stored in a dimension's region files, by reading their headers
+ * (see {@link RegionHeaders}).
  */
 public final class RegionFiles {
     private RegionFiles() {}
@@ -49,8 +49,8 @@ public final class RegionFiles {
         ));
         byRegion.forEach((fileName, inRegion) -> {
             final var path = folder.resolve(fileName);
-            try {
-                stored.addAll(RegionHeaders.stored(header(path), inRegion));
+            try (final var channel = FileChannel.open(path, StandardOpenOption.READ)) {
+                stored.addAll(RegionHeaders.stored(header(channel), channel.size(), inRegion));
             } catch (NoSuchFileException e) {
                 // Nothing's stored in a region without a file
             } catch (IOException e) {
@@ -62,14 +62,12 @@ public final class RegionFiles {
         return stored;
     }
 
-    private static ByteBuffer header(Path path) throws IOException {
-        try (final var channel = FileChannel.open(path, StandardOpenOption.READ)) {
-            final var header = ByteBuffer.allocate(RegionHeaders.SIZE);
-            while (header.hasRemaining() && channel.read(header) >= 0) {
-                // Keep reading until the header's full, or the file ends
-            }
-
-            return header.flip();
+    private static ByteBuffer header(FileChannel channel) throws IOException {
+        final var header = ByteBuffer.allocate(RegionHeaders.SIZE);
+        while (header.hasRemaining() && channel.read(header) >= 0) {
+            // Keep reading until the header's full, or the file ends
         }
+
+        return header.flip();
     }
 }

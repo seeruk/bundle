@@ -5,6 +5,10 @@ import dev.seeruk.bundle.core.storage.PlayerStorage;
 import dev.seeruk.bundle.resourcezones.ResourceZones;
 import dev.seeruk.bundle.resourcezones.ResourceZonesConfig;
 import dev.seeruk.bundle.resourcezones.api.ResourceZoneEvents;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.visitors.CollectFields;
+import net.minecraft.nbt.visitors.FieldSelector;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -12,13 +16,19 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.chunk.storage.SerializableChunkData;
 import net.minecraft.world.level.portal.TeleportTransition;
 
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 
+import static dev.seeruk.bundle.resourcezones.SeersResourceZones.LOGGER;
 import static dev.seeruk.bundle.resourcezones.SeersResourceZones.MOD_ID;
 
 /**
@@ -60,7 +70,7 @@ public final class ZoneResets {
 
     /**
      * Brings the dimension's generated chunks up to date with its zones, adding zone chunks that
-     * are loaded or stored, and dropping chunks that are no longer in a zone.
+     * are loaded, or stored fully generated, and dropping chunks that are no longer in a zone.
      */
     public static void refreshGenerated(MinecraftServer server, ResourceKey<Level> dimension) {
         final var level = server.getLevel(dimension);
@@ -69,10 +79,50 @@ public final class ZoneResets {
         }
 
         final var zone = ResourceZones.chunks(server, dimension);
-        final var existing = new HashSet<>(RegionFiles.stored(RegionFiles.folder(server, dimension), zone));
-        zone.stream().filter(chunk -> level.hasChunk(chunk.x(), chunk.z())).forEach(existing::add);
+        final var known = history(server).generated().in(dimension);
+        final var loaded = zone.stream()
+            .filter(chunk -> level.hasChunk(chunk.x(), chunk.z()))
+            .collect(Collectors.toSet());
+        final var unknown = RegionFiles.stored(RegionFiles.folder(server, dimension), zone).stream()
+            .filter(chunk -> !known.contains(chunk) && !loaded.contains(chunk))
+            .toList();
+        final var stored = fullyGenerated(level, unknown);
 
+        final var existing = new HashSet<>(loaded);
+        existing.addAll(stored);
         ZoneResetData.get(server).update(history -> history.withRefreshedGenerated(dimension, zone, existing));
+    }
+
+    /**
+     * Which of the stored chunks were fully generated. Chunks next to generated ones are stored
+     * part way through generating, though nobody's seen them. Every chunk's read is started before
+     * waiting for any, so they aren't read one at a time.
+     */
+    private static Set<ChunkPos> fullyGenerated(ServerLevel level, Collection<ChunkPos> chunks) {
+        final var reads = chunks.stream()
+            .collect(Collectors.toMap(chunk -> chunk, chunk -> isFullyGenerated(level, chunk)));
+
+        return reads.entrySet().stream()
+            .filter(read -> read.getValue().join())
+            .map(Map.Entry::getKey)
+            .collect(Collectors.toSet());
+    }
+
+    /**
+     * Whether the stored chunk was fully generated, once it's been read. If the chunk can't be
+     * read, it isn't.
+     */
+    private static CompletableFuture<Boolean> isFullyGenerated(ServerLevel level, ChunkPos chunk) {
+        final var status = new CollectFields(new FieldSelector(StringTag.TYPE, "Status"));
+        return level.getChunkSource().chunkScanner().scanChunk(chunk, status)
+            .thenApply(_ -> {
+                final var tag = status.getResult() instanceof CompoundTag found ? found : null;
+                return SerializableChunkData.getChunkStatusFromTag(tag) == ChunkStatus.FULL;
+            })
+            .exceptionally(e -> {
+                LOGGER.warn("Couldn't read the chunk {}, so it isn't counted as generated", chunk, e);
+                return false;
+            });
     }
 
     /**
@@ -105,8 +155,8 @@ public final class ZoneResets {
     }
 
     /**
-     * Records a reset of the given chunks, if there are any, and fires
-     * {@link ResourceZoneEvents#RESET}.
+     * Records a reset of the given chunks, if there are any, and
+     * fires {@link ResourceZoneEvents#RESET}.
      */
     public static void recordReset(MinecraftServer server, Map<ResourceKey<Level>, Set<ChunkPos>> chunks) {
         if (chunks.values().stream().allMatch(Set::isEmpty)) {

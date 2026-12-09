@@ -20,7 +20,7 @@ import static dev.seeruk.bundle.core.testing.TestCommands.adminSource;
 import static dev.seeruk.bundle.core.testing.TestCommands.execute;
 import static dev.seeruk.bundle.core.testing.TestCommands.executeAsAdmin;
 import static dev.seeruk.bundle.core.testing.TestPlayers.player;
-import static dev.seeruk.bundle.core.testing.TestPlayers.systemMessages;
+import static dev.seeruk.bundle.core.testing.TestPlayers.takeSystemMessages;
 import static dev.seeruk.bundle.resourcezones.ResourceZonesFixtures.moveTo;
 
 // Zones are shared by the whole test server, so each test uses its own chunk
@@ -261,7 +261,7 @@ public class ResourceZonesCommandGameTest {
         }
 
         helper.assertValueEqual(
-            systemMessages(player),
+            takeSystemMessages(player),
             List.of(
                 "Resource zone particles set to low",
                 "Resource zone particles set to the wall style",

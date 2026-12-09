@@ -11,8 +11,8 @@ import net.minecraft.world.level.Level;
 import static dev.seeruk.bundle.resourcezones.SeersResourceZones.MOD_ID;
 
 /**
- * Keeps per-player resource zone statistics in Vanilla scoreboard objectives (see
- * {@link ScoreboardStat}).
+ * Keeps per-player resource zone statistics in Vanilla scoreboard objectives
+ * (see {@link ScoreboardStat}).
  */
 public final class ResourceZonesStats {
     public static final String ZONE_TICKS_OBJECTIVE = "zone_ticks";
@@ -54,11 +54,11 @@ public final class ResourceZonesStats {
     }
 
     /**
-     * Adds one to the score of every player who's in a resource zone.
+     * Adds one to the score of every living player who's in a resource zone.
      */
     public static void recordZoneTick(MinecraftServer server) {
         for (final var player : server.getPlayerList().getPlayers()) {
-            if (ZonePresence.isInZone(player)) {
+            if (player.isAlive() && ZonePresence.isInZone(player)) {
                 ZONE_TICKS.add(player, 1);
             }
         }

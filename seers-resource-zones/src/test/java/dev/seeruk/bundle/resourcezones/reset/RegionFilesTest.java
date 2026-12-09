@@ -82,10 +82,11 @@ public class RegionFilesTest {
     }
 
     @Test
-    void keepsTrackedChunksInARegionWithAnIncompleteLocationTable() throws IOException {
-        Files.write(folder.resolve("r.0.0.mca"), new byte[RegionHeaders.SIZE - 1]);
+    void storesNothingInAnEmptyRegionFile() throws IOException {
+        // The game reads an empty region file as storing nothing too
+        Files.write(folder.resolve("r.0.0.mca"), new byte[0]);
 
-        assertEquals(Set.of(STORED, DELETED), RegionFiles.stored(folder, Set.of(STORED, DELETED)));
+        assertEquals(Set.of(), RegionFiles.stored(folder, Set.of(STORED, DELETED)));
     }
 
     /**

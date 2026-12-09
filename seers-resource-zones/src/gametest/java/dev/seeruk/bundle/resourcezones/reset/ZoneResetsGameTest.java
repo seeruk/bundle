@@ -8,6 +8,7 @@ import dev.seeruk.bundle.text.TextTemplate;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -15,6 +16,7 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.animal.equine.Horse;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.storage.LevelData;
 
 import java.util.List;
@@ -69,6 +71,25 @@ public class ZoneResetsGameTest {
         ResourceZones.remove(helper.getLevel().getServer(), Level.OVERWORLD, chunk);
 
         helper.assertFalse(generated(helper, chunk), "Chunk was still remembered as generated");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void remembersStoredChunksOnlyIfFullyGenerated(GameTestHelper helper) {
+        final var player = player(helper);
+        final var server = helper.getLevel().getServer();
+        // Far from other tests' chunks, so generating them never loads these
+        final var full = new ChunkPos(9500, 0);
+        final var partial = new ChunkPos(9501, 0);
+        store(helper, full, ChunkStatus.FULL);
+        store(helper, partial, ChunkStatus.FEATURES);
+        addZoneChunk(helper, player, full);
+        addZoneChunk(helper, player, partial);
+
+        ZoneResets.refreshGenerated(server, Level.OVERWORLD);
+
+        helper.assertTrue(generated(helper, full), "Fully generated chunk wasn't remembered as generated");
+        helper.assertFalse(generated(helper, partial), "Partly generated chunk was remembered as generated");
         helper.succeed();
     }
 
@@ -197,5 +218,17 @@ public class ZoneResetsGameTest {
 
     private static boolean generated(GameTestHelper helper, ChunkPos chunk) {
         return ZoneResets.history(helper.getLevel().getServer()).generated().contains(Level.OVERWORLD, chunk);
+    }
+
+    /**
+     * Stores a chunk in its region file with only its status, as if it were generated that far
+     * but isn't loaded.
+     */
+    private static void store(GameTestHelper helper, ChunkPos chunk, ChunkStatus status) {
+        final var tag = new CompoundTag();
+        tag.putString("Status", status.getName());
+        final var chunkMap = helper.getLevel().getChunkSource().chunkMap;
+        chunkMap.write(chunk, tag);
+        chunkMap.synchronize(true).join();
     }
 }

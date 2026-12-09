@@ -19,6 +19,8 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -61,17 +63,12 @@ public class SeersResourceZones implements ModInitializer {
         // Zone resets, found as levels load, before chunks are, and recorded on server started
         final var reset = config.reset();
         ServerLevelEvents.LOAD.register(ZoneResets::findResets);
-        ServerLifecycleEvents.SERVER_STARTED.register(server -> {
-            ZoneResets.recordFoundResets(server);
-            server.levelKeys().forEach(dimension -> ZoneResets.refreshGenerated(server, dimension));
-        });
+        ServerLifecycleEvents.SERVER_STARTED.register(SeersResourceZones::updateResetHistory);
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> ZoneResets.clear());
         ServerChunkEvents.CHUNK_LOAD.register((level, chunk, generated) -> ZoneResets.rememberGenerated(level, chunk));
         ResourceZoneEvents.CHANGED.register(ZoneResets::refreshGenerated);
-        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
-            ZoneResets.moveIfChunkReset(handler.player, reset);
-            ZoneResets.markResetsSeen(handler.player);
-        });
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
+            moveIfChunkResetSinceLastJoin(handler.player, reset));
 
         // Who's in a zone, before stats count their time there
         ServerTickEvents.END_SERVER_TICK.register(ZonePresence::updateAll);
@@ -86,5 +83,23 @@ public class SeersResourceZones implements ModInitializer {
             ResourceZonesStats.recordBlockMined(level, player, pos));
 
         LOGGER.info("Initialized");
+    }
+
+    /**
+     * Records the resets found as levels loaded, then remembers the zone chunks that exist now as
+     * generated, so they're only counted as reset if they're deleted after this.
+     */
+    private static void updateResetHistory(MinecraftServer server) {
+        ZoneResets.recordFoundResets(server);
+        server.levelKeys().forEach(dimension -> ZoneResets.refreshGenerated(server, dimension));
+    }
+
+    /**
+     * Moves the player out of their chunk if it was reset since they were last here, then notes
+     * they've seen every reset so far.
+     */
+    private static void moveIfChunkResetSinceLastJoin(ServerPlayer player, ResourceZonesConfig.Reset config) {
+        ZoneResets.moveIfChunkReset(player, config);
+        ZoneResets.markResetsSeen(player);
     }
 }

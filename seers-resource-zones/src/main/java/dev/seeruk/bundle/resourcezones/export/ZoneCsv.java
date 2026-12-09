@@ -10,8 +10,8 @@ import java.util.stream.Collectors;
 
 /**
  * Zone chunks as an MCA Selector selection CSV, which MCA Selector can delete the chunks with.
- * Each chunk is a line of its region's coordinates, then its own (absolute) coordinates, e.g.
- * {@code 0;-2;3;-36}.
+ * Each chunk is a line of its region's coordinates, then its own (absolute) coordinates,
+ * e.g. {@code 0;-2;3;-36}.
  */
 public final class ZoneCsv {
     private ZoneCsv() {}
