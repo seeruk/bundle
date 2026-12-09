@@ -215,7 +215,7 @@ public final class Leaders {
         if (atStart.isEmpty()) {
             return group.sum(Map.of());
         }
-        return group.sumSince(stats, atStart.get());
+        return group.sumSince(stats, atStart.get(), Periods.resets(server, period));
     }
 
     private static StatTotals<String> statTotals(List<Category> categories) {

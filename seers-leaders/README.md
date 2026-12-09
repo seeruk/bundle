@@ -43,8 +43,8 @@ players, maybe even if they've not played for a long time. Periodic categories h
 this by showcasing leaders across a period of time (say, a month), so only activity during that
 period is counted. You can also show all-time and periodic leaders side-by-side. When a period ends
 its winners are announced. The new period starts immediately, so until someone takes a rank in it,
-that rank's mannequins name whoever held it last period, and wear their skin (if the category has a
-`previous_description`).
+that rank's mannequins name whoever held it last period, and wear their skin (if the category
+has a `previous_description`).
 
 A period that ends while the server is stopped ends when the server next starts. Nobody will be
 online at this point, so its announcement probably won't be seen (but its event is still fired). If
@@ -77,7 +77,7 @@ setting, and their defaults).
 | Setting                       | Default               | Description                                                             |
 |-------------------------------|-----------------------|-------------------------------------------------------------------------|
 | `refresh_seconds`             | `300`                 | How often leaders are worked out again, in seconds.                     |
-| `timezone`                    | The server's timezone | The time zone periods' schedules are in, e.g. `Europe/London`.          |
+| `timezone`                    | `UTC`                 | The time zone periods' schedules are in, e.g. `Europe/London`.          |
 | `announcement.enabled`        | `true`                | Whether new leaders are announced.                                      |
 | `announcement.format`         | See `config.dist.yml` | Sent when a category has a new leader.                                  |
 | `period_announcement.enabled` | `true`                | Whether each period's winners are announced when it ends.               |
@@ -117,8 +117,15 @@ defaults you want to keep.
 | `at`    | The time it ends, e.g. `"18:00"`.                                                            |
 
 It's usually better to pick a time when players are around, so they see the announcement. Changing a
-period's schedule starts it again from nothing, without announcing anything, and removing a period
-discards its progress (a warning is logged when the server starts).
+period's schedule (or `timezone`) starts it again from nothing, without announcing anything, and
+removing a period discards its progress (a warning is logged when the server starts).
+
+Periods count stats much like Prometheus counts counters. A stat that goes down keeps what it
+counted in the period, and counts on from its new value. That's a Vanilla stat that goes down (e.g.
+`time_since_death`, when the player dies), or a scoreboard score that's set lower, or removed (with
+its objective, or with `/scoreboard players reset`), which counts on from 0. A stat that goes down
+without the server seeing it (e.g. a file edited while it's stopped) counts up from 0, and what it
+counted before is lost.
 
 #### Stat Patterns
 

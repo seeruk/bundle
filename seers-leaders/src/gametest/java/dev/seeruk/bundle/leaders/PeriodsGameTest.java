@@ -17,7 +17,7 @@ import java.util.Optional;
 import static dev.seeruk.bundle.core.testing.StatScores.addObjective;
 import static dev.seeruk.bundle.core.testing.StatScores.setScore;
 import static dev.seeruk.bundle.core.testing.TestPlayers.player;
-import static dev.seeruk.bundle.core.testing.TestPlayers.systemMessages;
+import static dev.seeruk.bundle.core.testing.TestPlayers.takeSystemMessages;
 import static dev.seeruk.bundle.core.testing.TestTimes.DAILY;
 import static dev.seeruk.bundle.core.testing.TestTimes.at;
 import static dev.seeruk.bundle.core.testing.TestTimes.uniqueDay;
@@ -58,6 +58,66 @@ public class PeriodsGameTest {
                 "standing"
             );
             helper.assertValueEqual(periodEventsFor("counts"), List.of(), "events");
+        } finally {
+            server.getScoreboard().removeObjective(objective);
+        }
+
+        helper.succeed();
+    }
+
+    @GameTest
+    public void periodKeepsWhatWasCountedBeforeAnObjectiveIsReset(GameTestHelper helper) {
+        final var server = helper.getLevel().getServer();
+        final var day = uniqueDay();
+        final var objective = addObjective(server, "periods_reset");
+        final var config = periodConfig("reset", objective, DAILY);
+        final var player = player(helper);
+
+        try {
+            setScore(player, objective, 5);
+            Periods.endIfDue(server, config, at(day));
+            setScore(player, objective, 8);
+
+            // Made again, so the player's score starts from 0, then they gain 2 more
+            final var remade = addObjective(server, "periods_reset");
+            setScore(player, remade, 2);
+            Leaders.refresh(server, config);
+
+            helper.assertValueEqual(
+                Leaders.standing(new Seat("reset", 1)),
+                Optional.of(new Standing(player.getUUID(), 5)),
+                "standing"
+            );
+        } finally {
+            server.getScoreboard().removeObjective(server.getScoreboard().getObjective("periods_reset"));
+        }
+
+        helper.succeed();
+    }
+
+    @GameTest
+    public void periodKeepsWhatWasCountedBeforeAScoreIsSetLower(GameTestHelper helper) {
+        final var server = helper.getLevel().getServer();
+        final var day = uniqueDay();
+        final var objective = addObjective(server, "periods_lowered");
+        final var config = periodConfig("lowered", objective, DAILY);
+        final var player = player(helper);
+
+        try {
+            setScore(player, objective, 5);
+            Periods.endIfDue(server, config, at(day));
+            setScore(player, objective, 8);
+
+            // Set lower, then they gain 2 more
+            setScore(player, objective, 1);
+            setScore(player, objective, 3);
+            Leaders.refresh(server, config);
+
+            helper.assertValueEqual(
+                Leaders.standing(new Seat("lowered", 1)),
+                Optional.of(new Standing(player.getUUID(), 5)),
+                "standing"
+            );
         } finally {
             server.getScoreboard().removeObjective(objective);
         }
@@ -150,7 +210,7 @@ public class PeriodsGameTest {
             // The boards are already the next periods' when the end is fired
             helper.assertValueEqual(standingsAsFailingPeriodEnded(), List.of(Optional.empty()), "other period's leader");
             helper.assertTrue(
-                systemMessages(player).stream().anyMatch(message -> message.startsWith(FAILING_PERIOD + " ended")),
+                takeSystemMessages(player).stream().anyMatch(message -> message.startsWith(FAILING_PERIOD + " ended")),
                 "The winners weren't announced"
             );
             helper.assertValueEqual(
@@ -212,7 +272,7 @@ public class PeriodsGameTest {
             // Announcements go to everyone, including other tests' players, so only this test's
             // period is looked for
             helper.assertValueEqual(
-                systemMessages(player).stream().filter(message -> message.startsWith("announced ended")).toList(),
+                takeSystemMessages(player).stream().filter(message -> message.startsWith("announced ended")).toList(),
                 List.of("announced ended\nTest: " + player.getGameProfile().name()),
                 "announcements"
             );
@@ -245,7 +305,7 @@ public class PeriodsGameTest {
                 "events"
             );
             helper.assertValueEqual(
-                systemMessages(player).stream().filter(message -> message.startsWith("missed ended")).toList(),
+                takeSystemMessages(player).stream().filter(message -> message.startsWith("missed ended")).toList(),
                 List.of(),
                 "announcements"
             );

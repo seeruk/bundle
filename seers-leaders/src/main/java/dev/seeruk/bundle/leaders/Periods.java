@@ -1,6 +1,7 @@
 package dev.seeruk.bundle.leaders;
 
 import com.google.common.base.Suppliers;
+import dev.seeruk.bundle.core.api.StatEvents.StatReset;
 import dev.seeruk.bundle.core.stats.AllPlayerStats;
 import dev.seeruk.bundle.core.stats.StatPeriods;
 import dev.seeruk.bundle.leaders.LeadersConfig.Category;
@@ -16,6 +17,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 import static dev.seeruk.bundle.leaders.SeersLeaders.LOGGER;
@@ -34,6 +36,30 @@ public final class Periods {
      */
     public static Optional<Map<UUID, Map<String, Integer>>> atStart(MinecraftServer server, String period) {
         return PERIODS.atStart(server, period);
+    }
+
+    /**
+     * The stats that have been reset in the period, with what each counts on top of its
+     * value (see {@link StatPeriods#resets}).
+     */
+    public static Map<UUID, Map<String, Long>> resets(MinecraftServer server, String period) {
+        return PERIODS.resets(server, period);
+    }
+
+    /**
+     * Saves what the counted stats being reset have counted in each period, so the periods keep
+     * what they counted (see {@link StatPeriods#recordResets}).
+     *
+     * @param server    The server.
+     * @param resetting Each player's stats being reset, by UUID, with values before and after.
+     * @param counted   Which stats the periods' categories count, by name.
+     */
+    public static void recordResets(
+        MinecraftServer server,
+        Map<UUID, Map<String, StatReset>> resetting,
+        Predicate<String> counted
+    ) {
+        PERIODS.recordResets(server, resetting, counted);
     }
 
     /**

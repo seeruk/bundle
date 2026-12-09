@@ -1,5 +1,6 @@
 package dev.seeruk.bundle.leaders;
 
+import dev.seeruk.bundle.core.api.StatEvents;
 import dev.seeruk.bundle.core.config.ModConfig;
 import dev.seeruk.bundle.core.stats.AllPlayerStats;
 import dev.seeruk.bundle.core.tick.RetriedWork;
@@ -52,6 +53,7 @@ public class SeersLeaders implements ModInitializer {
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
             PERIOD_CHECK.run(() -> Periods.endIfDue(server, config, clock), false));
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> Leaders.clear());
+        StatEvents.STATS_RESETTING.register((server, resets) -> Periods.recordResets(server, resets, config::counts));
 
         LeaderMannequins.init();
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> LeaderMannequins.track(entity, config));

@@ -7,8 +7,9 @@
 # How often leaders are worked out again, in seconds (1 to 86400).
 refresh_seconds: 300
 
-# The time zone periods' schedules are in, e.g. Europe/London. Defaults to the server's.
-# timezone: Europe/London
+# The time zone periods' schedules are in, e.g. Europe/London. Changing it starts every period
+# again, as their schedules come round at different moments.
+timezone: UTC
 
 # Sent to everyone online when a category has a new leader. ${player} is the new leader, and
 # ${category} is the category's title. Leaders taking over from nobody (e.g. on a new world, or when

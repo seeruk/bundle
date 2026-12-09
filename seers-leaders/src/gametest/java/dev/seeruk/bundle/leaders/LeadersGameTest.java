@@ -14,7 +14,7 @@ import java.util.UUID;
 import static dev.seeruk.bundle.core.testing.StatScores.addObjective;
 import static dev.seeruk.bundle.core.testing.StatScores.setScore;
 import static dev.seeruk.bundle.core.testing.TestPlayers.player;
-import static dev.seeruk.bundle.core.testing.TestPlayers.systemMessages;
+import static dev.seeruk.bundle.core.testing.TestPlayers.takeSystemMessages;
 import static dev.seeruk.bundle.leaders.LeadersFixtures.category;
 import static dev.seeruk.bundle.leaders.LeadersFixtures.config;
 import static dev.seeruk.bundle.leaders.LeadersFixtures.eventsFor;
@@ -27,7 +27,7 @@ public class LeadersGameTest {
     // Announcements go to everyone, including other tests' players, so only those naming the given
     // player are kept
     private static List<String> announcementsFor(ServerPlayer player) {
-        return systemMessages(player).stream().filter(message -> message.startsWith(name(player))).toList();
+        return takeSystemMessages(player).stream().filter(message -> message.startsWith(name(player))).toList();
     }
 
     @GameTest

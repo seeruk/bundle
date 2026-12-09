@@ -44,7 +44,7 @@ public record LeadersConfig(
 
     public static final Codec<LeadersConfig> CODEC = RecordCodecBuilder.<LeadersConfig>create(instance -> instance.group(
         Codec.intRange(1, 86_400).fieldOf("refresh_seconds").forGetter(LeadersConfig::refreshSeconds),
-        TimeCodecs.ZONE.optionalFieldOf("timezone", ZoneId.systemDefault()).forGetter(LeadersConfig::timezone),
+        TimeCodecs.ZONE.fieldOf("timezone").forGetter(LeadersConfig::timezone),
         Announcement.CODEC.fieldOf("announcement").forGetter(LeadersConfig::announcement),
         PeriodAnnouncement.CODEC.fieldOf("period_announcement").forGetter(LeadersConfig::periodAnnouncement),
         Period.CODEC.listOf().validate(periods -> uniqueIds(periods, Period::id))
@@ -55,6 +55,13 @@ public record LeadersConfig(
 
     public Optional<Category> category(String id) {
         return categories.stream().filter(category -> category.id().equals(id)).findFirst();
+    }
+
+    /**
+     * Whether any category counts the stat, by its name (see {@link StatSelection#matches}).
+     */
+    public boolean counts(String stat) {
+        return categories.stream().anyMatch(category -> category.stats().matches(stat));
     }
 
     /**

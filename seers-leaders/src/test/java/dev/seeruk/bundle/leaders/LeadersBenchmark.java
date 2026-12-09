@@ -61,7 +61,7 @@ public class LeadersBenchmark {
             // A tenth of each player's stats have gone up since the month started
             final var stats = SyntheticStats.later(atStart, 10);
             final var totals = statTotals(config.categoriesIn("monthly"));
-            Benchmark.time("leaders.rank_monthly." + players + "_players", () -> rank(totals.sumSince(stats, atStart)));
+            Benchmark.time("leaders.rank_monthly." + players + "_players", () -> rank(totals.sumSince(stats, atStart, Map.of())));
         }
     }
 }

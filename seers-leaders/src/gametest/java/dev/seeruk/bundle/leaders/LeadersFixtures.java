@@ -1,5 +1,6 @@
 package dev.seeruk.bundle.leaders;
 
+import dev.seeruk.bundle.core.api.StatEvents;
 import dev.seeruk.bundle.core.stats.StatSelection;
 import dev.seeruk.bundle.core.stats.StatUnit;
 import dev.seeruk.bundle.core.testing.EventLog;
@@ -59,6 +60,9 @@ public final class LeadersFixtures implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        // The server's config doesn't count tests' objectives, so their resets are recorded here
+        StatEvents.STATS_RESETTING.register((server, resets) ->
+            Periods.recordResets(server, resets, name -> name.startsWith("scoreboard:periods_")));
         // Before the logs, so the logs show the failure doesn't stop later listeners
         LeaderEvents.CHANGED.register((server, change) -> failIfFailing(change.category()));
         LeaderEvents.CHANGED.register((server, change) ->
@@ -136,8 +140,8 @@ public final class LeadersFixtures implements ModInitializer {
     }
 
     /**
-     * A config with the given periods, each with one category of the same name in it, as in
-     * {@link #periodConfig}.
+     * A config with the given periods, each with one category of the same name in it,
+     * as in {@link #periodConfig}.
      */
     public static LeadersConfig periodsConfig(List<String> periods, Objective objective, Schedule schedule) {
         return periodsConfig(periods, objective, schedule, true);

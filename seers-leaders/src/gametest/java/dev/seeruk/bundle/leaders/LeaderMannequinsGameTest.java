@@ -216,7 +216,7 @@ public class LeaderMannequinsGameTest {
             new RemoveResult.NotLookingAtLeaderMannequin(),
             "result"
         );
-        helper.assertTrue(!mannequin.isRemoved(), "Mannequin was removed");
+        helper.assertFalse(mannequin.isRemoved(), "Mannequin was removed");
         helper.succeed();
     }
 
@@ -372,7 +372,7 @@ public class LeaderMannequinsGameTest {
                 100
             );
 
-            helper.assertTrue(!hurt, "Mannequin was hurt");
+            helper.assertFalse(hurt, "Mannequin was hurt");
             helper.assertTrue(mannequin.isAlive(), "Mannequin died");
         } finally {
             server.getScoreboard().removeObjective(objective);
