@@ -27,9 +27,6 @@ public final class BarrelSwap implements PlayerAwareSwap {
 
         final var level = player.level();
         final var forceOpen = !LockedBlocks.isLocked(level, pos);
-        if (!forceOpen) {
-            LockedBlocks.unlock(level, pos);
-        }
 
         // A barrel that's no longer forced open stays open while someone's still using it
         final var inUse = level.getBlockEntity(pos) instanceof BarrelBlockEntity barrel
@@ -38,7 +35,7 @@ public final class BarrelSwap implements PlayerAwareSwap {
         final var state = input.state().setValue(BarrelBlock.OPEN, forceOpen || inUse);
         final var result = SwapResult.changed(state, "forced open", String.valueOf(forceOpen));
 
-        return Optional.of(forceOpen ? result.locked() : result);
+        return Optional.of(forceOpen ? result.locked() : result.unlocked());
     }
 
     /**

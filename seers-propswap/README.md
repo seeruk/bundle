@@ -26,7 +26,8 @@ the real debug stick.
 
 Changed blocks are locked in place, so they don't get undone as soon as something next to them
 updates (the debug stick's biggest annoyance...). The lock is cleared when the block is broken or
-replaced.
+replaced by a different block. A block replaced by the same kind of block (e.g. with `/setblock`)
+keeps its lock.
 
 If you don't use PropSwap for 5 minutes, it'll turn itself off. When you log into a server it
 will be disabled to begin with, and won't remember if you previously had it enabled. This is
@@ -38,6 +39,9 @@ to determine what to ignore while PropSwap is enabled. It also knows which block
 placing blocks next to them doesn't make them flicker either.
 
 **Note:** Vanilla clients can still connect, and use PropSwap, without the client-side mod.
+
+Players can only PropSwap blocks they could break and place, so claims from mods that support
+Patbox's [Common Protection API][2] are respected. The API is bundled with PropSwap.
 
 ### Config
 
@@ -135,3 +139,4 @@ Objectives can be removed while the server is running, but will be recreated on 
 Removing an objective will reset it for all players.
 
 [1]: https://placeholders.pb4.eu/user/text-format/
+[2]: https://github.com/Patbox/common-protection-api

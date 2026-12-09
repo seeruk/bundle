@@ -22,7 +22,7 @@ public class BarrelSwapGameTest {
         use(helper, player, Direction.NORTH);
 
         helper.assertValueEqual(helper.getBlockState(POS).getValue(BarrelBlock.FACING), Direction.NORTH, "facing");
-        helper.assertTrue(!isLocked(helper), "Rotated barrel was locked");
+        helper.assertFalse(isLocked(helper), "Rotated barrel was locked");
         helper.succeed();
     }
 
@@ -54,7 +54,7 @@ public class BarrelSwapGameTest {
         use(helper, player);
 
         helper.assertValueEqual(helper.getBlockState(POS).getValue(BarrelBlock.OPEN), false, "open");
-        helper.assertTrue(!isLocked(helper), "Barrel was still locked");
+        helper.assertFalse(isLocked(helper), "Barrel was still locked");
         helper.succeed();
     }
 

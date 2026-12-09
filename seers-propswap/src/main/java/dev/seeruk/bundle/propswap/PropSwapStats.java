@@ -10,8 +10,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import static dev.seeruk.bundle.propswap.SeersPropSwap.MOD_ID;
 
 /**
- * Keeps per-player PropSwap statistics in Vanilla scoreboard objectives (see
- * {@link ScoreboardStat}).
+ * Keeps per-player PropSwap statistics in Vanilla scoreboard objectives
+ * (see {@link ScoreboardStat}).
  */
 public final class PropSwapStats {
     public static final String SWAPPED_OBJECTIVE = "blocks_swapped";

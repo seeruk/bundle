@@ -10,8 +10,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Clears a lock when its block is replaced, however that happens (breaking, pistons, explosions,
- * commands, etc.).
+ * Clears a lock when its block is replaced by a different block, however that happens (breaking,
+ * pistons, explosions, commands, etc.).
  */
 @Mixin(LevelChunk.class)
 abstract class LevelChunkMixin {

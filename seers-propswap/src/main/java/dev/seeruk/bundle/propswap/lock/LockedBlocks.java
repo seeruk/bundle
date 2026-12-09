@@ -23,8 +23,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * A per-chunk store of which blocks PropSwap has locked. Locks are only needed for PropSwaps where
- * the affected block would be updated by a neighbouring block. The actual locking logic is handled
- * by the mod's mixins.
+ * the affected block would be updated by a neighbouring block.
  */
 public final class LockedBlocks {
     private static final Codec<LongSet> CODEC = Codec.LONG_STREAM.xmap(
@@ -111,6 +110,8 @@ public final class LockedBlocks {
             return;
         }
 
+        // TODO: A block replaced by the same kind of block (e.g. with `/setblock`) keeps its lock,
+        // as this can't tell that apart from a swap or a neighbour's update. Look into a way to.
         if (isLocked(chunk, pos)) {
             if (!chunk.getBlockState(pos).is(state.getBlock())) {
                 unlock(chunk, pos);

@@ -10,7 +10,7 @@ import java.util.List;
 
 import static dev.seeruk.bundle.core.testing.TestCommands.execute;
 import static dev.seeruk.bundle.core.testing.TestPlayers.player;
-import static dev.seeruk.bundle.core.testing.TestPlayers.systemMessages;
+import static dev.seeruk.bundle.core.testing.TestPlayers.takeSystemMessages;
 
 public class PropSwapCommandGameTest {
     @GameTest
@@ -39,7 +39,7 @@ public class PropSwapCommandGameTest {
         helper.assertTrue(PropSwapMode.isEnabled(player), "PropSwap wasn't enabled");
 
         helper.assertValueEqual(execute(helper, player, PropSwapCommand.NAME), 1, "disable result");
-        helper.assertTrue(!PropSwapMode.isEnabled(player), "PropSwap wasn't disabled");
+        helper.assertFalse(PropSwapMode.isEnabled(player), "PropSwap wasn't disabled");
 
         helper.succeed();
     }
@@ -53,7 +53,7 @@ public class PropSwapCommandGameTest {
         dispatcher.execute(PropSwapCommand.NAME, player.createCommandSourceStack());
         dispatcher.execute(PropSwapCommand.NAME, player.createCommandSourceStack());
 
-        helper.assertValueEqual(systemMessages(player), List.of("PropSwap enabled", "PropSwap disabled"), "replies");
+        helper.assertValueEqual(takeSystemMessages(player), List.of("PropSwap enabled", "PropSwap disabled"), "replies");
         helper.succeed();
     }
 

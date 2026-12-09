@@ -3,7 +3,6 @@ package dev.seeruk.bundle.propswap.swap;
 import dev.seeruk.bundle.propswap.lock.LockedBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.AbstractBedBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -33,16 +32,21 @@ public final class BedSwap implements PlayerAwareSwap {
 
         final var state = input.state();
         final var bed = state.getBlock().asItem();
-        if (!player.hasInfiniteMaterials() && !take(player, bed)) {
+        if (!player.hasInfiniteMaterials() && !player.getInventory().contains(stack -> stack.is(bed))) {
             return Optional.of(new SwapResult(state, new SwapMessage.BedNeeded(bed)));
+        }
+
+        var result = new SwapResult(state, new SwapMessage.BedSplit()).locked();
+        if (!player.hasInfiniteMaterials()) {
+            result = result.costing(bed);
         }
 
         final var partner = pos.relative(AbstractBedBlock.getConnectedDirection(state));
         if (level.getBlockState(partner).is(state.getBlock())) {
-            LockedBlocks.lock(level, partner);
+            result = result.alsoLocking(partner);
         }
 
-        return Optional.of(new SwapResult(state, new SwapMessage.BedSplit()).locked());
+        return Optional.of(result);
     }
 
     /**
@@ -67,18 +71,5 @@ public final class BedSwap implements PlayerAwareSwap {
         }
 
         return LockedBlocks.wasLocked(level, pos) ? state.setValue(AbstractBedBlock.PART, BedPart.HEAD) : state;
-    }
-
-    private static boolean take(Player player, Item item) {
-        final var inventory = player.getInventory();
-        for (var slot = 0; slot < inventory.getContainerSize(); slot++) {
-            final var stack = inventory.getItem(slot);
-            if (stack.is(item)) {
-                stack.shrink(1);
-                return true;
-            }
-        }
-
-        return false;
     }
 }

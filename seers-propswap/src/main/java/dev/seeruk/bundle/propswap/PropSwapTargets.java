@@ -1,13 +1,14 @@
 package dev.seeruk.bundle.propswap;
 
 import dev.seeruk.bundle.propswap.swap.Swaps;
+import eu.pb4.common.protection.api.CommonProtection;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * Whether PropSwap should act on a block, worked out the same way on the server and the client.
+ * Whether PropSwap should act on a block, on the server or the client.
  */
 public final class PropSwapTargets {
     private PropSwapTargets() {}
@@ -20,11 +21,16 @@ public final class PropSwapTargets {
     }
 
     /**
-     * {@link #supports}, plus the checks Vanilla makes before a player can change a block.
+     * {@link #supports}, plus whether the player can build, and whether protection mods (e.g.
+     * claims) let them break and place blocks there. Changing a block is treated as breaking it
+     * and placing it again, so a claim that allows only one of them doesn't allow PropSwapping.
+     * Protection mods usually only protect blocks on the server, so on the client this can allow
+     * what the server then refuses.
      */
-    public static boolean allowed(Player player, ItemStack stack, BlockState state, BlockHitResult hit) {
+    public static boolean allowed(Player player, ItemStack stack, BlockState state, BlockPos pos) {
         return supports(stack, state)
             && player.mayBuild()
-            && player.mayUseItemAt(hit.getBlockPos(), hit.getDirection(), stack);
+            && CommonProtection.canBreakBlock(player.level(), pos, player.nameAndId(), player)
+            && CommonProtection.canPlaceBlock(player.level(), pos, player.nameAndId(), player);
     }
 }

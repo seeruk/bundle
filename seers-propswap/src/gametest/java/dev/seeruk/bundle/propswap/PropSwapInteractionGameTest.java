@@ -2,19 +2,26 @@ package dev.seeruk.bundle.propswap;
 
 import dev.seeruk.bundle.core.testing.EventLog;
 import dev.seeruk.bundle.propswap.api.PropSwapEvents;
+import eu.pb4.common.protection.api.CommonProtection;
+import eu.pb4.common.protection.api.ProtectionProvider;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.players.NameAndId;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.AbstractFurnaceBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 
@@ -24,6 +31,7 @@ import static dev.seeruk.bundle.propswap.PropSwapFixtures.use;
 
 public class PropSwapInteractionGameTest {
     private static final EventLog<Swapped> EVENTS = new EventLog<>();
+    private static final Identifier PROTECTION = SeersPropSwap.id("test_protection");
 
     static {
         PropSwapEvents.SWAPPED.register((player, level, pos, original, swapped) ->
@@ -96,6 +104,18 @@ public class PropSwapInteractionGameTest {
     }
 
     @GameTest
+    public void doesNothingWhereOnlyBreakingIsAllowed(GameTestHelper helper) {
+        assertNotSwappedWhereProtected(helper, true, false);
+        helper.succeed();
+    }
+
+    @GameTest
+    public void doesNothingWhereOnlyPlacingIsAllowed(GameTestHelper helper) {
+        assertNotSwappedWhereProtected(helper, false, true);
+        helper.succeed();
+    }
+
+    @GameTest
     public void doesNothingForSpectators(GameTestHelper helper) {
         final var player = player(helper, Items.IRON_PICKAXE);
         player.setGameMode(GameType.SPECTATOR);
@@ -105,6 +125,40 @@ public class PropSwapInteractionGameTest {
     }
 
     private record Swapped(Player player, BlockPos pos, BlockState original, BlockState swapped) {}
+
+    // Checks the block can't be swapped where a claim protects it, with `canBreak` and `canPlace`
+    // saying whether the claim allows breaking it and placing there
+    private static void assertNotSwappedWhereProtected(GameTestHelper helper, boolean canBreak, boolean canPlace) {
+        final var player = player(helper, Items.IRON_PICKAXE);
+        final var protectedPos = helper.absolutePos(POS);
+        CommonProtection.register(PROTECTION, new ProtectionProvider() {
+            @Override
+            public boolean isProtected(Level level, BlockPos pos) {
+                return pos.equals(protectedPos);
+            }
+
+            @Override
+            public boolean isAreaProtected(Level level, AABB area) {
+                return area.contains(Vec3.atCenterOf(protectedPos));
+            }
+
+            @Override
+            public boolean canBreakBlock(Level level, BlockPos pos, NameAndId profile, Player player) {
+                return canBreak || !pos.equals(protectedPos);
+            }
+
+            @Override
+            public boolean canPlaceBlock(Level level, BlockPos pos, NameAndId profile, Player player) {
+                return canPlace || !pos.equals(protectedPos);
+            }
+        });
+
+        try {
+            assertNotSwapped(helper, player, Blocks.FURNACE);
+        } finally {
+            CommonProtection.remove(PROTECTION);
+        }
+    }
 
     private static List<Swapped> eventsFor(Player player) {
         return EVENTS.matching(event -> event.player() == player);

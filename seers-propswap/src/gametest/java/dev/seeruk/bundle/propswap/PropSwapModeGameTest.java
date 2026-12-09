@@ -8,7 +8,7 @@ import net.minecraft.world.item.Items;
 import java.util.List;
 
 import static dev.seeruk.bundle.propswap.PropSwapFixtures.MESSAGES;
-import static dev.seeruk.bundle.core.testing.TestPlayers.systemMessages;
+import static dev.seeruk.bundle.core.testing.TestPlayers.takeSystemMessages;
 import static dev.seeruk.bundle.propswap.PropSwapFixtures.player;
 
 public class PropSwapModeGameTest {
@@ -21,7 +21,7 @@ public class PropSwapModeGameTest {
         helper.assertTrue(PropSwapMode.isEnabled(player), "Turned off too early");
 
         PropSwapMode.expireIfIdle(player, now + PropSwapMode.IDLE_TICKS, MESSAGES);
-        helper.assertTrue(!PropSwapMode.isEnabled(player), "Didn't turn off");
+        helper.assertFalse(PropSwapMode.isEnabled(player), "Didn't turn off");
         helper.succeed();
     }
 
@@ -34,7 +34,7 @@ public class PropSwapModeGameTest {
         PropSwapMode.expireIfIdle(player, helper.getLevel().getServer().getTickCount() + PropSwapMode.IDLE_TICKS, MESSAGES);
 
         helper.assertValueEqual(
-            systemMessages(player),
+            takeSystemMessages(player),
             List.of("PropSwap disabled after 5 minutes without use"),
             "messages"
         );
@@ -48,7 +48,7 @@ public class PropSwapModeGameTest {
 
         PropSwapMode.touch(player);
 
-        helper.assertTrue(!PropSwapMode.isEnabled(player), "Using it enabled it");
+        helper.assertFalse(PropSwapMode.isEnabled(player), "Using it enabled it");
         helper.succeed();
     }
 }

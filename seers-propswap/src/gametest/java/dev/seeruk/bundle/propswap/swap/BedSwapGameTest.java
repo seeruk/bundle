@@ -36,7 +36,7 @@ public class BedSwapGameTest {
         placeBed(helper, Blocks.BED.pick(DyeColor.RED));
 
         helper.assertValueEqual(use(helper, player), InteractionResult.SUCCESS, "result without a red bed");
-        helper.assertTrue(!isLocked(helper, POS), "Split without a red bed");
+        helper.assertFalse(isLocked(helper, POS), "Split without a red bed");
 
         player.getInventory().add(new ItemStack(RED_BED));
         use(helper, player);

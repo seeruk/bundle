@@ -51,7 +51,7 @@ public class SeersPropSwapClient implements ClientModInitializer {
         }
 
         final var state = level.getBlockState(hit.getBlockPos());
-        if (!PropSwapTargets.allowed(player, player.getItemInHand(hand), state, hit)) {
+        if (!PropSwapTargets.allowed(player, player.getItemInHand(hand), state, hit.getBlockPos())) {
             return InteractionResult.PASS;
         }
         return InteractionResult.SUCCESS;

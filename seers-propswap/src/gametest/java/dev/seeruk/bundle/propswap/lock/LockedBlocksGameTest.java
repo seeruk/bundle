@@ -4,11 +4,14 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CrossCollisionBlock;
 import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.piston.PistonBaseBlock;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.StairsShape;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 
@@ -75,12 +78,45 @@ public class LockedBlocksGameTest {
         use(helper, player, Direction.NORTH);
 
         helper.setBlock(POS, Blocks.AIR);
-        helper.assertTrue(!isLocked(helper), "Lock wasn't cleared");
+        helper.assertFalse(isLocked(helper), "Lock wasn't cleared");
 
         helper.setBlock(POS, Blocks.OAK_FENCE);
         helper.setBlock(POS.east(), Blocks.STONE);
         helper.assertValueEqual(helper.getBlockState(POS).getValue(CrossCollisionBlock.EAST), true, "east connection");
         helper.succeed();
+    }
+
+    @GameTest
+    public void lockClearsWhenBlockIsBlownUp(GameTestHelper helper) {
+        final var player = player(helper, Items.IRON_AXE);
+        helper.setBlock(POS, Blocks.OAK_FENCE);
+        use(helper, player, Direction.NORTH);
+
+        final var center = Vec3.atCenterOf(helper.absolutePos(POS));
+        helper.getLevel().explode(null, center.x, center.y, center.z, 2, Level.ExplosionInteraction.TNT);
+
+        helper.assertBlockNotPresent(Blocks.OAK_FENCE, POS);
+        helper.assertFalse(isLocked(helper), "Lock wasn't cleared");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void lockClearsWhenBlockIsPushedByAPiston(GameTestHelper helper) {
+        final var player = player(helper, Items.IRON_AXE);
+        helper.setBlock(POS, Blocks.OAK_FENCE);
+        use(helper, player, Direction.NORTH);
+
+        helper.setBlock(POS.west(), Blocks.PISTON.defaultBlockState().setValue(PistonBaseBlock.FACING, Direction.EAST));
+        helper.setBlock(POS.west().below(), Blocks.REDSTONE_BLOCK);
+
+        helper.succeedWhen(() -> {
+            helper.assertBlockPresent(Blocks.OAK_FENCE, POS.east());
+            helper.assertFalse(isLocked(helper), "Lock wasn't cleared");
+            helper.assertFalse(
+                LockedBlocks.isLocked(helper.getLevel(), helper.absolutePos(POS.east())),
+                "Lock moved with the block"
+            );
+        });
     }
 
     @GameTest
@@ -90,7 +126,7 @@ public class LockedBlocksGameTest {
 
         use(helper, player);
 
-        helper.assertTrue(!isLocked(helper), "Furnace was locked");
+        helper.assertFalse(isLocked(helper), "Furnace was locked");
         helper.succeed();
     }
 
@@ -103,7 +139,7 @@ public class LockedBlocksGameTest {
 
         use(helper, player, Direction.NORTH);
 
-        helper.assertTrue(!isLocked(helper), "Wall was locked");
+        helper.assertFalse(isLocked(helper), "Wall was locked");
         helper.succeed();
     }
 
