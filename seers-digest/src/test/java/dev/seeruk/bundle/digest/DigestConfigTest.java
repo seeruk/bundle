@@ -7,7 +7,6 @@ import dev.seeruk.bundle.core.config.ModConfig;
 import dev.seeruk.bundle.core.stats.StatUnit;
 import org.junit.jupiter.api.Test;
 
-import java.time.ZoneId;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -23,6 +22,7 @@ public class DigestConfigTest {
     // A config with everything it needs, with the given settings replacing those
     private static DataResult<DigestConfig> parse(Map<String, Object> settings) {
         final var config = new HashMap<String, Object>(Map.of(
+            "timezone", "UTC",
             "schedule", SCHEDULE,
             "night_hours", NIGHT,
             "groups", List.of()
@@ -41,15 +41,11 @@ public class DigestConfigTest {
     }
 
     @Test
-    void readsTheTimeZone() {
-        // It's optional, and left out of the shipped config, so a mistake in its key isn't caught
-        // by reading that
-        assertEquals(ZoneId.of("Europe/London"), parse(Map.of("timezone", "Europe/London")).getOrThrow().timezone());
-    }
+    void requiresATimeZone() {
+        // So the schedule never depends on the time zone of the machine the server's on
+        final var config = Map.of("schedule", SCHEDULE, "night_hours", NIGHT, "groups", List.of());
 
-    @Test
-    void defaultsToTheServersTimeZone() {
-        assertEquals(ZoneId.systemDefault(), parse(Map.of()).getOrThrow().timezone());
+        assertTrue(DigestConfig.CODEC.parse(JavaOps.INSTANCE, config).isError());
     }
 
     @Test

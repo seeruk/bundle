@@ -9,6 +9,7 @@ import dev.seeruk.bundle.digest.SeersDigest;
 import dev.seeruk.bundle.digest.book.DigestBooks;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -17,6 +18,7 @@ import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.npc.villager.VillagerProfession;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.trading.Merchant;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.item.trading.MerchantOffers;
@@ -90,6 +92,16 @@ public final class DigestShops {
 
         makeJobless(found.get());
         return new RemoveResult.Removed(found.get());
+    }
+
+    /**
+     * Whether a player using a shop villager while holding the item opens its shop. Like Vanilla's
+     * villagers, a name tag with a name names it instead, a villager spawn egg makes a baby
+     * villager, and a sleeping one doesn't trade.
+     */
+    public static boolean opensWhenUsed(Villager villager, ItemStack held) {
+        final var namesIt = held.is(Items.NAME_TAG) && held.has(DataComponents.CUSTOM_NAME);
+        return !namesIt && !held.is(Items.VILLAGER_SPAWN_EGG) && !villager.isSleeping();
     }
 
     /**

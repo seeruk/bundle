@@ -30,7 +30,7 @@ public record DigestConfig(
     List<Comparison> comparisons
 ) {
     public static final Codec<DigestConfig> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-        TimeCodecs.ZONE.optionalFieldOf("timezone", ZoneId.systemDefault()).forGetter(DigestConfig::timezone),
+        TimeCodecs.ZONE.fieldOf("timezone").forGetter(DigestConfig::timezone),
         Schedule.CODEC.fieldOf("schedule").forGetter(DigestConfig::schedule),
         NightHours.CODEC.fieldOf("night_hours").forGetter(DigestConfig::nightHours),
         StatGroup.CODEC.listOf()
@@ -42,6 +42,13 @@ public record DigestConfig(
             .optionalFieldOf("comparisons", List.of())
             .forGetter(DigestConfig::comparisons)
     ).apply(instance, DigestConfig::new));
+
+    /**
+     * Whether any group counts the stat, by its name (see {@link StatSelection#matches}).
+     */
+    public boolean counts(String stat) {
+        return groups.stream().anyMatch(group -> group.stats().matches(stat));
+    }
 
     private static <T> DataResult<List<T>> uniqueIds(List<T> items, Function<T, String> id, String kind) {
         final var ids = new HashSet<String>();

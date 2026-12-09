@@ -93,8 +93,8 @@ public final class DigestBooks {
     }
 
     /**
-     * A copy of the issue without its pages, so it's small, but with its number (see
-     * {@link #issueOf}).
+     * A copy of the issue without its pages, so it's small, but with its number
+     * (see {@link #issueOf}).
      */
     public static ItemStack light(IssueSummary issue) {
         final var stack = stack(content(numbered(issue.title(), issue.number()), issue.author(), List.of()));

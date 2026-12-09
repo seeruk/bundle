@@ -1,6 +1,7 @@
 package dev.seeruk.bundle.digest;
 
 import dev.seeruk.bundle.core.api.PlayerEvents;
+import dev.seeruk.bundle.core.api.StatEvents;
 import dev.seeruk.bundle.core.config.ConfigException;
 import dev.seeruk.bundle.core.config.ModConfig;
 import dev.seeruk.bundle.core.stats.AllPlayerStats;
@@ -89,6 +90,7 @@ public class SeersDigest implements ModInitializer {
         // Vanilla pauses an empty server, so the issue only counts what happened before they joined
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
             ISSUE_CHECK.run(() -> schedule.publishIfDue(server)));
+        StatEvents.STATS_RESETTING.register(schedule::recordResets);
 
         DigestEvents.PUBLISHED.register((server, issue) ->
             IssueAnnouncements.announcePublished(server, distribution, issue));
@@ -161,7 +163,7 @@ public class SeersDigest implements ModInitializer {
             return InteractionResult.PASS;
         }
         final var shop = DigestShops.shop(villager, distribution);
-        if (shop.isEmpty()) {
+        if (shop.isEmpty() || !DigestShops.opensWhenUsed(villager, player.getItemInHand(hand))) {
             return InteractionResult.PASS;
         }
 

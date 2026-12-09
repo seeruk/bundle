@@ -89,8 +89,8 @@ public final class DigestFixtures implements ModInitializer {
     }
 
     /**
-     * Like {@link #config(Objective)}, but with its group called {@code group}, e.g.
-     * {@link #FAILING_GROUP}.
+     * Like {@link #config(Objective)}, but with its group called {@code group},
+     * e.g. {@link #FAILING_GROUP}.
      */
     public static DigestConfig config(Objective objective, String group) {
         return config(List.of(new StatGroup(
@@ -189,16 +189,16 @@ public final class DigestFixtures implements ModInitializer {
     }
 
     /**
-     * Forgets the issue's book, as if the server stopped before it was saved (see
-     * {@link Archive#forgetBook}).
+     * Forgets the issue's book, as if the server stopped before it was saved
+     * (see {@link Archive#forgetBook}).
      */
     public static void forgetBook(GameTestHelper helper, int number) {
         Archive.forgetBook(helper.getLevel().getServer(), number);
     }
 
     /**
-     * Forgets the issue's summary, as if the server crashed while saving it (see
-     * {@link Archive#forgetSummary}).
+     * Forgets the issue's summary, as if the server crashed while saving it
+     * (see {@link Archive#forgetSummary}).
      */
     public static void forgetSummary(GameTestHelper helper, int number) {
         Archive.forgetSummary(helper.getLevel().getServer(), number);

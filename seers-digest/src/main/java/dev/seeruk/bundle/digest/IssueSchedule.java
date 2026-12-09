@@ -1,6 +1,7 @@
 package dev.seeruk.bundle.digest;
 
 import com.google.common.base.Suppliers;
+import dev.seeruk.bundle.core.api.StatEvents.StatReset;
 import dev.seeruk.bundle.core.stats.AllPlayerStats;
 import dev.seeruk.bundle.core.stats.StatPeriods;
 import dev.seeruk.bundle.digest.api.DigestEvents;
@@ -107,6 +108,14 @@ public final class IssueSchedule {
         publish(server, (stats, ending) -> PERIODS.endIfDue(
             server, period, config.schedule(), clock, stats, ending
         ));
+    }
+
+    /**
+     * Saves what the stats being reset have counted in the issue, if any group counts them, so
+     * the issue keeps what they counted (see {@link StatPeriods#recordResets}).
+     */
+    public void recordResets(MinecraftServer server, Map<UUID, Map<String, StatReset>> resetting) {
+        PERIODS.recordResets(server, resetting, config::counts);
     }
 
     /**

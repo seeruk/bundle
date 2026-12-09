@@ -7,6 +7,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.LecternMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -187,6 +188,21 @@ public class DigestLecternsGameTest {
         open(helper, player, 1).clickMenuButton(player, LecternMenu.BUTTON_TAKE_BOOK);
 
         helper.assertValueEqual(books(player), 2, "copies");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void theBooksSlotCantBeClickedOn(GameTestHelper helper) {
+        final var player = playerFacingLectern(helper);
+        DigestLecterns.mark(player, book());
+        publish(helper, player);
+
+        final var menu = open(helper, player, 1);
+        menu.clicked(0, 0, ContainerInput.PICKUP, player);
+        menu.clicked(0, 0, ContainerInput.QUICK_MOVE, player);
+
+        helper.assertValueEqual(books(player), 0, "copies");
+        helper.assertTrue(menu.getCarried().isEmpty(), "Player picked up the book");
         helper.succeed();
     }
 

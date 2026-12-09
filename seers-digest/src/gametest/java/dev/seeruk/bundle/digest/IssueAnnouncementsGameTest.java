@@ -10,7 +10,7 @@ import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 
 import static dev.seeruk.bundle.core.testing.TestPlayers.player;
-import static dev.seeruk.bundle.core.testing.TestPlayers.systemMessages;
+import static dev.seeruk.bundle.core.testing.TestPlayers.takeSystemMessages;
 import static dev.seeruk.bundle.digest.DigestFixtures.distribution;
 
 public class IssueAnnouncementsGameTest {
@@ -32,7 +32,7 @@ public class IssueAnnouncementsGameTest {
         IssueAnnouncements.announcePublished(helper.getLevel().getServer(), distribution(1, true), issue);
 
         final var expected = "Test Digest #" + issue.number() + " is out";
-        helper.assertTrue(systemMessages(player).contains(expected), "Not announced: " + expected);
+        helper.assertTrue(takeSystemMessages(player).contains(expected), "Not announced: " + expected);
         helper.succeed();
     }
 
@@ -44,7 +44,7 @@ public class IssueAnnouncementsGameTest {
         IssueAnnouncements.announcePublished(helper.getLevel().getServer(), distribution(1, false), issue);
 
         final var expected = "Test Digest #" + issue.number() + " is out";
-        helper.assertFalse(systemMessages(player).contains(expected), "Announced anyway");
+        helper.assertFalse(takeSystemMessages(player).contains(expected), "Announced anyway");
         helper.succeed();
     }
 }

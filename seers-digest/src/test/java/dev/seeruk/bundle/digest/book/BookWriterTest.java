@@ -592,6 +592,20 @@ public class BookWriterTest {
     }
 
     @Test
+    void leavesOutComparisonsForAGroupTheLastIssueDidntHave() {
+        // As if `miner` was added to the config since issue 1 was published
+        final var book = book(fixed(
+            "[\"${miner.total|change} more than last time\"]",
+            "[\"${previous.miner.total} last time\"]",
+            "[\"${miner.total} this time\"]"
+        ));
+
+        final var written = write(mined(2, 150), Optional.of(issue(1, Map.of(), List.of(), Issue.Moments.EMPTY)), book);
+
+        assertEquals(List.of("150 this time"), entries(written));
+    }
+
+    @Test
     void comparesNumbersWithTheConfigsComparisons() {
         final var book = book(fixed("[\"${miner.total|per:pool_volume} pools\"]"));
 

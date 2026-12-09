@@ -120,11 +120,15 @@ public class MomentsGameTest {
         final var team = scoreboard.addPlayerTeam("death-visibility");
         final var victims = new EnumMap<Team.Visibility, ServerPlayer>(Team.Visibility.class);
 
+        // Every victim joins first, as joining can start a new issue, which forgets pending moments
+        for (final var visibility : Team.Visibility.values()) {
+            victims.put(visibility, player(helper));
+        }
+
         try {
             for (final var visibility : Team.Visibility.values()) {
                 team.setDeathMessageVisibility(visibility);
-                final var victim = player(helper);
-                victims.put(visibility, victim);
+                final var victim = victims.get(visibility);
                 scoreboard.addPlayerToTeam(victim.getScoreboardName(), team);
                 kill(helper, victim, level.damageSources().cactus());
             }

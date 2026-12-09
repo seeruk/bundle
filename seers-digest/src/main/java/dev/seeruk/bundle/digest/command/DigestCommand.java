@@ -34,6 +34,7 @@ import net.minecraft.world.item.ItemStack;
 
 import java.time.Clock;
 import java.time.ZoneId;
+import java.util.List;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
@@ -46,6 +47,9 @@ import static dev.seeruk.bundle.core.command.CommandReplies.succeedAndBroadcast;
  */
 public final class DigestCommand {
     static final String NAME = "digest";
+
+    // How many issues `list` shows at once
+    static final int PAGE_SIZE = 10;
 
     private static final Predicate<CommandSourceStack> ADMIN = Commands.hasPermission(Commands.LEVEL_GAMEMASTERS);
 
@@ -65,7 +69,13 @@ public final class DigestCommand {
                 .then(Commands.literal("publish")
                     .executes(CommandExecutors.logged(context -> publish(context, schedule))))
                 .then(Commands.literal("list")
-                    .executes(CommandExecutors.logged(context -> list(context, clock))))
+                    .executes(CommandExecutors.logged(context -> list(context, 1, clock)))
+                    .then(Commands.argument("page", IntegerArgumentType.integer(1))
+                        .executes(CommandExecutors.logged(context -> list(
+                            context,
+                            IntegerArgumentType.getInteger(context, "page"),
+                            clock
+                        )))))
                 .then(Commands.literal("book")
                     .executes(CommandExecutors.logged(context -> givePreview(context, config, book, schedule)))
                     .then(Commands.argument("number", IntegerArgumentType.integer(1))
@@ -229,20 +239,50 @@ public final class DigestCommand {
         };
     }
 
-    private static int list(CommandContext<CommandSourceStack> context, Clock clock) {
-        final var issues = Archive.summaries(context.getSource().getServer());
+    // Lists a page of issues, newest first, so the first page has the latest
+    private static int list(CommandContext<CommandSourceStack> context, int page, Clock clock) {
+        final var source = context.getSource();
+        final var issues = Archive.summaries(source.getServer());
         if (issues.isEmpty()) {
-            return succeed(
-                context.getSource(), TextParsers.parseAsTrusted(
-                    "<yellow>No issues have been published yet</yellow>"
-                )
-            );
+            return succeed(source, TextParsers.parseAsTrusted("<yellow>No issues have been published yet</yellow>"));
         }
 
-        final var lines = issues.reversed().stream()
+        final var pages = Math.ceilDiv(issues.size(), PAGE_SIZE);
+        if (page > pages) {
+            return fail(source, TextParsers.parseAsTrusted(
+                "<red>There's no page %d, the last is page %d</red>".formatted(page, pages)
+            ));
+        }
+
+        final var lines = page(issues, page).stream()
             .map(issue -> describe(issue, clock.getZone()))
             .collect(Collectors.joining("\n"));
-        return succeed(context.getSource(), TextParsers.parseAsTrusted(lines));
+        return succeed(source, TextParsers.parseAsTrusted(lines + pageFooter(page, pages)));
+    }
+
+    /**
+     * The issues on a page of {@code list}, newest first.
+     *
+     * @param issues Every issue, oldest first.
+     * @param page   The page, from 1, which must have issues on it.
+     */
+    static List<IssueSummary> page(List<IssueSummary> issues, int page) {
+        final var newestFirst = issues.reversed();
+        final var from = (page - 1) * PAGE_SIZE;
+        return newestFirst.subList(from, Math.min(from + PAGE_SIZE, newestFirst.size()));
+    }
+
+    // e.g. "Page 1 of 3 [Next]", with a link to the next page, or nothing if there's only one
+    private static String pageFooter(int page, int pages) {
+        if (pages == 1) {
+            return "";
+        }
+
+        final var footer = "\n<gray>Page %d of %d</gray>".formatted(page, pages);
+        if (page == pages) {
+            return footer;
+        }
+        return footer + " <aqua><click:run_command:'/%s list %d'>[Next]</click></aqua>".formatted(NAME, page + 1);
     }
 
     // e.g. "#3: 16 to 23 Nov 2026, 12 players (2 new)"

@@ -110,8 +110,8 @@ public final class BookLayout {
 
     /**
      * Lays out the cover, the contents, and the sections. The cover and the contents heading are
-     * cut short to one page. Sections are left out from the end, whole, until the book fits within
-     * {@link #MAX_PAGES}.
+     * cut short to one page. Sections are left out from the end, whole, until the book fits
+     * within {@link #MAX_PAGES}.
      */
     public static LaidOut layOut(WrittenBook book) {
         final var wording = book.wording();

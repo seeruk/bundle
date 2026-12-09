@@ -1,8 +1,9 @@
 # Seer's Digest config. To change a setting, copy it into config.yml in this folder.
 # Anything that's not in config.yml uses the default from this file.
 
-# The time zone the schedule and night hours are in, e.g. Europe/London. Defaults to the server's.
-# timezone: Europe/London
+# The time zone the schedule and night hours are in, e.g. Europe/London. Changing it starts the
+# current issue again, as its schedule comes round at a different moment.
+timezone: UTC
 
 # When each issue is published, covering everything since the one before. It's checked while the
 # server's running, so an issue due while it's stopped is published when it next starts.

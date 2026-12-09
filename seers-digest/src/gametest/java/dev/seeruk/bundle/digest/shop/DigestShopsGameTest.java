@@ -5,6 +5,7 @@ import dev.seeruk.bundle.digest.book.DigestBooks;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityTypes;
@@ -13,6 +14,7 @@ import net.minecraft.world.entity.npc.villager.VillagerProfession;
 import net.minecraft.world.inventory.MerchantMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
 
 import java.util.List;
 import java.util.Optional;
@@ -138,6 +140,30 @@ public class DigestShopsGameTest {
         // The tests' book config isn't the server's, so a match shows it wasn't laid out again
         final var content = menu.getSlot(2).getItem().get(DataComponents.WRITTEN_BOOK_CONTENT);
         helper.assertValueEqual(Optional.ofNullable(content), Archive.book(helper.getLevel().getServer(), number), "book");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void shopsOpenWhenUsedLikeVanillaVillagersTrade(GameTestHelper helper) {
+        final var villager = villager(helper);
+        final var namedTag = new ItemStack(Items.NAME_TAG);
+        namedTag.set(DataComponents.CUSTOM_NAME, Component.literal("Paperboy"));
+
+        helper.assertTrue(DigestShops.opensWhenUsed(villager, ItemStack.EMPTY), "Didn't open with an empty hand");
+        helper.assertTrue(DigestShops.opensWhenUsed(villager, new ItemStack(Items.EMERALD)), "Didn't open with an item");
+        helper.assertTrue(
+            DigestShops.opensWhenUsed(villager, new ItemStack(Items.NAME_TAG)),
+            "Didn't open with a blank name tag"
+        );
+        helper.assertFalse(DigestShops.opensWhenUsed(villager, namedTag), "Opened with a named name tag");
+        helper.assertFalse(
+            DigestShops.opensWhenUsed(villager, new ItemStack(Items.VILLAGER_SPAWN_EGG)),
+            "Opened with a villager spawn egg"
+        );
+
+        helper.setBlock(VILLAGER, Blocks.STRAW_BED);
+        villager.startSleeping(villager.blockPosition());
+        helper.assertFalse(DigestShops.opensWhenUsed(villager, ItemStack.EMPTY), "Opened while sleeping");
         helper.succeed();
     }
 

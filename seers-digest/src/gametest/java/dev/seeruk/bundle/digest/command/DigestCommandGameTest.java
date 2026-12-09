@@ -23,7 +23,7 @@ import static dev.seeruk.bundle.core.testing.TestCommands.adminSource;
 import static dev.seeruk.bundle.core.testing.TestCommands.execute;
 import static dev.seeruk.bundle.core.testing.TestCommands.executeAsAdmin;
 import static dev.seeruk.bundle.core.testing.TestPlayers.player;
-import static dev.seeruk.bundle.core.testing.TestPlayers.systemMessages;
+import static dev.seeruk.bundle.core.testing.TestPlayers.takeSystemMessages;
 import static dev.seeruk.bundle.digest.DigestFixtures.LECTERN;
 import static dev.seeruk.bundle.digest.DigestFixtures.forgetBook;
 import static dev.seeruk.bundle.digest.DigestFixtures.latestIssue;
@@ -83,7 +83,7 @@ public class DigestCommandGameTest {
         // Run without suppressing what it says, so it can be read
         final var dispatcher = helper.getLevel().getServer().getCommands().getDispatcher();
         helper.assertValueEqual(dispatcher.execute(DigestCommand.NAME + " list", adminSource(player)), 1, "result");
-        final var messages = systemMessages(player);
+        final var messages = takeSystemMessages(player);
         helper.assertTrue(
             messages.stream().anyMatch(message -> message.contains("#" + number + ": ")),
             "Issue #" + number + " wasn't listed: " + messages

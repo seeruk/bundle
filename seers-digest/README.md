@@ -66,6 +66,8 @@ To set up a shop, look at a villager and run `/digest shop add <id>`, with a sho
 `distribution.yml`. The villager wears the shop's profession's outfit, keeps its job, and sells the
 shop's range of issues. Each older issue costs more, so old issues become collector's copies. Shop
 villagers otherwise go about their day as usual (and stay shops if they're zombified and cured).
+Like any villager, they can be named with a name tag, make a baby villager when used with a
+villager spawn egg, and don't trade while they're asleep.
 
 An announcement is sent to everyone online when an issue's published. It's worth changing it to say
 where issues can be picked up, if players won't know.
@@ -78,16 +80,17 @@ replace the whole list, so copy any of the defaults you want to keep.
 
 #### config.yml
 
-| Setting       | Default                 | Description                                                    |
-|---------------|-------------------------|----------------------------------------------------------------|
-| `timezone`    | The server's timezone   | The time zone for the schedule and night hours.                |
-| `schedule`    | Sunday at 18:00         | When issues are published (`every`, `on`, and `at`).           |
-| `night_hours` | `00:00` to `06:00`      | When time played counts towards `seers_digest.night_ticks`.    |
-| `groups`      | See `config.dist.yml`   | The stats each issue adds up, named for the book (see below).  |
-| `comparisons` | See `config.dist.yml`   | Things the book can compare totals with (see below).           |
+| Setting       | Default               | Description                                                   |
+|---------------|-----------------------|---------------------------------------------------------------|
+| `timezone`    | `UTC`                 | The time zone for the schedule and night hours.               |
+| `schedule`    | Sunday at 18:00       | When issues are published (`every`, `on`, and `at`).          |
+| `night_hours` | `00:00` to `06:00`    | When time played counts towards `seers_digest.night_ticks`.   |
+| `groups`      | See `config.dist.yml` | The stats each issue adds up, named for the book (see below). |
+| `comparisons` | See `config.dist.yml` | Things the book can compare totals with (see below).          |
 
-`schedule.every` is `day`, `week`, or `month`. `on` is a day of the week, or a day of the month (`1`
-to `31`, or `last`), and `at` is a time, e.g. `"18:00"`.
+`schedule.every` is `day`, `week`, or `month`. `on` is a day of the week, or a day of the month
+(`1` to `31`, or `last`), and `at` is a time, e.g. `"18:00"`. Changing `schedule` or `timezone`
+starts the current issue again from nothing.
 
 #### Groups
 
@@ -101,6 +104,13 @@ Vanilla stats use their scoreboard criterion names (e.g. `minecraft.mined:minecr
 scoreboard objectives are `scoreboard:<objective>`. A `*` matches anything, and a pattern starting
 with `!` leaves out whatever it matches. Each stat is only counted once, however many patterns match
 it. Any mod's scoreboard objectives can be used, e.g. messages sent, from [Seer's Chat][2].
+
+Issues count stats much like Prometheus counts counters. A stat that goes down keeps what it
+counted in the issue, and counts on from its new value. That's a Vanilla stat that goes down (e.g.
+`time_since_death`, when the player dies), or a scoreboard score that's set lower, or removed (with
+its objective, or with `/scoreboard players reset`), which counts on from 0. A stat that goes down
+without the server seeing it (e.g. a file edited while it's stopped) counts up from 0, and what it
+counted before is lost.
 
 The default groups include stats from my other mods: [Seer's AFK][4], [Chat][2], [Disposal][5],
 [Item Text][6], [Nicks][1], [PropSwap][7], and [Resource Zones][8]. You don't need them installed. A
@@ -118,16 +128,16 @@ or objective, e.g. a typo, or an objective from a mod that isn't installed.
 
 #### book.yml
 
-| Setting       | Default               | Description                                                     |
-|---------------|-----------------------|-----------------------------------------------------------------|
-| `title`       | `Seer's Digest`       | The book's name, at most 25 characters.                         |
-| `author`      | `The Editors`         | Who the book is by.                                             |
-| `date_format` | `d MMM yyyy`          | How dates are shown, as a Java date pattern.                    |
-| `cover`       | See `book.dist.yml`   | The cover page's template, and whether it's centred.            |
-| `contents`    | See `book.dist.yml`   | The contents page's title, and each section's clickable entry.  |
-| `continued`   | ` (cont.)`            | Added to a section's title on each page it carries on to.       |
-| `name_hover`  | See `book.dist.yml`   | A nicknamed player's tooltip, with `${username}`.               |
-| `sections`    | See `book.dist.yml`   | The book's sections, in order (see below).                      |
+| Setting       | Default             | Description                                                    |
+|---------------|---------------------|----------------------------------------------------------------|
+| `title`       | `Seer's Digest`     | The book's name, at most 25 characters.                        |
+| `author`      | `The Editors`       | Who the book is by.                                            |
+| `date_format` | `d MMM yyyy`        | How dates are shown, as a Java date pattern.                   |
+| `cover`       | See `book.dist.yml` | The cover page's template, and whether it's centred.           |
+| `contents`    | See `book.dist.yml` | The contents page's title, and each section's clickable entry. |
+| `continued`   | ` (cont.)`          | Added to a section's title on each page it carries on to.      |
+| `name_hover`  | See `book.dist.yml` | A nicknamed player's tooltip, with `${username}`.              |
+| `sections`    | See `book.dist.yml` | The book's sections, in order (see below).                     |
 
 Templates use placeholders like `${issue.number}` or `${miner.total}`, and filters after a `|` to
 format them, e.g. `${explorer.total|per:moon|percent}` for how far everyone travelled as a
@@ -140,23 +150,23 @@ lists every placeholder and filter, with examples.
 Every section has an `id`, a `title`, and optionally `max_pages`. Entries that don't fit are left
 out, and the book has to fit in 100 pages, so later sections are left out first.
 
-| Setting   | Description                                                                       |
-|-----------|-----------------------------------------------------------------------------------|
-| `entries` | For a fixed section, its entries in order, each with its `formats`.               |
-| `list`    | For a list section, the list it shows an entry for each item of (see below).      |
-| `ranking` | Instead of `list`, a group, to list its players highest first.                    |
-| `limit`   | The most items a list section shows.                                              |
-| `intro`   | What a list section says before its items.                                        |
-| `entry`   | How each item is written, which can differ by key in lists that have them.        |
-| `more`    | What a list section says after its items, if any were left out.                   |
+| Setting   | Description                                                                  |
+|-----------|------------------------------------------------------------------------------|
+| `entries` | For a fixed section, its entries in order, each with its `formats`.          |
+| `list`    | For a list section, the list it shows an entry for each item of (see below). |
+| `ranking` | Instead of `list`, a group, to list its players highest first.               |
+| `limit`   | The most items a list section shows.                                         |
+| `intro`   | What a list section says before its items.                                   |
+| `entry`   | How each item is written, which can differ by key in lists that have them.   |
+| `more`    | What a list section says after its items, if any were left out.              |
 
-| List           | Items                                                                    |
-|----------------|--------------------------------------------------------------------------|
-| `deaths`       | Each kind of death each player had, most times first.                    |
-| `advancements` | Each advancement earned, with everyone who earned it, challenges first.  |
-| `firsts`       | Each thing done for the first time on the server.                        |
-| `new_players`  | Each player who's new this issue.                                        |
-| `leaders`      | Each group's leader.                                                     |
+| List           | Items                                                                   |
+|----------------|-------------------------------------------------------------------------|
+| `deaths`       | Each kind of death each player had, most times first.                   |
+| `advancements` | Each advancement earned, with everyone who earned it, challenges first. |
+| `firsts`       | Each thing done for the first time on the server.                       |
+| `new_players`  | Each player who's new this issue.                                       |
+| `leaders`      | Each group's leader.                                                    |
 
 #### distribution.yml
 
@@ -171,16 +181,16 @@ Messages can use any of [Text Placeholder API's formatting][3].
 
 #### Shops
 
-| Setting           | Description                                                                  |
-|-------------------|------------------------------------------------------------------------------|
-| `id`              | The shop's name in `/digest shop add`.                                       |
-| `title`           | The title of the shop's trading screen.                                      |
-| `profession`      | The Vanilla profession whose outfit its villagers wear, e.g. `librarian`.    |
-| `issues.newest`   | The newest issue it sells, counted back from the latest, which is 0.         |
-| `issues.oldest`   | The oldest issue it sells. A shop can sell at most 30 issues.                |
-| `price.item`      | What issues are paid for with, e.g. `minecraft:emerald`.                     |
-| `price.base`      | How many of the item the shop's newest issue costs.                          |
-| `price.per_issue` | How many more each older issue costs, up to two stacks.                      |
+| Setting           | Description                                                               |
+|-------------------|---------------------------------------------------------------------------|
+| `id`              | The shop's name in `/digest shop add`.                                    |
+| `title`           | The title of the shop's trading screen.                                   |
+| `profession`      | The Vanilla profession whose outfit its villagers wear, e.g. `librarian`. |
+| `issues.newest`   | The newest issue it sells, counted back from the latest, which is 0.      |
+| `issues.oldest`   | The oldest issue it sells. A shop can sell at most 30 issues.             |
+| `price.item`      | What issues are paid for with, e.g. `minecraft:emerald`.                  |
+| `price.base`      | How many of the item the shop's newest issue costs.                       |
+| `price.per_issue` | How many more each older issue costs, up to two stacks.                   |
 
 A villager whose shop is removed from the config loses its job.
 
@@ -188,15 +198,15 @@ A villager whose shop is removed from the config loses its job.
 
 Commands are only for admins (permission level 2).
 
-| Command                   | Description                                                              |
-|---------------------------|--------------------------------------------------------------------------|
-| `/digest publish`         | Publishes the current issue now. The next one covers from now.           |
-| `/digest list`            | Lists every issue, with its dates and how many players were active.      |
-| `/digest book [number]`   | Gives you an issue's book, or without a number, a preview of the next.   |
-| `/digest lectern add`     | Makes the empty lectern you're looking at show the latest issue.         |
-| `/digest lectern remove`  | Makes the lectern you're looking at an ordinary lectern again.           |
-| `/digest shop add <id>`   | Makes the villager you're looking at sell issues for the shop.           |
-| `/digest shop remove`     | Makes the shop villager you're looking at an ordinary villager again.    |
+| Command                  | Description                                                                               |
+|--------------------------|-------------------------------------------------------------------------------------------|
+| `/digest publish`        | Publishes the current issue now. The next one covers from now.                            |
+| `/digest list [page]`    | Lists issues, 10 a page, newest first, with their dates and how many players were active. |
+| `/digest book [number]`  | Gives you an issue's book, or without a number, a preview of the next.                    |
+| `/digest lectern add`    | Makes the empty lectern you're looking at show the latest issue.                          |
+| `/digest lectern remove` | Makes the lectern you're looking at an ordinary lectern again.                            |
+| `/digest shop add <id>`  | Makes the villager you're looking at sell issues for the shop.                            |
+| `/digest shop remove`    | Makes the shop villager you're looking at an ordinary villager again.                     |
 
 ### Events
 
@@ -212,22 +222,21 @@ dev.seeruk.bundle.digest.api.DigestEvents.PUBLISHED
 **Callback signature:**
 
 ```java
-void onPublished(MinecraftServer server, Issue issue, String title);
+void onPublished(MinecraftServer server, Issue issue);
 ```
 
-| Parameter | Description                                                                   |
-|-----------|-------------------------------------------------------------------------------|
-| `server`  | The server it was published on.                                               |
-| `issue`   | The issue: its number, dates, each group's results, players, and moments.     |
-| `title`   | The digest's title, from `book.yml`.                                          |
+| Parameter | Description                                                                      |
+|-----------|----------------------------------------------------------------------------------|
+| `server`  | The server it was published on.                                                  |
+| `issue`   | The issue: its number, title, dates, each group's results, players, and moments. |
 
 ### Statistics
 
-| Scoreboard Objective         | Description                                                    |
-|------------------------------|----------------------------------------------------------------|
-| `seers_digest.night_ticks`   | The number of ticks a player has played during `night_hours`.  |
-| `seers_digest.nether_visits` | The number of times a player has gone to the Nether.           |
-| `seers_digest.end_visits`    | The number of times a player has gone to the End.              |
+| Scoreboard Objective         | Description                                                   |
+|------------------------------|---------------------------------------------------------------|
+| `seers_digest.night_ticks`   | The number of ticks a player has played during `night_hours`. |
+| `seers_digest.nether_visits` | The number of times a player has gone to the Nether.          |
+| `seers_digest.end_visits`    | The number of times a player has gone to the End.             |
 
 Objectives can be removed while the server is running, but will be recreated on server restart.
 Removing an objective will reset it for all players.

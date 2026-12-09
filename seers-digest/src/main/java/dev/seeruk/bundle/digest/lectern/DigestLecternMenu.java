@@ -12,6 +12,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.Prediction;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.LecternMenu;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.item.ItemStack;
@@ -95,6 +96,11 @@ public final class DigestLecternMenu extends LecternMenu {
     private Component withNumber(TextTemplate message) {
         return message.format(Map.of("number", Component.literal(String.valueOf(number))));
     }
+
+    // Ignores clicks on the book's slot, which only a modified client can send, so the only way to
+    // take the book is with `BUTTON_TAKE_BOOK`
+    @Override
+    public void clicked(int slotIndex, int buttonNum, @NonNull ContainerInput containerInput, @NonNull Player player) {}
 
     // Keeps the page within the book, as Vanilla's lectern does
     @Override
