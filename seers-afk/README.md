@@ -18,6 +18,11 @@ for that length of time then they're considered AFK and marked as such. AFK stat
 tab list, and a message is broadcast when a players AFK state changes. Players can mark themselves
 as AFK immediately by using the `/afk` command.
 
+Vanilla can also kick idle players, with `player-idle-timeout` in `server.properties` (in minutes,
+and off by default). It uses the same idea of doing something as this mod, so e.g. players being
+carried along by water without pressing any keys are idle. If you turn it on, set it higher than
+`timeout_seconds`, so players are shown as AFK for a while before they're kicked.
+
 ### Config
 
 Settings live in `config/seers-afk/config.yml` (see `config.dist.yml` next to it for every setting,

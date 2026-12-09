@@ -11,6 +11,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerPlayer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -41,12 +42,19 @@ public class SeersAfk implements ModInitializer {
         ServerLifecycleEvents.SERVER_STARTED.register(AfkStats::ensureObjectives);
         ServerTickEvents.END_SERVER_TICK.register(AfkStats::recordAfkTick);
 
-        AfkEvents.STATUS_CHANGED.register((player, isAfk, reason) -> {
-            AfkMessages.announce(player, isAfk, config.messages());
-            TabList.refresh(player);
-            player.level().updateSleepingPlayerList();
-        });
+        AfkEvents.STATUS_CHANGED.register((player, isAfk, reason) ->
+            onStatusChanged(player, isAfk, config.messages()));
 
         LOGGER.info("Initialized");
+    }
+
+    /**
+     * Announces the player's new status, and updates what depends on it, i.e. their name in the
+     * tab list, and whether they're needed to skip the night.
+     */
+    private static void onStatusChanged(ServerPlayer player, boolean isAfk, AfkConfig.Messages messages) {
+        AfkMessages.announce(player, isAfk, messages);
+        TabList.refresh(player);
+        player.level().updateSleepingPlayerList();
     }
 }

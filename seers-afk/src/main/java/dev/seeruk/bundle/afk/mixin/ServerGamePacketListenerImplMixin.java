@@ -5,6 +5,7 @@ import dev.seeruk.bundle.afk.command.AfkCommand;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.minecraft.util.Mth;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -40,7 +41,10 @@ abstract class ServerGamePacketListenerImplMixin {
         )
     )
     private void afk$countLookingAround(ServerboundMovePlayerPacket packet, CallbackInfo ci) {
-        if (packet.hasRotation() && (packet.getYRot(0) != player.getYRot() || packet.getXRot(0) != player.getXRot())) {
+        // The client's yaw isn't wrapped, but the server's is, so e.g. 370° from the client is
+        // the same as the server's 10°. Riding players send their rotation every tick.
+        final var yaw = Mth.wrapDegrees(packet.getYRot(0));
+        if (packet.hasRotation() && (yaw != player.getYRot() || packet.getXRot(0) != player.getXRot())) {
             player.resetLastActionTime();
         }
     }

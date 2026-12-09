@@ -31,6 +31,28 @@ public class ActivityGameTest {
     }
 
     @GameTest
+    public void sameRotationTurnedFullCircleDoesntCount(GameTestHelper helper) {
+        final var player = player(helper);
+        player.setYRot(10); // So adding 360 isn't rounded
+        final var before = player.getLastActionTime();
+
+        // A tick later, so a new action would happen at a different time
+        helper.runAfterDelay(
+            1, () -> {
+                player.connection.handleMovePlayer(new ServerboundMovePlayerPacket.Rot(
+                    370,
+                    player.getXRot(),
+                    true,
+                    false
+                ));
+
+                helper.assertValueEqual(player.getLastActionTime(), before, "last action time");
+                helper.succeed();
+            }
+        );
+    }
+
+    @GameTest
     public void beingMovedDoesntCount(GameTestHelper helper) {
         final var player = player(helper);
         final var before = player.getLastActionTime();
