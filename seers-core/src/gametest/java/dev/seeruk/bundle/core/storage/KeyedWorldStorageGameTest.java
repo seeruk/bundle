@@ -107,4 +107,19 @@ public class KeyedWorldStorageGameTest {
         helper.assertFalse(storage.exists(server, "1"), "Removed key exists");
         helper.succeed();
     }
+
+    @GameTest
+    public void removingWhileSavingLeavesNoFile(GameTestHelper helper) {
+        final var server = helper.getLevel().getServer();
+        final var storage = storage("keyed_removed_while_saving");
+        final var dataStorage = server.overworld().getDataStorage();
+        storage.set(server, "1", "set");
+        final var saving = dataStorage.scheduleSave();
+
+        storage.remove(server, "1");
+        saving.join();
+
+        helper.assertValueEqual(storage.readSaved(server, "1"), Optional.empty(), "saved value");
+        helper.succeed();
+    }
 }

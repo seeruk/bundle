@@ -3,9 +3,12 @@ package dev.seeruk.bundle.core.stats;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.seeruk.bundle.core.SeersCore;
+import dev.seeruk.bundle.core.api.StatEvents;
+import dev.seeruk.bundle.core.api.StatEvents.StatReset;
 import dev.seeruk.bundle.core.storage.WorldStorage;
 import dev.seeruk.bundle.core.time.Schedule;
 import dev.seeruk.bundle.core.time.TimeCodecs;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.server.MinecraftServer;
 
 import java.time.Clock;
@@ -21,6 +24,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
@@ -37,6 +41,15 @@ public final class StatPeriods {
     // its snapshot stands for.
     private static final WorldStorage<Map<String, SavedSchedule>> SCHEDULES = WorldStorage.create(
         SeersCore.MOD_ID, "period_schedules", Codec.unboundedMap(Codec.STRING, SavedSchedule.CODEC), Map::of
+    );
+
+    // The stats that have been reset in each period, with what each counts on top of its value
+    // (see `StatChanges.withResets`), by the period's full ID. Stats that haven't been reset are
+    // left out.
+    private static final WorldStorage<Map<String, Map<UUID, Map<String, Long>>>> RESETS = WorldStorage.create(
+        SeersCore.MOD_ID, "period_resets",
+        Codec.unboundedMap(Codec.STRING, Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.unboundedMap(Codec.STRING, Codec.LONG))),
+        Map::of
     );
 
     // A schedule as a period was started on it. The zone matters as well as the schedule, as it
@@ -199,8 +212,8 @@ public final class StatPeriods {
     }
 
     /**
-     * Each player's stats, counting only what's happened since the period started. Nobody has any
-     * until it has started.
+     * Each player's stats, counting only what's happened since the period started (see
+     * {@link StatChanges}). Nobody has any until it has started.
      */
     public Map<UUID, Map<String, Long>> sinceStart(
         MinecraftServer server,
@@ -208,8 +221,61 @@ public final class StatPeriods {
         Map<UUID, Map<String, Integer>> stats
     ) {
         return StatSnapshots.held(server, holder(id))
-            .map(snapshot -> StatChanges.since(stats, snapshot.values()))
+            .map(snapshot -> StatChanges.since(stats, snapshot.values(), resets(server, id)))
             .orElse(Map.of());
+    }
+
+    /**
+     * The stats that have been reset in the period, with what each counts on top of its value, by
+     * UUID (see {@link StatChanges#withResets}).
+     */
+    public Map<UUID, Map<String, Long>> resets(MinecraftServer server, String id) {
+        return RESETS.get(server).getOrDefault(holder(id), Map.of());
+    }
+
+    /**
+     * Saves what each of the counted stats being reset has counted in each of the mod's periods
+     * that has started, so the periods keep what they counted as the stats count on from what
+     * they're reset to (see {@link StatChanges#withResets}).
+     *
+     * @param server    The server.
+     * @param resetting Each player's stats being reset, with their values before and after, by
+     *                  UUID (e.g. from {@link StatEvents#STATS_RESETTING}).
+     * @param counted   Which stats the mod counts, by name. Others are left out, as they can be
+     *                  reset often (e.g. a datapack's cooldown).
+     */
+    public void recordResets(
+        MinecraftServer server,
+        Map<UUID, Map<String, StatReset>> resetting,
+        Predicate<String> counted
+    ) {
+        final var countedResets = only(resetting, counted);
+        if (countedResets.isEmpty()) {
+            return;
+        }
+
+        final var updated = new HashMap<String, Map<UUID, Map<String, Long>>>();
+        for (final var id : ids(server)) {
+            final var snapshot = StatSnapshots.held(server, holder(id));
+            if (snapshot.isPresent()) {
+                updated.put(holder(id), StatChanges.withResets(countedResets, snapshot.get().values(), resets(server, id)));
+            }
+        }
+        setResets(server, updated);
+    }
+
+    // The resets of the stats that match, leaving out players with none
+    private static Map<UUID, Map<String, StatReset>> only(
+        Map<UUID, Map<String, StatReset>> resetting,
+        Predicate<String> stats
+    ) {
+        final var matching = new HashMap<UUID, Map<String, StatReset>>();
+        resetting.forEach((player, resets) -> resets.forEach((name, reset) -> {
+            if (stats.test(name)) {
+                matching.computeIfAbsent(player, ignored -> new HashMap<>()).put(name, reset);
+            }
+        }));
+        return matching;
     }
 
     /**
@@ -217,17 +283,15 @@ public final class StatPeriods {
      * snapshots can be deleted. Returns the IDs of those it forgot.
      */
     public List<String> forgetExcept(MinecraftServer server, Collection<String> ids) {
-        final var prefix = modId + ":";
-        final var forgotten = SCHEDULES.get(server).keySet().stream()
-            .filter(holder -> holder.startsWith(prefix))
-            .map(holder -> holder.substring(prefix.length()))
-            .filter(id -> !ids.contains(id))
-            .toList();
+        final var forgotten = ids(server).stream().filter(id -> !ids.contains(id)).toList();
         if (forgotten.isEmpty()) {
             return forgotten;
         }
 
         forgotten.forEach(id -> StatSnapshots.release(server, holder(id)));
+        final var noResets = new HashMap<String, Map<UUID, Map<String, Long>>>();
+        forgotten.forEach(id -> noResets.put(holder(id), Map.of()));
+        setResets(server, noResets);
         SCHEDULES.update(
             server, schedules -> {
                 final var kept = new HashMap<>(schedules);
@@ -268,6 +332,7 @@ public final class StatPeriods {
         MinecraftServer server, String id, SavedSchedule schedule, Instant at, Map<UUID, Map<String, Integer>> baseline
     ) {
         StatSnapshots.hold(server, holder(id), at, baseline);
+        setResets(server, Map.of(holder(id), Map.of()));
         SCHEDULES.update(
             server, schedules -> {
                 final var updated = new HashMap<>(schedules);
@@ -275,6 +340,46 @@ public final class StatPeriods {
                 return Map.copyOf(updated);
             }
         );
+    }
+
+    // Saves the periods' resets, by each period's full ID, if they're different, leaving out
+    // periods with none
+    private static void setResets(MinecraftServer server, Map<String, Map<UUID, Map<String, Long>>> byHolder) {
+        if (areSaved(RESETS.get(server), byHolder)) {
+            return;
+        }
+
+        RESETS.update(
+            server, all -> {
+                final var updated = new HashMap<>(all);
+                byHolder.forEach((holder, resets) -> {
+                    if (resets.isEmpty()) {
+                        updated.remove(holder);
+                    } else {
+                        updated.put(holder, resets);
+                    }
+                });
+                return Map.copyOf(updated);
+            }
+        );
+    }
+
+    // Whether each period's resets, by its full ID, are already what's saved
+    private static boolean areSaved(
+        Map<String, Map<UUID, Map<String, Long>>> saved,
+        Map<String, Map<UUID, Map<String, Long>>> byHolder
+    ) {
+        return byHolder.entrySet().stream()
+            .allMatch(entry -> saved.getOrDefault(entry.getKey(), Map.of()).equals(entry.getValue()));
+    }
+
+    // The IDs of the mod's periods
+    private List<String> ids(MinecraftServer server) {
+        final var prefix = modId + ":";
+        return SCHEDULES.get(server).keySet().stream()
+            .filter(holder -> holder.startsWith(prefix))
+            .map(holder -> holder.substring(prefix.length()))
+            .toList();
     }
 
     // The period's full ID, which is also what holds its snapshot

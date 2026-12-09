@@ -7,6 +7,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.ServerStatsCounter;
 import net.minecraft.stats.StatsCounter;
 import net.minecraft.world.level.storage.LevelResource;
+import net.minecraft.world.scores.Objective;
+import net.minecraft.world.scores.ScoreHolder;
+import net.minecraft.world.scores.Scoreboard;
 import net.minecraft.world.scores.criteria.ObjectiveCriteria;
 
 import java.io.IOException;
@@ -22,13 +25,14 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 /**
  * Reads every player's stats, whether they're online or not, for use with {@link StatSelection}.
  * Vanilla stats are named by their scoreboard criterion (e.g.
- * {@code minecraft.mined:minecraft.stone}), and scoreboard scores as
- * {@code scoreboard:<objective>}.
+ * {@code minecraft.mined:minecraft.stone}), and scoreboard
+ * scores as {@code scoreboard:<objective>}.
  */
 public final class AllPlayerStats {
     public static final String SCOREBOARD_PREFIX = "scoreboard:";
@@ -52,18 +56,31 @@ public final class AllPlayerStats {
         final var onlineIds = online.stream().map(ServerPlayer::getUUID).collect(Collectors.toSet());
 
         final var offlineIds = offlineIds(server, onlineIds);
-        OFFLINE.keySet().retainAll(offlineIds); // Prune as players come and go.
+        // Forgets players who've come online, or whose files are gone
+        OFFLINE.keySet().retainAll(offlineIds);
 
-        // Offline and online players are handled exclusively, and cannot collide.
+        // `offlineIds` leaves out online players, so no player's added twice
         offlineIds.forEach(id -> fileStats(server, id).ifPresent(stats -> values.put(id, stats)));
         online.forEach(player -> values.put(
             player.getUUID(),
             Collections.unmodifiableMap(statValues(player.getStats()))
         ));
 
-        // Adding scoreboard scores is the same for online or offline players.
         scores(server, values.keySet()).forEach((id, scored) -> values.put(id, withScores(values.get(id), scored)));
         return Collections.unmodifiableMap(values);
+    }
+
+    /**
+     * The UUID of the player the score holder is named after (by their current username, ignoring
+     * case), if they're online or have a stats file, as {@link #read} matches scores to players.
+     * The stats folder isn't listed, and only the server's own records are checked, so it's quick
+     * for score holders that aren't players.
+     */
+    public static Optional<UUID> playerId(MinecraftServer server, ScoreHolder holder) {
+        final var name = holder.getScoreboardName();
+        return PlayerNames.id(server, name)
+            .filter(id -> PlayerNames.username(server, id).filter(name::equalsIgnoreCase).isPresent())
+            .filter(id -> server.getPlayerList().getPlayer(id) != null || Files.exists(statsFile(server, id)));
     }
 
     /**
@@ -111,8 +128,12 @@ public final class AllPlayerStats {
         }
     }
 
+    private static Path statsFile(MinecraftServer server, UUID id) {
+        return statsFolder(server).resolve(id + ".json");
+    }
+
     private static Optional<Map<String, Integer>> fileStats(MinecraftServer server, UUID id) {
-        final var path = statsFolder(server).resolve(id + ".json");
+        final var path = statsFile(server, id);
         try {
             final var modified = Files.getLastModifiedTime(path);
             final var cached = OFFLINE.get(id);
@@ -152,9 +173,23 @@ public final class AllPlayerStats {
                 continue;
             }
 
-            final var named = scores.computeIfAbsent(id, ignored -> new HashMap<>());
-            for (final var score : scoreboard.listPlayerScores(holder).object2IntEntrySet()) {
-                named.put(SCOREBOARD_PREFIX + score.getKey().getName(), score.getIntValue());
+            final var held = holderScores(scoreboard, holder, objective -> true);
+            if (!held.isEmpty()) {
+                scores.computeIfAbsent(id, ignored -> new HashMap<>()).putAll(held);
+            }
+        }
+        return scores;
+    }
+
+    /**
+     * The score holder's scores of the objectives, named with {@link #SCOREBOARD_PREFIX}, as
+     * {@link #read} gives them.
+     */
+    static Map<String, Integer> holderScores(Scoreboard scoreboard, ScoreHolder holder, Predicate<Objective> objectives) {
+        final var scores = new HashMap<String, Integer>();
+        for (final var score : scoreboard.listPlayerScores(holder).object2IntEntrySet()) {
+            if (objectives.test(score.getKey())) {
+                scores.put(SCOREBOARD_PREFIX + score.getKey().getName(), score.getIntValue());
             }
         }
         return scores;

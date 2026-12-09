@@ -11,10 +11,12 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * Gives access to which saved data is loaded, and where each is saved, so whether some exists can
- * be checked without loading it, as Vanilla only checks by loading it.
+ * be checked without loading it, as Vanilla only checks by loading it. Also gives access to the
+ * saves still being written, so a file can be deleted after them.
  */
 @Mixin(SavedDataStorage.class)
 public interface SavedDataStorageAccessor {
@@ -23,6 +25,9 @@ public interface SavedDataStorageAccessor {
 
     @Accessor("dataFolder")
     Path getDataFolder();
+
+    @Accessor("pendingWriteFuture")
+    CompletableFuture<?> getPendingWriteFuture();
 
     @Invoker("getDataFile")
     Path invokeGetDataFile(Identifier id);

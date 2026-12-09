@@ -134,17 +134,42 @@ public class StatTotalsTest {
                     "stone", Map.of(SEER, 3L, ALEX, 2L),
                     "jumper", Map.of(SEER, 0L, ALEX, 0L)
                 ),
-                StatTotals.of(SELECTIONS).sumSince(now, before)
+                StatTotals.of(SELECTIONS).sumSince(now, before, Map.of())
             );
         }
 
         @Test
-        void countsWhatWentDownAsNothing() {
+        void countsStatsThatWentDownUnseenFromZero() {
             final var before = Map.of(SEER, Map.of("minecraft.mined:minecraft.stone", 5, "minecraft.mined:minecraft.sand", 1));
             final var now = Map.of(SEER, Map.of("minecraft.mined:minecraft.stone", 2, "minecraft.mined:minecraft.sand", 4));
 
-            // Stone went down by 3, which takes nothing away from sand going up by 3
-            assertEquals(3L, StatTotals.of(SELECTIONS).sumSince(now, before).get("miner").get(SEER));
+            // Stone went down without a recorded reset, so it counts from 0, and has its 2, as well
+            // as sand's 3
+            assertEquals(5L, StatTotals.of(SELECTIONS).sumSince(now, before, Map.of()).get("miner").get(SEER));
+        }
+
+        @Test
+        void countsWhatResetStatsCountedBefore() {
+            final var before = Map.of(SEER, Map.of("minecraft.mined:minecraft.stone", 5));
+            final var now = Map.of(SEER, Map.of("minecraft.mined:minecraft.stone", 2));
+            final var resets = Map.of(SEER, Map.of("minecraft.mined:minecraft.stone", 10L));
+
+            assertEquals(12L, StatTotals.of(SELECTIONS).sumSince(now, before, resets).get("miner").get(SEER));
+        }
+
+        @Test
+        void countsResetStatsMissingNow() {
+            // Seer's stone was removed after counting 10, and Alex only has a reset
+            final var before = Map.of(SEER, Map.of("minecraft.mined:minecraft.stone", 5));
+            final var now = Map.of(SEER, Map.<String, Integer>of());
+            final var resets = Map.of(
+                SEER, Map.of("minecraft.mined:minecraft.stone", 10L),
+                ALEX, Map.of("minecraft.mined:minecraft.stone", 4L)
+            );
+
+            final var totals = StatTotals.of(SELECTIONS).sumSince(now, before, resets).get("miner");
+            assertEquals(10L, totals.get(SEER));
+            assertEquals(4L, totals.get(ALEX));
         }
 
         @Test
@@ -154,8 +179,8 @@ public class StatTotalsTest {
             final var totals = StatTotals.of(Map.of("scores", StatSelection.of(List.of("scoreboard:*"))));
             final var expected = Map.of("scores", Map.of(SEER, 4_294_967_295L));
 
-            assertEquals(expected, totals.sumSince(now, before));
-            assertEquals(expected, totals.sum(StatChanges.since(now, before)));
+            assertEquals(expected, totals.sumSince(now, before, Map.of()));
+            assertEquals(expected, totals.sum(StatChanges.since(now, before, Map.of())));
         }
 
         @Test
@@ -172,7 +197,25 @@ public class StatTotalsTest {
             );
             final var totals = StatTotals.of(SELECTIONS);
 
-            assertEquals(totals.sum(StatChanges.since(now, before)), totals.sumSince(now, before));
+            assertEquals(totals.sum(StatChanges.since(now, before, Map.of())), totals.sumSince(now, before, Map.of()));
+        }
+
+        @Test
+        void matchesSummingTheChangesWithResets() {
+            // Steve has no stats now, only a reset
+            final var steve = new UUID(0, 3);
+            final var before = Map.of(
+                SEER, Map.of("minecraft.mined:minecraft.stone", 5, "minecraft.mined:minecraft.dirt", 2),
+                steve, Map.of("minecraft.mined:minecraft.stone", 1)
+            );
+            final var now = Map.of(SEER, Map.of("minecraft.mined:minecraft.stone", 3));
+            final var resets = Map.of(
+                SEER, Map.of("minecraft.mined:minecraft.stone", 6L, "minecraft.mined:minecraft.dirt", 1L),
+                steve, Map.of("minecraft.mined:minecraft.stone", 2L)
+            );
+            final var totals = StatTotals.of(SELECTIONS);
+
+            assertEquals(totals.sum(StatChanges.since(now, before, resets)), totals.sumSince(now, before, resets));
         }
     }
 }

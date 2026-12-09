@@ -8,6 +8,7 @@ import net.minecraft.server.Bootstrap;
 import org.junit.jupiter.api.BeforeAll;
 
 import java.util.List;
+import java.util.Map;
 
 public class StatChangesBenchmark {
     // Times working out what's changed since a period started, as Leaders' refresh does for each
@@ -26,7 +27,7 @@ public class StatChangesBenchmark {
         for (final var players : List.of(50, 200, 500)) {
             final var before = SyntheticStats.players(players, STATS_EACH, 1);
             final var current = SyntheticStats.later(before, 10);
-            Benchmark.time("core.stat_changes.since." + players + "_players", () -> StatChanges.since(current, before));
+            Benchmark.time("core.stat_changes.since." + players + "_players", () -> StatChanges.since(current, before, Map.of()));
         }
     }
 }

@@ -1,6 +1,7 @@
 package dev.seeruk.bundle.core.stats;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -53,27 +54,41 @@ public final class StatTotals<K> {
     }
 
     /**
-     * Each selection's total for each player, as with {@link #sum}, counting only how much each
-     * stat has gone up since {@code before}, as {@link StatChanges#since} does.
+     * Each selection's total for each player, as with {@link #sum}, counting only what each stat
+     * has counted since {@code before}, including reset stats missing from {@code stats}, as
+     * {@link StatChanges#since} does, without building the changes first.
      *
      * @param stats  Each player's stat values now, by UUID.
      * @param before Each player's stat values before, by UUID. Stats missing from it count from 0.
+     * @param resets The stats that have been reset since {@code before}, with what each counts on
+     *               top of its value (see {@link StatChanges#withResets}), by UUID.
      */
     public Map<K, Map<UUID, Long>> sumSince(
         Map<UUID, Map<String, Integer>> stats,
-        Map<UUID, Map<String, Integer>> before
+        Map<UUID, Map<String, Integer>> before,
+        Map<UUID, Map<String, Long>> resets
     ) {
         final var totals = emptyTotals();
-        for (final var player : stats.entrySet()) {
-            final var was = before.getOrDefault(player.getKey(), Map.of());
+        final var players = new HashSet<>(stats.keySet());
+        players.addAll(resets.keySet());
+        for (final var player : players) {
+            final var values = stats.getOrDefault(player, Map.of());
+            final var was = before.getOrDefault(player, Map.of());
+            final var reset = resets.getOrDefault(player, Map.of());
             final var sums = new long[keys.size()];
-            for (final var stat : player.getValue().entrySet()) {
-                final var change = (long) stat.getValue() - was.getOrDefault(stat.getKey(), 0);
+            for (final var stat : values.entrySet()) {
+                final var change = StatChanges.change(stat.getValue(), was.getOrDefault(stat.getKey(), 0), reset.get(stat.getKey()));
                 if (change > 0) {
                     add(sums, stat.getKey(), change);
                 }
             }
-            put(totals, player.getKey(), sums);
+            // Reset, and missing since (e.g. a score that's been removed), so its value counts as 0
+            reset.forEach((name, counted) -> {
+                if (!values.containsKey(name) && counted > 0) {
+                    add(sums, name, counted);
+                }
+            });
+            put(totals, player, sums);
         }
         return totals;
     }

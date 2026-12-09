@@ -1,5 +1,7 @@
 package dev.seeruk.bundle.core.names;
 
+import dev.seeruk.bundle.core.mixin.CachedUserNameToIdResolverAccessor;
+import dev.seeruk.bundle.core.mixin.GameProfileInfoAccessor;
 import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.EventFactory;
 import net.minecraft.network.chat.Component;
@@ -7,6 +9,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.players.NameAndId;
 import net.minecraft.world.scores.PlayerTeam;
 
+import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -67,5 +70,25 @@ public final class PlayerNames {
         return Optional.ofNullable(server.getPlayerList().getPlayer(id))
             .map(player -> player.getGameProfile().name())
             .or(() -> server.services().nameToIdCache().get(id).map(NameAndId::name));
+    }
+
+    /**
+     * The UUID of the player with the username (ignoring case), if they're online, or the server
+     * has seen them. Only the server's own records are checked, unless something has taken the
+     * place of Vanilla's (e.g. the GameTest server's), which is asked as usual.
+     */
+    public static Optional<UUID> id(MinecraftServer server, String username) {
+        final var online = server.getPlayerList().getPlayerByName(username);
+        if (online != null) {
+            return Optional.of(online.getUUID());
+        }
+
+        // Vanilla's cache asks Mojang for usernames it hasn't seen, so it's read directly
+        final var resolver = server.services().nameToIdCache();
+        if (!(resolver instanceof CachedUserNameToIdResolverAccessor cache)) {
+            return resolver.get(username).map(NameAndId::id);
+        }
+        final var profile = (GameProfileInfoAccessor) cache.getProfilesByName().get(username.toLowerCase(Locale.ROOT));
+        return Optional.ofNullable(profile).map(seen -> seen.getNameAndId().id());
     }
 }

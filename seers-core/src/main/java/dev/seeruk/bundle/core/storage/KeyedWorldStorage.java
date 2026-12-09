@@ -89,8 +89,9 @@ public final class KeyedWorldStorage<T> {
     }
 
     /**
-     * Removes the key's value, and its file, so the key has no value. If the file can't be deleted,
-     * a warning is logged, and the value comes back the next time the server starts.
+     * Removes the key's value, and its file, so the key has no value. It waits for any save that's
+     * still being written first, so that save can't bring the file back. If the file can't be
+     * deleted, a warning is logged, and the value comes back the next time the server starts.
      *
      * @param server The server whose world the data is saved with.
      * @param key    The key, as in {@link #get}.
@@ -100,6 +101,8 @@ public final class KeyedWorldStorage<T> {
         final var type = type(key);
         // Remembered as having nothing, as Vanilla does for data with no file
         storage.getCache().put(type, Optional.empty());
+        // Waits for the save even if it fails, as only its timing matters here
+        storage.getPendingWriteFuture().handle((result, error) -> null).join();
         final var file = storage.invokeGetDataFile(type.id());
         try {
             Files.deleteIfExists(file);

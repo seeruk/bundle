@@ -45,8 +45,8 @@ public record ScoreboardStat(String modId, String objectiveName, String displayN
     }
 
     /**
-     * Like {@link #add(Player, int)}, for any score holder, e.g. an offline player via
-     * {@link ScoreHolder#forNameOnly(String)}.
+     * Like {@link #add(Player, int)}, for any score holder, e.g. an offline player
+     * via {@link ScoreHolder#forNameOnly(String)}.
      */
     public void add(MinecraftServer server, ScoreHolder holder, int amount) {
         final var scoreboard = server.getScoreboard();

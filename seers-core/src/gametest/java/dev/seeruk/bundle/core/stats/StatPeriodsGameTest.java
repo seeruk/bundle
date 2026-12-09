@@ -1,11 +1,13 @@
 package dev.seeruk.bundle.core.stats;
 
+import dev.seeruk.bundle.core.api.StatEvents.StatReset;
 import dev.seeruk.bundle.core.stats.StatPeriods.Ended;
 import dev.seeruk.bundle.core.stats.StatPeriods.Outcome;
 import dev.seeruk.bundle.core.time.Schedule;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
 
 import java.time.Instant;
 import java.time.LocalTime;
@@ -83,6 +85,49 @@ public class StatPeriodsGameTest {
             server.getScoreboard().removeObjective(objective);
         }
 
+        helper.succeed();
+    }
+
+    @GameTest
+    public void sinceStartAddsWhatAScoreCountsAfterItsResetToWhatItCountedBefore(GameTestHelper helper) {
+        final var server = helper.getLevel().getServer();
+        final var objective = addObjective(server, "stat_periods_reset");
+        final var player = player(helper);
+        final var stat = "scoreboard:stat_periods_reset";
+
+        try {
+            setScore(player, objective, 5);
+            PERIODS.endIfDue(server, "reset", DAILY, at(uniqueDay()), stats(server), ended -> {});
+
+            // 3 counted, then reset
+            setScore(player, objective, 8);
+            PERIODS.recordResets(server, Map.of(player.getUUID(), Map.of(stat, new StatReset(8, 0))), name -> true);
+            server.getScoreboard().resetSinglePlayerScore(player, objective);
+            helper.assertValueEqual(sinceStart(server, "reset", player, stat), Optional.of(3L), "since start, reset");
+
+            // Then 2 more counted from 0
+            setScore(player, objective, 2);
+            helper.assertValueEqual(sinceStart(server, "reset", player, stat), Optional.of(5L), "since start");
+        } finally {
+            server.getScoreboard().removeObjective(objective);
+        }
+
+        helper.succeed();
+    }
+
+    @GameTest
+    public void resetsOfStatsNotCountedArentKept(GameTestHelper helper) {
+        final var server = helper.getLevel().getServer();
+        final var player = player(helper);
+        PERIODS.endIfDue(server, "uncounted", DAILY, at(uniqueDay()), stats(server), ended -> {});
+
+        PERIODS.recordResets(
+            server,
+            Map.of(player.getUUID(), Map.of("scoreboard:stat_periods_uncounted", new StatReset(8, 0))),
+            name -> false
+        );
+
+        helper.assertValueEqual(PERIODS.resets(server, "uncounted"), Map.of(), "resets");
         helper.succeed();
     }
 
@@ -322,7 +367,7 @@ public class StatPeriodsGameTest {
         final var atStart = PERIODS.playersAtStart(server, "at_start");
 
         helper.assertTrue(atStart.contains(before.getUUID()), "Player from before the start should be included");
-        helper.assertTrue(!atStart.contains(after.getUUID()), "Player from after the start shouldn't be included");
+        helper.assertFalse(atStart.contains(after.getUUID()), "Player from after the start shouldn't be included");
         helper.succeed();
     }
 
@@ -388,5 +433,11 @@ public class StatPeriodsGameTest {
 
         helper.assertValueEqual(PERIODS.atStart(server, "starts_from"), Optional.of(stats), "once it started");
         helper.succeed();
+    }
+
+    // What the player's stat has counted since the period started
+    private static Optional<Long> sinceStart(MinecraftServer server, String id, ServerPlayer player, String stat) {
+        final var since = PERIODS.sinceStart(server, id, AllPlayerStats.read(server));
+        return Optional.ofNullable(since.getOrDefault(player.getUUID(), Map.of()).get(stat));
     }
 }

@@ -15,6 +15,7 @@ import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 import static dev.seeruk.bundle.core.testing.StatScores.addObjective;
@@ -166,11 +167,55 @@ public class AllPlayerStatsGameTest {
 
             final var scored = AllPlayerStats.read(server).values().stream()
                 .anyMatch(values -> values.containsKey("scoreboard:all_player_stats_other"));
-            helper.assertTrue(!scored, "A score for something other than a player was included");
+            helper.assertFalse(scored, "A score for something other than a player was included");
         } finally {
             server.getScoreboard().removeObjective(objective);
         }
 
+        helper.succeed();
+    }
+
+    @GameTest
+    public void playerIdFindsOnlinePlayers(GameTestHelper helper) {
+        final var player = player(helper);
+
+        helper.assertValueEqual(
+            AllPlayerStats.playerId(helper.getLevel().getServer(), player),
+            Optional.of(player.getUUID()),
+            "player ID"
+        );
+        helper.succeed();
+    }
+
+    @GameTest
+    public void playerIdFindsOfflinePlayersByCachedName(GameTestHelper helper) throws IOException {
+        final var server = helper.getLevel().getServer();
+        final var player = new NameAndId(UUID.randomUUID(), "offline_" + UUID.randomUUID().toString().substring(0, 8));
+        final var file = statsFile(server, player.id());
+
+        try {
+            writeJumps(file, 1, FileTime.fromMillis(1_000_000));
+            server.services().nameToIdCache().add(player);
+
+            helper.assertValueEqual(
+                AllPlayerStats.playerId(server, ScoreHolder.forNameOnly(player.name())),
+                Optional.of(player.id()),
+                "player ID"
+            );
+        } finally {
+            Files.deleteIfExists(file);
+        }
+
+        helper.succeed();
+    }
+
+    @GameTest
+    public void playerIdLeavesOutScoreHoldersThatArentPlayers(GameTestHelper helper) {
+        helper.assertValueEqual(
+            AllPlayerStats.playerId(helper.getLevel().getServer(), ScoreHolder.forNameOnly("temp")),
+            Optional.empty(),
+            "player ID"
+        );
         helper.succeed();
     }
 }

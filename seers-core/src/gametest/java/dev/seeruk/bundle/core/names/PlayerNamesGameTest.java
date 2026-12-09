@@ -1,10 +1,16 @@
 package dev.seeruk.bundle.core.names;
 
+import dev.seeruk.bundle.core.mixin.CachedUserNameToIdResolverAccessor;
+import dev.seeruk.bundle.core.mixin.GameProfileInfoAccessor;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.players.CachedUserNameToIdResolver;
 import net.minecraft.server.players.NameAndId;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -103,6 +109,27 @@ public class PlayerNamesGameTest {
 
         helper.assertTrue(style.getHoverEvent() == null, "Display name has a hover event");
         helper.assertTrue(style.getClickEvent() == null, "Display name has a click event");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void vanillasProfileCacheCanBeReadByUsername(GameTestHelper helper) throws IOException {
+        // The GameTest server has its own resolver, so Vanilla's cache is made here
+        final var folder = Files.createTempDirectory("seers-core-gametest");
+        final var cache = new CachedUserNameToIdResolver(null, folder.resolve("usercache.json").toFile());
+        final var player = offline();
+
+        try {
+            cache.add(player);
+            final var profile = ((CachedUserNameToIdResolverAccessor) cache).getProfilesByName()
+                .get(player.name().toLowerCase(Locale.ROOT));
+
+            helper.assertValueEqual(((GameProfileInfoAccessor) profile).getNameAndId(), player, "profile");
+        } finally {
+            Files.deleteIfExists(folder.resolve("usercache.json"));
+            Files.deleteIfExists(folder);
+        }
+
         helper.succeed();
     }
 }

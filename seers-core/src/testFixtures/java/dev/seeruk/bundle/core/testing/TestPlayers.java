@@ -5,9 +5,11 @@ import io.netty.channel.embedded.EmbeddedChannel;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.common.ClientboundShowDialogPacket;
 import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
+import net.minecraft.server.dialog.Dialog;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.server.players.NameAndId;
@@ -32,19 +34,36 @@ public final class TestPlayers {
     private TestPlayers() {}
 
     /**
-     * The chat messages sent to the player by the server (e.g. announcements) since this was last
-     * called for them, as plain text, oldest first. Messages from players and action bar messages
-     * aren't included.
+     * Takes the chat messages sent to the player by the server (e.g. announcements), as plain text,
+     * oldest first. Messages from players and action bar messages aren't included. Everything sent
+     * to the player so far is taken, so neither this nor {@link #takeDialogs} returns it again.
      */
-    public static List<String> systemMessages(ServerPlayer player) {
+    public static List<String> takeSystemMessages(ServerPlayer player) {
+        return takeSent(player).stream()
+            .filter(packet -> packet instanceof ClientboundSystemChatPacket chat && !chat.overlay())
+            .map(packet -> ((ClientboundSystemChatPacket) packet).content().getString())
+            .toList();
+    }
+
+    /**
+     * Takes the dialogs shown to the player, oldest first. Everything sent to the player so far is
+     * taken, so neither this nor {@link #takeSystemMessages} returns it again.
+     */
+    public static List<Dialog> takeDialogs(ServerPlayer player) {
+        return takeSent(player).stream()
+            .filter(packet -> packet instanceof ClientboundShowDialogPacket)
+            .map(packet -> ((ClientboundShowDialogPacket) packet).dialog().value())
+            .toList();
+    }
+
+    // Takes everything sent to the player since this was last called for them, oldest first
+    private static List<Object> takeSent(ServerPlayer player) {
         final var channel = CHANNELS.get(player.getUUID());
-        final var messages = new ArrayList<String>();
+        final var packets = new ArrayList<>();
         for (Object packet = channel.readOutbound(); packet != null; packet = channel.readOutbound()) {
-            if (packet instanceof ClientboundSystemChatPacket chat && !chat.overlay()) {
-                messages.add(chat.content().getString());
-            }
+            packets.add(packet);
         }
-        return messages;
+        return packets;
     }
 
     /**

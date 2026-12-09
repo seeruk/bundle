@@ -9,8 +9,8 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * A benchmark, run by a mod's {@code benchmark} task rather than with its tests (see
- * {@link Benchmark}).
+ * A benchmark, run by a mod's {@code benchmark} task rather than with its tests
+ * (see {@link Benchmark}).
  */
 @Target(ElementType.METHOD)
 @Retention(RetentionPolicy.RUNTIME)
