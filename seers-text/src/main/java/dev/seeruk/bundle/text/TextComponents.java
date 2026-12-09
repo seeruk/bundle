@@ -5,6 +5,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 
 import java.text.BreakIterator;
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -16,6 +17,12 @@ import java.util.stream.IntStream;
  * Utilities for working with styled text {@link Component}s.
  */
 public final class TextComponents {
+    /**
+     * The most marks (e.g. accents) one character can have stacked on it, which is enough for
+     * scripts like Thai or Hebrew, but not for "zalgo" text, which piles them up past the line.
+     */
+    public static final int MAX_MARKS = 3;
+
     private TextComponents() {}
 
     /**
@@ -189,6 +196,28 @@ public final class TextComponents {
      */
     public static int length(String text) {
         return characterBreaks(text).length - 1;
+    }
+
+    /**
+     * Whether any character in the text has more than {@link #MAX_MARKS} marks stacked on it,
+     * after combining the marks that can be (e.g. "e" and an acute accent into "é"). Spacing marks
+     * (e.g. most Hindi vowel signs) sit beside a character, so they don't count.
+     */
+    public static boolean hasTooManyMarks(String text) {
+        var stacked = 0;
+        for (final var point : Normalizer.normalize(text, Normalizer.Form.NFC).codePoints().toArray()) {
+            final var type = Character.getType(point);
+            if (type == Character.NON_SPACING_MARK || type == Character.ENCLOSING_MARK) {
+                stacked++;
+            } else {
+                stacked = 0;
+            }
+            if (stacked > MAX_MARKS) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

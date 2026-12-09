@@ -294,6 +294,28 @@ public class TextComponentsTest {
     }
 
     @Nested
+    class HasTooManyMarks {
+        static Stream<Arguments> shouldOnlyRefuseMarksPiledUp() {
+            return Stream.of(
+                Arguments.of("Allows plain text", "Testing", false),
+                Arguments.of("Allows an accent", "Cafe\u0301", false),
+                Arguments.of("Allows two marks on one character, as in Thai", "\u0E01\u0E34\u0E48", false),
+                Arguments.of("Allows three marks on one character, as in Hebrew", "\u05E9\u05BC\u05C1\u05B8", false),
+                Arguments.of("Allows a mark that combines, and three more", "e\u0301\u0323\u0302\u0303", false),
+                Arguments.of("Refuses four marks on one character", "x\u0301\u0302\u0303\u0304", true),
+                Arguments.of("Refuses zalgo text", "Z\u0351\u0357\u036E\u0363a\u0310\u0346lgo", true),
+                Arguments.of("Allows spacing marks beside each other", "\u0915\u093E\u093E\u093E", false)
+            );
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource
+        void shouldOnlyRefuseMarksPiledUp(final String description, final String text, final boolean expected) {
+            assertEquals(expected, TextComponents.hasTooManyMarks(text));
+        }
+    }
+
+    @Nested
     class Truncate {
         static Stream<Arguments> shouldCutTextDownWithoutSplittingCharacters() {
             return Stream.of(
