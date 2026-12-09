@@ -2,6 +2,7 @@ package dev.seeruk.bundle.disposal;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -9,6 +10,11 @@ import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.BundleContents;
+import net.minecraft.world.item.component.ItemContainerContents;
+
+import java.util.List;
+import java.util.stream.Stream;
 
 import static dev.seeruk.bundle.core.testing.StatScores.score;
 import static dev.seeruk.bundle.disposal.DisposalFixtures.MESSAGES;
@@ -54,6 +60,29 @@ public class DisposalStatsGameTest {
         dispose(player, new ItemStack(Items.DIRT, 7));
         helper.assertValueEqual(score(player, DisposalStats.DISPOSED) - before, 26, "score increase");
 
+        helper.succeed();
+    }
+
+    @SuppressWarnings("removal")
+    @GameTest
+    public void disposingCountsItemsInsideOthers(GameTestHelper helper) {
+        final var player = helper.makeMockServerPlayerInLevel();
+        final var before = score(player, DisposalStats.DISPOSED);
+        final var bundle = new ItemStack(Items.BUNDLE);
+        bundle.set(
+            DataComponents.BUNDLE_CONTENTS,
+            BundleContents.EMPTY.copyWithContents(Stream.of(new ItemStack(Items.DIAMOND, 3)))
+        );
+        final var box = new ItemStack(Items.SHULKER_BOX);
+        box.set(
+            DataComponents.CONTAINER,
+            ItemContainerContents.fromItems(List.of(new ItemStack(Items.COBBLESTONE, 64), bundle))
+        );
+
+        dispose(player, box);
+
+        // The box, its cobblestone, the bundle, and the bundle's diamonds
+        helper.assertValueEqual(score(player, DisposalStats.DISPOSED) - before, 1 + 64 + 1 + 3, "score increase");
         helper.succeed();
     }
 

@@ -9,6 +9,7 @@
         "fabric-gametest": [
             "dev.seeruk.bundle.disposal.DisposalMenuGameTest",
             "dev.seeruk.bundle.disposal.DisposalStatsGameTest",
+            "dev.seeruk.bundle.disposal.ItemCountsGameTest",
             "dev.seeruk.bundle.disposal.command.DisposalCommandGameTest"
         ],
         "fabric-client-gametest": [

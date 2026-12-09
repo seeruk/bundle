@@ -12,7 +12,7 @@ import java.util.List;
 
 import static dev.seeruk.bundle.core.testing.TestCommands.execute;
 import static dev.seeruk.bundle.core.testing.TestPlayers.player;
-import static dev.seeruk.bundle.core.testing.TestPlayers.systemMessages;
+import static dev.seeruk.bundle.core.testing.TestPlayers.takeSystemMessages;
 
 public class DisposalCommandGameTest {
     @GameTest
@@ -70,7 +70,7 @@ public class DisposalCommandGameTest {
             player.createCommandSourceStack()
         );
 
-        helper.assertValueEqual(systemMessages(player), List.of("You can't use Disposal while spectating"), "replies");
+        helper.assertValueEqual(takeSystemMessages(player), List.of("You can't use Disposal while spectating"), "replies");
         helper.succeed();
     }
 

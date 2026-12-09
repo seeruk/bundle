@@ -17,6 +17,9 @@ import org.jspecify.annotations.NonNull;
 
 import java.util.Map;
 
+/**
+ * The disposal inventory, whose items are destroyed when it's closed.
+ */
 public class DisposalMenu extends ChestMenu {
     public static final int ROWS = 6;
     public static final int COLUMNS = 9;
@@ -54,9 +57,7 @@ public class DisposalMenu extends ChestMenu {
             return;
         }
 
-        final var count = items.stream().mapToInt(ItemStack::getCount).sum();
-
-        player.sendOverlayMessage(disposedMessage(count, messages));
+        player.sendOverlayMessage(disposedMessage(ItemCounts.count(items), messages));
         playSfx(player);
 
         DisposalEvents.DISPOSED.invoker().onDisposed(player, items);

@@ -36,7 +36,7 @@ translate it.
 | `messages.spectating` | `You can't use Disposal while spectating` | Shown when a spectator tries to open the inventory. |
 
 All of these can use any of [Text Placeholder API's formatting][1]. `${count}` is how many items
-were disposed of.
+were disposed of, including what was inside them (e.g. a shulker box's or a bundle's items).
 
 ### Commands
 
@@ -77,6 +77,9 @@ void onDisposed(Player player, List<ItemStack> items);
 | Scoreboard Objective            | Description                                        |
 |---------------------------------|----------------------------------------------------|
 | `seers_disposal.items_disposed` | The total number of items a player has disposed of |
+
+Items inside other items (e.g. in a shulker box or a bundle) count too, as well as the item
+they're in.
 
 Objectives can be removed while the server is running, but will be recreated on server restart.
 Removing an objective will reset it for all players.
