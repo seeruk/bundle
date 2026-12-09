@@ -16,6 +16,7 @@ import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 public class NicknameTest {
     private static final Predicate<String> USERNAMES = name -> name.equalsIgnoreCase("Taken");
@@ -61,6 +62,16 @@ public class NicknameTest {
                 Arguments.of("Refuses an empty nickname", Component.empty(), new NickEditResult.BlankName()),
                 Arguments.of("Refuses a blank nickname", Component.literal("   "), new NickEditResult.BlankName()),
                 Arguments.of(
+                    "Refuses a nickname of only non-breaking spaces",
+                    Component.literal("\u00A0"),
+                    new NickEditResult.BlankName()
+                ),
+                Arguments.of(
+                    "Refuses a trailing non-breaking space",
+                    Component.literal("Seer\u202F"),
+                    new NickEditResult.SurroundingWhitespace()
+                ),
+                Arguments.of(
                     "Refuses leading whitespace",
                     Component.literal(" Seer"),
                     new NickEditResult.SurroundingWhitespace()
@@ -84,6 +95,16 @@ public class NicknameTest {
                     "Refuses a right-to-left override",
                     Component.literal("\u202ESeer"),
                     new NickEditResult.InvisibleCharacters()
+                ),
+                Arguments.of(
+                    "Refuses a Hangul filler, which shows nothing",
+                    Component.literal("\u3164"),
+                    new NickEditResult.InvisibleCharacters()
+                ),
+                Arguments.of(
+                    "Refuses accents piled up on one character",
+                    Component.literal("Se\u0351\u0357\u0363\u036Eer"),
+                    new NickEditResult.TooManyMarks(3)
                 ),
                 Arguments.of(
                     "Refuses a nickname over the maximum length",
@@ -120,6 +141,44 @@ public class NicknameTest {
                 Optional.of(new NickEditResult.InvisibleCharacters()),
                 Nickname.validate(Component.literal("Se\u200Ber"), true, USERNAMES, NICKNAMES)
             );
+        }
+    }
+
+    @Nested
+    class Skeleton {
+        static Stream<Arguments> shouldMatchLookalikes() {
+            return Stream.of(
+                Arguments.of("Ignores case", "SeerUK", "seeruk"),
+                Arguments.of("Folds letters with no upper case of their own", "Straße", "STRASSE"),
+                Arguments.of("Ignores accents", "Séér", "Seer"),
+                Arguments.of("Ignores accents written as separate marks", "Se\u0301er", "Seer"),
+                Arguments.of("Reads Cyrillic lookalikes as Latin", "\u0405\u0435\u0435r", "Seer"),
+                Arguments.of("Reads Greek lookalikes as Latin", "\u039Fsc\u03B1r", "Oscar"),
+                Arguments.of("Reads Greek lookalikes that decompose as Latin", "\u03F2at", "cat"),
+                Arguments.of("Reads full-width letters as Latin", "\uFF33eer", "Seer"),
+                Arguments.of("Ignores zero-width spaces", "Se\u200Ber", "Seer"),
+                Arguments.of("Ignores Hangul fillers", "Seer\u3164", "Seer")
+            );
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource
+        void shouldMatchLookalikes(final String description, final String name, final String lookalike) {
+            assertEquals(Nickname.skeleton(name), Nickname.skeleton(lookalike));
+        }
+
+        static Stream<Arguments> shouldTellApart() {
+            return Stream.of(
+                Arguments.of("Different letters", "Seer", "Sear"),
+                Arguments.of("A digit and the letter it looks like", "B0b", "Bob"),
+                Arguments.of("Cyrillic letters that don't look like Latin ones", "\u0416eer", "Seer")
+            );
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource
+        void shouldTellApart(final String description, final String name, final String other) {
+            assertNotEquals(Nickname.skeleton(name), Nickname.skeleton(other));
         }
     }
 }

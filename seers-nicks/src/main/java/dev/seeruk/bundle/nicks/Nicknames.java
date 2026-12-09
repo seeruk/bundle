@@ -11,7 +11,6 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.players.NameAndId;
 
 import java.util.HashMap;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -62,6 +61,18 @@ public final class Nicknames {
         return Optional.ofNullable(FORMATTED.get(id)).map(Formatted::displayName);
     }
 
+    /**
+     * Sets the player's nickname, if it's allowed (see {@link Nickname#validate}). A new nickname
+     * is saved, the player's tab list name is updated, and {@link NicksEvents#CHANGED} is fired.
+     * A nickname that's the same as the player's current one is only saved if {@code trusted} has
+     * changed, and doesn't fire the event.
+     *
+     * @param server  The server the player's on, or has played on.
+     * @param player  The player whose nickname is being set, who may be offline.
+     * @param input   The nickname as it was typed, including any formatting tags.
+     * @param trusted Whether an admin is setting it, who can use any formatting, and anyone's
+     *                username or nickname.
+     */
     public static NickEditResult set(MinecraftServer server, NameAndId player, String input, boolean trusted) {
         final var nickname = new Nickname(input, trusted);
         final var formatted = nickname.format();
@@ -78,12 +89,14 @@ public final class Nicknames {
 
         final var original = get(player.id());
         final var result = new NickEditResult.Edited(original, Optional.of(formatted));
-        if (original.map(formatted::equals).orElse(false)) {
-            // We specifically don't save here, as if the nickname hasn't changed, we don't want to
-            // deny it, but we also don't want to do things like fire events.
+        final var unchanged = original.map(formatted::equals).orElse(false);
+        final var stored = Optional.ofNullable(STORAGE.get(server).get(player.id()));
+        if (unchanged && stored.map(Nickname::trusted).equals(Optional.of(trusted))) {
+            // Nothing to save, and no event, as the nickname hasn't changed
             return result;
         }
 
+        // Saved even if it looks the same, when whether an admin set it has changed
         STORAGE.update(
             server, all -> {
                 final var updated = new HashMap<>(all);
@@ -93,9 +106,13 @@ public final class Nicknames {
         );
         FORMATTED.put(player.id(), new Formatted(formatted));
 
-        return notifyChanged(server, player, result);
+        return unchanged ? result : notifyChanged(server, player, result);
     }
 
+    /**
+     * Removes the player's nickname, if they have one, updating their tab list name and
+     * firing {@link NicksEvents#CHANGED}.
+     */
     public static NickEditResult reset(MinecraftServer server, NameAndId player) {
         final var original = get(player.id());
         if (original.isEmpty()) {
@@ -115,16 +132,17 @@ public final class Nicknames {
     }
 
     /**
-     * Resets any nickname a player set that's the username of a player who's just joined, as it
-     * was set before the server knew about them, and tells its owner with {@code released} if
-     * they're online. Nicknames set by admins are left alone.
+     * Resets any nickname a player set that is, or looks like, the username of a player who's just
+     * joined, as it was set before the server knew about them, and tells its owner with
+     * {@code released} if they're online. Nicknames set by admins are left alone.
      */
     public static void releaseUsername(MinecraftServer server, NameAndId joined, TextTemplate released) {
-        // Nicknames other players set themselves that read as the joined player's username
+        // Nicknames other players set themselves that look like the joined player's username
+        final var username = Nickname.skeleton(joined.name());
         final var clashing = STORAGE.get(server).entrySet().stream()
             .filter(entry -> !entry.getKey().equals(joined.id()) && !entry.getValue().trusted())
             .map(Map.Entry::getKey)
-            .filter(id -> get(id).map(Component::getString).filter(joined.name()::equalsIgnoreCase).isPresent())
+            .filter(id -> skeleton(id).equals(Optional.of(username)))
             .toList();
 
         for (final var id : clashing) {
@@ -153,36 +171,48 @@ public final class Nicknames {
     }
 
     /**
-     * Returns true if the name is the username of another player who's online, or that the server
-     * has cached (e.g. because they've played here before, or an admin has looked them up).
+     * Returns true if the name is, or looks like (see {@link Nickname#skeleton}), the username of
+     * another player who's online, or that the server has cached (e.g. because they've played here
+     * before, or an admin has looked them up).
      */
     private static boolean isOtherUsername(MinecraftServer server, NameAndId player, String name) {
-        if (name.equalsIgnoreCase(player.name())) {
+        final var skeleton = Nickname.skeleton(name);
+        if (skeleton.equals(Nickname.skeleton(player.name()))) {
             return false;
         }
 
-        if (server.getPlayerList().getPlayerByName(name) != null) {
+        final var online = server.getPlayerList().getPlayers().stream()
+            .anyMatch(other -> Nickname.skeleton(other.getGameProfile().name()).equals(skeleton));
+        if (online) {
             return true;
         }
 
         return server.services().nameToIdCache() instanceof CachedUserNameToIdResolverAccessor cache
-            && cache.getProfilesByName().containsKey(name.toLowerCase(Locale.ROOT));
+            && cache.getProfilesByName().keySet().stream().anyMatch(username -> Nickname.skeleton(username).equals(skeleton));
     }
 
     /**
-     * Returns true if the name is another player's nickname, ignoring formatting and case.
+     * Returns true if the name is, or looks like (see {@link Nickname#skeleton}), another player's
+     * nickname, ignoring formatting.
      */
     private static boolean isOtherNickname(NameAndId player, String name) {
-        return FORMATTED.entrySet().stream().anyMatch(entry -> !entry.getKey().equals(player.id())
-            && entry.getValue().nickname().getString().equalsIgnoreCase(name));
+        final var skeleton = Nickname.skeleton(name);
+        return FORMATTED.entrySet().stream()
+            .anyMatch(entry -> !entry.getKey().equals(player.id()) && entry.getValue().skeleton().equals(skeleton));
+    }
+
+    // The skeleton of the player's nickname (see `Nickname.skeleton`), if they have one
+    private static Optional<String> skeleton(UUID id) {
+        return Optional.ofNullable(FORMATTED.get(id)).map(Formatted::skeleton);
     }
 
     /**
-     * A formatted nickname, and its prefixed display name, so lookups don't build anything.
+     * A formatted nickname, its prefixed display name, and its skeleton (see
+     * {@link Nickname#skeleton}), so lookups don't build anything.
      */
-    private record Formatted(Component nickname, Component displayName) {
+    private record Formatted(Component nickname, Component displayName, String skeleton) {
         private Formatted(Component nickname) {
-            this(nickname, Nickname.prefixed(nickname));
+            this(nickname, Nickname.prefixed(nickname), Nickname.skeleton(nickname.getString()));
         }
     }
 }

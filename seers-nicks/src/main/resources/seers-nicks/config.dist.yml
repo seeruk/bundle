@@ -26,9 +26,13 @@ messages:
   # When a new nickname is too long. ${max_length} is the most characters a nickname can have, and
   # ${length} is how many it has.
   too_long: "<red>Nicknames can't be longer than ${max_length} characters (yours is ${length})</red>"
-  # When a new nickname is another player's username.
-  username_taken: "<red>That's another player's username</red>"
-  # When a new nickname is another player's nickname.
-  nickname_taken: "<red>That's another player's nickname</red>"
-  # When a player's nickname is reset, as a new player's joined with it as their username.
-  released: "<yellow>Your nickname has been reset, as it's now another player's username</yellow>"
+  # When a new nickname has too many accents (or other marks) stacked on one character.
+  # ${max_accents} is the most one character can have.
+  too_many_accents: "<red>Nicknames can't have more than ${max_accents} accents on one character</red>"
+  # When a new nickname is, or looks like, another player's username.
+  username_taken: "<red>That is, or looks like, another player's username</red>"
+  # When a new nickname is, or looks like, another player's nickname.
+  nickname_taken: "<red>That is, or looks like, another player's nickname</red>"
+  # When a player's nickname is reset, as a new player's joined with a username that it is, or
+  # looks like.
+  released: "<yellow>Your nickname has been reset, as it's now, or looks like, another player's username</yellow>"

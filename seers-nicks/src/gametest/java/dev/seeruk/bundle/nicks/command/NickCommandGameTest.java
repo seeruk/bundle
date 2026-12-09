@@ -16,7 +16,7 @@ import static dev.seeruk.bundle.core.testing.TestCommands.adminSource;
 import static dev.seeruk.bundle.core.testing.TestCommands.execute;
 import static dev.seeruk.bundle.core.testing.TestCommands.executeAsAdmin;
 import static dev.seeruk.bundle.core.testing.TestPlayers.player;
-import static dev.seeruk.bundle.core.testing.TestPlayers.systemMessages;
+import static dev.seeruk.bundle.core.testing.TestPlayers.takeSystemMessages;
 import static dev.seeruk.bundle.nicks.NicksFixtures.nickname;
 
 public class NickCommandGameTest {
@@ -63,7 +63,7 @@ public class NickCommandGameTest {
         }
 
         helper.assertValueEqual(
-            systemMessages(player),
+            takeSystemMessages(player),
             List.of(
                 "Your nickname is now: " + Nickname.PREFIX + nickname,
                 "Your nickname has been reset",
@@ -80,7 +80,8 @@ public class NickCommandGameTest {
         final var target = player(helper);
         final var name = target.getGameProfile().name();
         final var nickname = nickname("Seer");
-        systemMessages(admin); // Reads Vanilla's message about the target joining, so it's left out
+        // Takes Vanilla's message about the target joining, so it's left out
+        takeSystemMessages(admin);
 
         // Runs without suppressed output, so the replies can be read
         final var dispatcher = helper.getLevel().getServer().getCommands().getDispatcher();
@@ -94,7 +95,7 @@ public class NickCommandGameTest {
         }
 
         helper.assertValueEqual(
-            systemMessages(admin),
+            takeSystemMessages(admin),
             List.of(
                 name + "'s nickname is now: " + Nickname.PREFIX + nickname,
                 "Nicknames can't be longer than " + Nickname.MAX_LENGTH + " characters (yours is "
@@ -183,7 +184,7 @@ public class NickCommandGameTest {
             .getChild(NickCommand.NAME)
             .getChild("player");
 
-        helper.assertTrue(!subcommand.canUse(player.createCommandSourceStack()), "Player could use it");
+        helper.assertFalse(subcommand.canUse(player.createCommandSourceStack()), "Player could use it");
         helper.assertTrue(subcommand.canUse(adminSource(player)), "Admin couldn't use it");
         helper.succeed();
     }

@@ -26,10 +26,15 @@ public record NicksConfig(TextTemplate tabListName, Messages messages) {
      * @param tooLong               Shown when a new nickname is too long. {@code ${max_length}} is
      *                              the most characters a nickname can have, and {@code ${length}}
      *                              is how many it has.
-     * @param usernameTaken         Shown when a new nickname is another player's username.
-     * @param nicknameTaken         Shown when a new nickname is another player's nickname.
+     * @param tooManyAccents        Shown when a new nickname has too many accents on one
+     *                              character. {@code ${max_accents}} is the most one character
+     *                              can have.
+     * @param usernameTaken         Shown when a new nickname is another player's username, or
+     *                              looks like it.
+     * @param nicknameTaken         Shown when a new nickname is another player's nickname, or
+     *                              looks like it.
      * @param released              Sent to a player whose nickname is reset, as a new player's
-     *                              joined with it as their username.
+     *                              joined with a username that it is, or looks like.
      */
     public record Messages(
         TextTemplate set,
@@ -39,6 +44,7 @@ public record NicksConfig(TextTemplate tabListName, Messages messages) {
         TextTemplate surroundingWhitespace,
         TextTemplate invisibleCharacters,
         TextTemplate tooLong,
+        TextTemplate tooManyAccents,
         TextTemplate usernameTaken,
         TextTemplate nicknameTaken,
         TextTemplate released
@@ -51,6 +57,7 @@ public record NicksConfig(TextTemplate tabListName, Messages messages) {
             TextTemplate.CODEC.fieldOf("surrounding_whitespace").forGetter(Messages::surroundingWhitespace),
             TextTemplate.CODEC.fieldOf("invisible_characters").forGetter(Messages::invisibleCharacters),
             TextTemplate.CODEC.fieldOf("too_long").forGetter(Messages::tooLong),
+            TextTemplate.CODEC.fieldOf("too_many_accents").forGetter(Messages::tooManyAccents),
             TextTemplate.CODEC.fieldOf("username_taken").forGetter(Messages::usernameTaken),
             TextTemplate.CODEC.fieldOf("nickname_taken").forGetter(Messages::nicknameTaken),
             TextTemplate.CODEC.fieldOf("released").forGetter(Messages::released)

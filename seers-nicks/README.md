@@ -25,11 +25,13 @@ by default the tab list shows their real name next to their nickname. Name tags 
 heads aren't changed.
 
 Nicknames can be up to 15 characters long, not counting formatting tags or the `≈`, can't start or
-end with spaces, can't have invisible characters in them (e.g. zero-width spaces), and can't be
-another player's username or nickname (ignoring case and formatting). If a new player joins with a
-username someone's already using as their nickname, that nickname is reset. Admins (permission
-level 2) can ignore the username and nickname rules, and can change anyone's nickname, even if
-they're offline.
+end with spaces, can't have invisible characters in them (e.g. zero-width spaces), and can't have
+more than 3 accents stacked on one character. They also can't be, or look like, another player's
+username or nickname. Case, formatting, accents, and invisible characters are ignored when comparing
+them, and Cyrillic and Greek letters that look like Latin ones (e.g. Cyrillic "а") count as the
+Latin letter. If a new player joins with a username that someone's nickname is, or looks like, that
+nickname is reset. Admins (permission level 2) can ignore the username and nickname rules, and can
+change anyone's nickname, even if they're offline.
 
 ### Config
 
@@ -37,24 +39,26 @@ Settings live in `config/seers-nicks/config.yml` (see `config.dist.yml` next to 
 setting, and their defaults). They're only the text players see, so a server can reword or
 translate it.
 
-| Setting                           | Description                                                        |
-|-----------------------------------|--------------------------------------------------------------------|
-| `tab_list_name`                   | A nicknamed player's name in the tab list.                         |
-| `messages.set`                    | Shown when a player sets their nickname, with `${nickname}`.       |
-| `messages.reset`                  | Shown when a player resets their nickname.                         |
-| `messages.no_nickname`            | Shown when a player resets their nickname, but doesn't have one.   |
-| `messages.blank`                  | Shown when a new nickname is blank.                                |
-| `messages.surrounding_whitespace` | Shown when a new nickname starts or ends with spaces.              |
-| `messages.invisible_characters`   | Shown when a new nickname has characters in it that can't be seen. |
-| `messages.too_long`               | Shown when a new nickname is too long.                             |
-| `messages.username_taken`         | Shown when a new nickname is another player's username.            |
-| `messages.nickname_taken`         | Shown when a new nickname is another player's nickname.            |
-| `messages.released`               | Sent to a player whose nickname is now a new player's username.    |
+| Setting                           | Description                                                                 |
+|-----------------------------------|-----------------------------------------------------------------------------|
+| `tab_list_name`                   | A nicknamed player's name in the tab list.                                  |
+| `messages.set`                    | Shown when a player sets their nickname, with `${nickname}`.                |
+| `messages.reset`                  | Shown when a player resets their nickname.                                  |
+| `messages.no_nickname`            | Shown when a player resets their nickname, but doesn't have one.            |
+| `messages.blank`                  | Shown when a new nickname is blank.                                         |
+| `messages.surrounding_whitespace` | Shown when a new nickname starts or ends with spaces.                       |
+| `messages.invisible_characters`   | Shown when a new nickname has characters in it that can't be seen.          |
+| `messages.too_long`               | Shown when a new nickname is too long.                                      |
+| `messages.too_many_accents`       | Shown when a new nickname has too many accents on one character.            |
+| `messages.username_taken`         | Shown when a new nickname is, or looks like, another player's username.     |
+| `messages.nickname_taken`         | Shown when a new nickname is, or looks like, another player's nickname.     |
+| `messages.released`               | Sent to a player whose nickname is, or looks like, a new player's username. |
 
 All of these can use any of [Text Placeholder API's formatting][2]. In `tab_list_name`,
 `${nickname}` is the player's nickname (with its `≈`, and their team's styling) and `${username}`
 is their username. In `messages.too_long`, `${max_length}` is the most characters a nickname can
-have, and `${length}` is how many it has. Admins changing another player's nickname get the same
+have, and `${length}` is how many it has. In `messages.too_many_accents`, `${max_accents}` is the
+most accents one character can have. Admins changing another player's nickname get the same
 messages when the new nickname isn't allowed.
 
 ### Commands

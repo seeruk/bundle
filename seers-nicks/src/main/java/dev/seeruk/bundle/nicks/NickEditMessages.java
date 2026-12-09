@@ -26,6 +26,9 @@ public final class NickEditMessages {
             case NickEditResult.BlankName _ -> messages.blank().format(Map.of());
             case NickEditResult.SurroundingWhitespace _ -> messages.surroundingWhitespace().format(Map.of());
             case NickEditResult.InvisibleCharacters _ -> messages.invisibleCharacters().format(Map.of());
+            case NickEditResult.TooManyMarks failure -> messages.tooManyAccents().format(Map.of(
+                "max_accents", Component.literal(String.valueOf(failure.maxMarks()))
+            ));
             case NickEditResult.MaxLengthExceeded failure -> messages.tooLong().format(Map.of(
                 "max_length", Component.literal(String.valueOf(failure.maxNameLength())),
                 "length", Component.literal(String.valueOf(TextComponents.length(failure.name().getString())))

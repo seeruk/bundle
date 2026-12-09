@@ -11,8 +11,8 @@ import java.util.Optional;
 import static dev.seeruk.bundle.nicks.SeersNicks.MOD_ID;
 
 /**
- * Keeps per-player nickname statistics in Vanilla scoreboard objectives (see
- * {@link ScoreboardStat}).
+ * Keeps per-player nickname statistics in Vanilla scoreboard objectives
+ * (see {@link ScoreboardStat}).
  */
 public final class NicksStats {
     public static final String NICKNAMES_SET_OBJECTIVE = "nicknames_set";

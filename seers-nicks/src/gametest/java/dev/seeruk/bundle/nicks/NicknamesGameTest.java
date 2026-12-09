@@ -11,7 +11,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static dev.seeruk.bundle.core.testing.TestPlayers.player;
-import static dev.seeruk.bundle.core.testing.TestPlayers.systemMessages;
+import static dev.seeruk.bundle.core.testing.TestPlayers.takeSystemMessages;
 import static dev.seeruk.bundle.nicks.NicksFixtures.nameAndId;
 import static dev.seeruk.bundle.nicks.NicksFixtures.nickname;
 import static dev.seeruk.bundle.nicks.NicksFixtures.offline;
@@ -37,6 +37,21 @@ public class NicknamesGameTest {
             List.of(new Changed(player.getUUID(), Optional.empty(), Optional.of(nickname))),
             "events"
         );
+        helper.succeed();
+    }
+
+    @GameTest
+    public void savedNicknamesAreFormattedOnLoad(GameTestHelper helper) {
+        final var server = helper.getLevel().getServer();
+        final var player = offline("Player");
+        final var nickname = nickname("Seer");
+        Nicknames.set(server, player, "<red>" + nickname + "</red>", false);
+
+        // What happens when the server stops, then starts again
+        Nicknames.clear();
+        Nicknames.load(server);
+
+        helper.assertValueEqual(text(Nicknames.get(player.id())), Optional.of(nickname), "nickname");
         helper.succeed();
     }
 
@@ -160,6 +175,36 @@ public class NicknamesGameTest {
     }
 
     @GameTest
+    public void lookalikeOfAnotherPlayersNicknameIsRefused(GameTestHelper helper) {
+        final var server = helper.getLevel().getServer();
+        final var nicked = offline("Nicked");
+        final var player = offline("Player");
+        final var nickname = nickname("Seer");
+        Nicknames.set(server, nicked, nickname, false);
+
+        // With a Cyrillic "е" in place of each "e"
+        final var result = Nicknames.set(server, player, nickname.replace('e', '\u0435'), false);
+
+        helper.assertTrue(result instanceof NickEditResult.NicknameTaken, "Edit didn't fail with NicknameTaken");
+        helper.assertValueEqual(Nicknames.get(player.id()), Optional.empty(), "nickname");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void lookalikeOfAnotherPlayersUsernameIsRefused(GameTestHelper helper) {
+        final var other = player(helper);
+        final var player = offline("Player");
+
+        // With a Cyrillic "ѕ" in place of each "s", and an accent on each "e". Test players'
+        // names start with "test_", so they always have both.
+        final var lookalike = other.getGameProfile().name().replace('s', '\u0455').replace("e", "\u00E9");
+        final var result = Nicknames.set(helper.getLevel().getServer(), player, lookalike, false);
+
+        helper.assertTrue(result instanceof NickEditResult.UsernameTaken, "Edit didn't fail with UsernameTaken");
+        helper.succeed();
+    }
+
+    @GameTest
     public void joiningPlayerReleasesTheirUsername(GameTestHelper helper) {
         final var server = helper.getLevel().getServer();
         final var joining = offline("Joining");
@@ -176,6 +221,35 @@ public class NicknamesGameTest {
     }
 
     @GameTest
+    public void joiningPlayerReleasesLookalikesOfTheirUsername(GameTestHelper helper) {
+        final var server = helper.getLevel().getServer();
+        final var joining = offline("Joining");
+        final var player = offline("Player");
+        // With a Cyrillic "о" in place of the "o"
+        Nicknames.set(server, player, joining.name().replace('o', '\u043E'), false);
+
+        player(helper, joining);
+
+        helper.assertValueEqual(Nicknames.get(player.id()), Optional.empty(), "player's nickname");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void adminSettingAPlayersOwnNicknameMakesItAdminSet(GameTestHelper helper) {
+        final var server = helper.getLevel().getServer();
+        final var joining = offline("Joining");
+        final var player = offline("Player");
+        Nicknames.set(server, player, joining.name(), false);
+        Nicknames.set(server, player, joining.name(), true);
+
+        player(helper, joining);
+
+        // Admin-set nicknames are kept when their username joins
+        helper.assertValueEqual(text(Nicknames.get(player.id())), Optional.of(joining.name()), "nickname");
+        helper.succeed();
+    }
+
+    @GameTest
     public void releasedNicknamesOwnerIsTold(GameTestHelper helper) {
         final var owner = player(helper);
         final var joining = offline("Joining");
@@ -185,7 +259,7 @@ public class NicknamesGameTest {
 
         // Vanilla's join message is sent too
         helper.assertTrue(
-            systemMessages(owner).contains("Your nickname has been reset, as it's now another player's username"),
+            takeSystemMessages(owner).contains("Your nickname has been reset, as it's now, or looks like, another player's username"),
             "Owner wasn't told their nickname was reset"
         );
         helper.succeed();

@@ -13,6 +13,7 @@ import dev.seeruk.bundle.nicks.Nicknames;
 import dev.seeruk.bundle.nicks.NicksConfig;
 import dev.seeruk.bundle.nicks.SeersNicks;
 import dev.seeruk.bundle.text.TextParsers;
+import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.GameProfileArgument;
@@ -111,12 +112,12 @@ public final class NickCommand {
         return switch (result) {
             case NickEditResult.Edited edited -> edited.edited()
                 .<Component>map(nickname -> Component.empty()
-                    .append(TextParsers.parseAsTrusted("<green>" + target.name() + "'s nickname is now:</green> "))
+                    .append(Component.literal(target.name() + "'s nickname is now: ").withStyle(ChatFormatting.GREEN))
                     .append(Nickname.prefixed(nickname)))
-                .orElseGet(() -> TextParsers.parseAsTrusted("<green>" + target.name() + "'s nickname has been reset</green>"));
-            case NickEditResult.NoNickname _ -> TextParsers.parseAsTrusted(
-                "<red>" + target.name() + " doesn't have a nickname</red>"
-            );
+                .orElseGet(() -> Component.literal(target.name() + "'s nickname has been reset")
+                    .withStyle(ChatFormatting.GREEN));
+            case NickEditResult.NoNickname _ -> Component.literal(target.name() + " doesn't have a nickname")
+                .withStyle(ChatFormatting.RED);
             default -> NickEditMessages.of(result, messages);
         };
     }

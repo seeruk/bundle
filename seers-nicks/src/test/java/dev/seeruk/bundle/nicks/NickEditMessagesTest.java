@@ -26,6 +26,7 @@ public class NickEditMessagesTest {
             TextTemplate.parse("Surrounding whitespace"),
             TextTemplate.parse("Invisible characters"),
             TextTemplate.parse("Too long: ${length} of ${max_length}"),
+            TextTemplate.parse("Too many accents: ${max_accents}"),
             TextTemplate.parse("Username taken"),
             TextTemplate.parse("Nickname taken"),
             TextTemplate.parse("Released")
@@ -67,5 +68,10 @@ public class NickEditMessagesTest {
         assertEquals("Username taken", NickEditMessages.of(new NickEditResult.UsernameTaken("Seer"), messages).getString());
         assertEquals("Nickname taken", NickEditMessages.of(new NickEditResult.NicknameTaken("Seer"), messages).getString());
         assertEquals("No nickname", NickEditMessages.of(new NickEditResult.NoNickname(), messages).getString());
+    }
+
+    @Test
+    void shouldFillInTheMostAccentsAllowed() {
+        assertEquals("Too many accents: 2", NickEditMessages.of(new NickEditResult.TooManyMarks(2), messages).getString());
     }
 }

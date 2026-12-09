@@ -47,16 +47,26 @@ public sealed interface NickEditResult {
     record MaxLengthExceeded(int maxNameLength, Component name) implements Failure {}
 
     /**
-     * A {@link Failure} returned when a provided nickname is another player's username.
+     * A {@link Failure} returned when a provided nickname has too many marks (e.g. accents) stacked
+     * on one character.
      *
-     * @param username The username it matches.
+     * @param maxMarks The most marks one character can have.
      */
-    record UsernameTaken(String username) implements Failure {}
+    record TooManyMarks(int maxMarks) implements Failure {}
 
     /**
-     * A {@link Failure} returned when a provided nickname is another player's nickname.
+     * A {@link Failure} returned when a provided nickname is another player's username, or looks
+     * like it.
      *
-     * @param nickname The nickname it matches.
+     * @param nickname The new nickname, as plain text.
+     */
+    record UsernameTaken(String nickname) implements Failure {}
+
+    /**
+     * A {@link Failure} returned when a provided nickname is another player's nickname, or looks
+     * like it.
+     *
+     * @param nickname The new nickname, as plain text.
      */
     record NicknameTaken(String nickname) implements Failure {}
 
