@@ -192,6 +192,20 @@ public class NameEditorGameTest {
 
     @SuppressWarnings("removal")
     @GameTest
+    public void setFailsForNameWithAccentsPiledUp(GameTestHelper helper) {
+        final var player = helper.makeMockServerPlayerInLevel();
+        final var stack = withName("Testing");
+
+        final var result = NameEditor.set(player, stack, "Za\u0351\u0357\u0363\u036Elgo");
+
+        helper.assertValueEqual(result, new NameEditResult.TooManyMarks(3), "result");
+        helper.assertValueEqual(NameEditor.customName(stack), literal("Testing"), "name");
+        helper.assertTrue(eventsFor(player).isEmpty(), "Event fired for a failed edit");
+        helper.succeed();
+    }
+
+    @SuppressWarnings("removal")
+    @GameTest
     public void setFailsForNameOverMaxLength(GameTestHelper helper) {
         final var player = helper.makeMockServerPlayerInLevel();
         final var stack = withName("Testing");

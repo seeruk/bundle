@@ -44,4 +44,14 @@ public class LoreEditMessagesGameTest {
         );
         helper.succeed();
     }
+
+    @GameTest
+    public void saysHowManyAccentsAreAllowed(GameTestHelper helper) {
+        helper.assertValueEqual(
+            LoreEditMessages.of(new LoreEditResult.TooManyMarks(2), CONFIG.messages().lore()).getString(),
+            "Lore can't have more than 2 accents on one character",
+            "message"
+        );
+        helper.succeed();
+    }
 }

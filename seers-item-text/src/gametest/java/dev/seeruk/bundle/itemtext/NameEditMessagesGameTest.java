@@ -35,4 +35,18 @@ public class NameEditMessagesGameTest {
         );
         helper.succeed();
     }
+
+    @GameTest
+    public void saysHowManyAccentsAreAllowed(GameTestHelper helper) {
+        helper.assertValueEqual(
+            NameEditMessages.of(
+                new NameEditResult.TooManyMarks(2),
+                new ItemStack(Items.STICK),
+                CONFIG.messages().name()
+            ).getString(),
+            "New name cannot have more than 2 accents on one character",
+            "message"
+        );
+        helper.succeed();
+    }
 }

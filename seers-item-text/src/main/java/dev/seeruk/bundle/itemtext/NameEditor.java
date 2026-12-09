@@ -21,6 +21,13 @@ public final class NameEditor {
         return Optional.ofNullable(stack.get(DataComponents.CUSTOM_NAME));
     }
 
+    /**
+     * Sets the item's custom name if allowed, firing {@link ItemNameEvents#CHANGED} if it changes.
+     *
+     * @param player The player editing the item.
+     * @param stack  The item to name.
+     * @param input  The new name as it was typed, including any formatting tags.
+     */
     public static NameEditResult set(Player player, ItemStack stack, String input) {
         final var original = customName(stack);
         final var parsed = TextParsers.parseAsUntrusted(input);
@@ -34,6 +41,10 @@ public final class NameEditor {
             return new NameEditResult.MaxLengthExceeded(AnvilMenu.MAX_NAME_LENGTH, parsed);
         }
 
+        if (TextComponents.hasTooManyMarks(plain)) {
+            return new NameEditResult.TooManyMarks(TextComponents.MAX_MARKS);
+        }
+
         final var edited = new NameEditResult.Edited(normalizeName(original), Optional.of(parsed));
         if (original.map(parsed::equals).orElse(false)) {
             // We specifically don't go through the normal save route here, as if the name hasn't
@@ -45,6 +56,9 @@ public final class NameEditor {
         return save(player, stack, edited);
     }
 
+    /**
+     * Removes the item's custom name, if it has one, and fires {@link ItemNameEvents#CHANGED}.
+     */
     public static NameEditResult reset(Player player, ItemStack stack) {
         if (!stack.has(DataComponents.CUSTOM_NAME)) {
             return new NameEditResult.NoCustomName();

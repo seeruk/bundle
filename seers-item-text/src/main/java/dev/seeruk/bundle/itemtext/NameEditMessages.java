@@ -27,6 +27,9 @@ public final class NameEditMessages {
                 "max_length", Component.literal(String.valueOf(failure.maxNameLength())),
                 "length", Component.literal(String.valueOf(TextComponents.length(failure.name().getString())))
             ));
+            case NameEditResult.TooManyMarks failure -> messages.tooManyAccents().format(Map.of(
+                "max_accents", Component.literal(String.valueOf(failure.maxMarks()))
+            ));
             case NameEditResult.NoCustomName _ -> messages.noCustomName().format(Map.of());
         };
     }

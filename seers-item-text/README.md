@@ -23,24 +23,26 @@ Settings live in `config/seers-item-text/config.yml` (see `config.dist.yml` next
 setting, and their defaults). They're only the text players see, so a server can reword or
 translate it.
 
-| Setting                        | Description                                                              |
-|--------------------------------|--------------------------------------------------------------------------|
-| `messages.spectating`          | Shown when a spectator tries to edit their item.                         |
-| `messages.no_item`             | Shown when a player tries to edit their item with an empty hand.         |
-| `messages.name.updated`        | Shown when an item's name is set or reset, with `${name}`.               |
-| `messages.name.blank`          | Shown when a new name is blank.                                          |
-| `messages.name.too_long`       | Shown when a new name is too long, with `${max_length}` and `${length}`. |
-| `messages.name.no_custom_name` | Shown when a name's reset, but the item has no custom name.              |
-| `messages.lore.updated`        | Shown when an item's lore is edited, with `${lore}`.                     |
-| `messages.lore.line`           | Each line in `${lore}`, with `${number}` and `${line}`.                  |
-| `messages.lore.none`           | Used for `${lore}` when there's no lore left.                            |
-| `messages.lore.too_many_lines` | Shown when lore has too many lines, with `${max_lines}` and `${lines}`.  |
-| `messages.lore.too_long`       | Shown when the lore dialog's text is too long, with `${max_length}`.     |
-| `lore_dialog.title`            | The lore dialog's title.                                                 |
-| `lore_dialog.input`            | The label of the box the lore's written in.                              |
-| `lore_dialog.save`             | The save button's label.                                                 |
-| `lore_dialog.hint`             | Tips on writing lore in the box.                                         |
-| `lore_dialog.not_as_written`   | Shown when the item's lore wasn't written with Item Text.                |
+| Setting                          | Description                                                                         |
+|----------------------------------|-------------------------------------------------------------------------------------|
+| `messages.spectating`            | Shown when a spectator tries to edit their item.                                    |
+| `messages.no_item`               | Shown when a player tries to edit their item with an empty hand.                    |
+| `messages.name.updated`          | Shown when an item's name is set or reset, with `${name}`.                          |
+| `messages.name.blank`            | Shown when a new name is blank.                                                     |
+| `messages.name.too_long`         | Shown when a new name is too long, with `${max_length}` and `${length}`.            |
+| `messages.name.too_many_accents` | Shown when a new name has too many accents on one character, with `${max_accents}`. |
+| `messages.name.no_custom_name`   | Shown when a name's reset, but the item has no custom name.                         |
+| `messages.lore.updated`          | Shown when an item's lore is edited, with `${lore}`.                                |
+| `messages.lore.line`             | Each line in `${lore}`, with `${number}` and `${line}`.                             |
+| `messages.lore.none`             | Used for `${lore}` when there's no lore left.                                       |
+| `messages.lore.too_many_lines`   | Shown when lore has too many lines, with `${max_lines}` and `${lines}`.             |
+| `messages.lore.too_many_accents` | Shown when lore has too many accents on one character, with `${max_accents}`.       |
+| `messages.lore.too_long`         | Shown when the lore dialog's text is too long, with `${max_length}`.                |
+| `lore_dialog.title`              | The lore dialog's title.                                                            |
+| `lore_dialog.input`              | The label of the box the lore's written in.                                         |
+| `lore_dialog.save`               | The save button's label.                                                            |
+| `lore_dialog.hint`               | Tips on writing lore in the box.                                                    |
+| `lore_dialog.not_as_written`     | Shown when the item's lore wasn't written with Item Text.                           |
 
 All of these can use any of [Text Placeholder API's formatting][2]. The `${max_*}` placeholders are
 the limits (see [Limits](#limits)). `${length}` is how many characters the new name has, and
@@ -70,11 +72,15 @@ spanning multiple lines!
 Limits are based on plain text, so formatting tags don't count towards them (e.g. `<red>Sword</red>`
 counts as 5 characters).
 
-| Limit                        | Value |
-|------------------------------|-------|
-| Maximum item name length     | 50    |
-| Maximum number of lore lines | 10    |
-| Maximum lore line length     | 60    |
+| Limit                            | Value |
+|----------------------------------|-------|
+| Maximum item name length         | 50    |
+| Maximum number of lore lines     | 10    |
+| Maximum lore line length         | 60    |
+| Maximum accents on one character | 3     |
+
+Accents (and other marks) stacked on one character are limited so they can't spill over the lines
+around them (i.e. "zalgo" text). Three is enough for languages that stack them, like Thai or Hebrew.
 
 The lore dialog can also only save 2048 characters at once, which does include formatting tags.
 

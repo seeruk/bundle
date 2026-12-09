@@ -34,4 +34,12 @@ public sealed interface LoreEditResult {
      * @param resultingLines The resulting number of lines.
      */
     record MaxLinesExceeded(int maxLines, int resultingLines) implements Failure {}
+
+    /**
+     * A {@link Failure} returned when the resulting lore has too many marks (e.g. accents) stacked
+     * on one character.
+     *
+     * @param maxMarks The most marks one character can have.
+     */
+    record TooManyMarks(int maxMarks) implements Failure {}
 }

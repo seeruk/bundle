@@ -36,6 +36,14 @@ public sealed interface NameEditResult {
     record MaxLengthExceeded(int maxNameLength, Component name) implements Failure {}
 
     /**
+     * A {@link Failure} returned when a provided item name has too many marks (e.g. accents)
+     * stacked on one character.
+     *
+     * @param maxMarks The most marks one character can have.
+     */
+    record TooManyMarks(int maxMarks) implements Failure {}
+
+    /**
      * A {@link Failure} returned when the item does not have a custom name.
      */
     record NoCustomName() implements Failure {}

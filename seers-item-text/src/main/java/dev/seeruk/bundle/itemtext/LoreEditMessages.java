@@ -25,6 +25,9 @@ public final class LoreEditMessages {
                 "max_lines", Component.literal(String.valueOf(failure.maxLines())),
                 "lines", Component.literal(String.valueOf(failure.resultingLines()))
             ));
+            case LoreEditResult.TooManyMarks failure -> messages.tooManyAccents().format(Map.of(
+                "max_accents", Component.literal(String.valueOf(failure.maxMarks()))
+            ));
         };
     }
 

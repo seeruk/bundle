@@ -94,20 +94,26 @@ public final class LoreDialog {
 
     /**
      * Saves the lore the player wrote to the item in their main hand, or reopens the dialog with
-     * what went wrong, retaining what they wrote so they can try again.
+     * what went wrong, retaining what they wrote so they can try again. A payload without the lore
+     * (which only a modified client can send) is ignored.
      *
      * @param player  The player who pressed Save.
      * @param payload The dialog's values, sent by the player's client.
      * @param config  The mod's config.
      */
     public static void save(ServerPlayer player, CompoundTag payload, ItemTextConfig config) {
+        final var sent = payload.getString(INPUT);
+        if (sent.isEmpty()) {
+            return;
+        }
+
         final var messages = config.messages();
         final var stack = EditableItem.inMainHand(player, messages, player::sendSystemMessage);
         if (stack.isEmpty()) {
             return;
         }
 
-        final var input = payload.getStringOr(INPUT, "");
+        final var input = sent.get();
         if (input.length() > MAX_INPUT_LENGTH) {
             final var tooLong = messages.lore().tooLong().format(Map.of(
                 "max_length", Component.literal(String.valueOf(MAX_INPUT_LENGTH))

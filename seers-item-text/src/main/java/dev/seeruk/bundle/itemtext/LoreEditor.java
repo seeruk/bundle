@@ -40,6 +40,10 @@ public final class LoreEditor {
             return new LoreEditResult.MaxLinesExceeded(MAX_LINES, lines.size());
         }
 
+        if (lines.stream().anyMatch(line -> TextComponents.hasTooManyMarks(line.getString()))) {
+            return new LoreEditResult.TooManyMarks(TextComponents.MAX_MARKS);
+        }
+
         final var result = edit(player, stack, new LoreEditResult.Edited(lines(stack), lines));
         LoreInput.set(stack, input);
         return result;

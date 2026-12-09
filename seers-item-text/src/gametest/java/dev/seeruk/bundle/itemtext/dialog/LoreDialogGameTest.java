@@ -65,6 +65,19 @@ public class LoreDialogGameTest {
     }
 
     @GameTest
+    public void savingWithoutTheLoreChangesNothing(GameTestHelper helper) {
+        final var player = holding(player(helper), withLore("Testing"));
+
+        player.connection.handleCustomClickAction(new ServerboundCustomClickActionPacket(
+            LoreDialog.SAVE_ACTION,
+            Optional.of(new CompoundTag())
+        ));
+
+        helper.assertValueEqual(LoreEditor.lines(player.getMainHandItem()), literals("Testing"), "lore");
+        helper.succeed();
+    }
+
+    @GameTest
     public void spectatorsCantSave(GameTestHelper helper) {
         final var player = holding(player(helper), withLore("Testing"));
         player.setGameMode(GameType.SPECTATOR);

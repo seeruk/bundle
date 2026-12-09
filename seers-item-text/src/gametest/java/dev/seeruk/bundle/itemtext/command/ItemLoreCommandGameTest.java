@@ -5,6 +5,7 @@ import dev.seeruk.bundle.itemtext.LoreEditor;
 import dev.seeruk.bundle.itemtext.SeersItemText;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.dialog.input.TextInput;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.level.GameType;
@@ -12,6 +13,8 @@ import net.minecraft.world.level.GameType;
 import java.util.List;
 
 import static dev.seeruk.bundle.core.testing.TestCommands.execute;
+import static dev.seeruk.bundle.core.testing.TestPlayers.player;
+import static dev.seeruk.bundle.core.testing.TestPlayers.takeDialogs;
 import static dev.seeruk.bundle.itemtext.LoreFixtures.literals;
 import static dev.seeruk.bundle.itemtext.LoreFixtures.withLore;
 
@@ -33,28 +36,27 @@ public class ItemLoreCommandGameTest {
         helper.succeed();
     }
 
-    @SuppressWarnings("removal")
     @GameTest
     public void commandOnItsOwnOpensTheEditor(GameTestHelper helper) throws CommandSyntaxException {
-        final var player = helper.makeMockServerPlayerInLevel();
+        final var player = player(helper);
         player.setItemInHand(InteractionHand.MAIN_HAND, withLore("Testing"));
 
         final var result = execute(helper, player, ItemLoreCommand.NAME);
 
         helper.assertValueEqual(result, 1, "command result");
+        helper.assertValueEqual(loreInDialogs(player), List.of("Testing"), "lore in the dialogs shown");
         helper.succeed();
     }
 
-    @SuppressWarnings("removal")
     @GameTest
     public void editOpensForTheHeldItem(GameTestHelper helper) throws CommandSyntaxException {
-        final var player = helper.makeMockServerPlayerInLevel();
+        final var player = player(helper);
         player.setItemInHand(InteractionHand.MAIN_HAND, withLore("Testing"));
 
         final var result = execute(helper, player, ItemLoreCommand.NAME + " edit");
 
         helper.assertValueEqual(result, 1, "command result");
-        helper.assertValueEqual(LoreEditor.lines(player.getMainHandItem()), literals("Testing"), "lore");
+        helper.assertValueEqual(loreInDialogs(player), List.of("Testing"), "lore in the dialogs shown");
         helper.succeed();
     }
 
@@ -118,5 +120,15 @@ public class ItemLoreCommandGameTest {
         } catch (CommandSyntaxException e) {
             helper.succeed();
         }
+    }
+
+    // The lore each dialog shown to the player opened with, i.e. the starting text of its inputs
+    private static List<String> loreInDialogs(ServerPlayer player) {
+        return takeDialogs(player).stream()
+            .flatMap(dialog -> dialog.common().inputs().stream())
+            .map(input -> input.control())
+            .filter(control -> control instanceof TextInput)
+            .map(control -> ((TextInput) control).initial())
+            .toList();
     }
 }

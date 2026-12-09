@@ -148,6 +148,21 @@ public class LoreEditorGameTest {
 
     @SuppressWarnings("removal")
     @GameTest
+    public void replaceWithAccentsPiledUpChangesNothing(GameTestHelper helper) {
+        final var player = helper.makeMockServerPlayerInLevel();
+        final var stack = withLore("Testing");
+
+        final var result = LoreEditor.replace(player, stack, "Fine\nZa\u0351\u0357\u0363\u036Elgo");
+
+        helper.assertValueEqual(result, new LoreEditResult.TooManyMarks(3), "result");
+        helper.assertValueEqual(LoreEditor.lines(stack), literals("Testing"), "lore");
+        helper.assertTrue(LoreInput.get(stack).isEmpty(), "Input was remembered for a failed edit");
+        helper.assertTrue(eventsFor(player).isEmpty(), "Event fired for a failed edit");
+        helper.succeed();
+    }
+
+    @SuppressWarnings("removal")
+    @GameTest
     public void replaceWithTooManyLinesChangesNothing(GameTestHelper helper) {
         final var player = helper.makeMockServerPlayerInLevel();
         final var stack = withLore("Testing");

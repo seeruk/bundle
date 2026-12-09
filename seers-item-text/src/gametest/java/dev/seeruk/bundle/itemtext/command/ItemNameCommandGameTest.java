@@ -16,7 +16,7 @@ import java.util.Optional;
 
 import static dev.seeruk.bundle.core.testing.TestCommands.execute;
 import static dev.seeruk.bundle.core.testing.TestPlayers.player;
-import static dev.seeruk.bundle.core.testing.TestPlayers.systemMessages;
+import static dev.seeruk.bundle.core.testing.TestPlayers.takeSystemMessages;
 import static dev.seeruk.bundle.itemtext.NameFixtures.literal;
 import static dev.seeruk.bundle.itemtext.NameFixtures.withName;
 
@@ -50,7 +50,7 @@ public class ItemNameCommandGameTest {
         dispatcher.execute(ItemNameCommand.NAME + " set Sword", player.createCommandSourceStack());
 
         helper.assertValueEqual(
-            systemMessages(player),
+            takeSystemMessages(player),
             List.of("Name updated:\nSword", "Hold an item in your main hand for it to be modified"),
             "replies"
         );

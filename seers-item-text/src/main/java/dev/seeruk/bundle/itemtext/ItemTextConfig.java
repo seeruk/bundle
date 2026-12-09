@@ -30,43 +30,50 @@ public record ItemTextConfig(Messages messages, LoreDialogText loreDialog) {
     }
 
     /**
-     * @param updated      Shown when an item's name is set or reset, with {@code ${name}} for the
-     *                     name it has now.
-     * @param blank        Shown when a new name is blank.
-     * @param tooLong      Shown when a new name is too long. {@code ${max_length}} is the most
-     *                     characters a name can have, and {@code ${length}} is how many it has.
-     * @param noCustomName Shown when a name's reset, but the item has no custom name.
+     * @param updated        Shown when an item's name is set or reset, with {@code ${name}} for
+     *                       the name it has now.
+     * @param blank          Shown when a new name is blank.
+     * @param tooLong        Shown when a new name is too long. {@code ${max_length}} is the most
+     *                       characters a name can have, and {@code ${length}} is how many it has.
+     * @param tooManyAccents Shown when a new name has too many accents on one character.
+     *                       {@code ${max_accents}} is the most one character can have.
+     * @param noCustomName   Shown when a name's reset, but the item has no custom name.
      */
     public record NameMessages(
         TextTemplate updated,
         TextTemplate blank,
         TextTemplate tooLong,
+        TextTemplate tooManyAccents,
         TextTemplate noCustomName
     ) {
         public static final Codec<NameMessages> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             TextTemplate.CODEC.fieldOf("updated").forGetter(NameMessages::updated),
             TextTemplate.CODEC.fieldOf("blank").forGetter(NameMessages::blank),
             TextTemplate.CODEC.fieldOf("too_long").forGetter(NameMessages::tooLong),
+            TextTemplate.CODEC.fieldOf("too_many_accents").forGetter(NameMessages::tooManyAccents),
             TextTemplate.CODEC.fieldOf("no_custom_name").forGetter(NameMessages::noCustomName)
         ).apply(instance, NameMessages::new));
     }
 
     /**
-     * @param updated      Shown when an item's lore is edited. {@code ${lore}} is its new lore,
-     *                     with each line written with {@code line}, or {@code none} if it has none.
-     * @param line         A line of lore in {@code updated}. {@code ${number}} is the line's
-     *                     number, from 1, and {@code ${line}} is the line itself.
-     * @param none         Written in {@code updated} in place of the lore, when there's none left.
-     * @param tooManyLines Shown when new lore has too many lines. {@code ${max_lines}} is the most
-     *                     lines lore can have, and {@code ${lines}} is how many it has.
-     * @param tooLong      Shown when the lore dialog's text is too long to save.
-     *                     {@code ${max_length}} is the most characters it can save at once.
+     * @param updated        Shown when an item's lore is edited. {@code ${lore}} is its new lore,
+     *                       with each line written with {@code line} (or {@code none} if empty).
+     * @param line           A line of lore in {@code updated}. {@code ${number}} is the line's
+     *                       number, from 1, and {@code ${line}} is the line itself.
+     * @param none           Written in {@code updated} in place of lore, when there's none left.
+     * @param tooManyLines   Shown when new lore has too many lines. {@code ${max_lines}} is the
+     *                       most lines lore can have, and {@code ${lines}} is how many it has.
+     * @param tooManyAccents Shown when new lore has too many accents on one character.
+     *                       {@code ${max_accents}} is the most one character can have.
+     * @param tooLong        Shown when the lore dialog's text is too long to save.
+     *                       {@code ${max_length}} is the most characters it can save at once.
      */
     public record LoreMessages(
         TextTemplate updated,
         TextTemplate line,
         TextTemplate none,
         TextTemplate tooManyLines,
+        TextTemplate tooManyAccents,
         TextTemplate tooLong
     ) {
         public static final Codec<LoreMessages> CODEC = RecordCodecBuilder.create(instance -> instance.group(
@@ -74,6 +81,7 @@ public record ItemTextConfig(Messages messages, LoreDialogText loreDialog) {
             TextTemplate.CODEC.fieldOf("line").forGetter(LoreMessages::line),
             TextTemplate.CODEC.fieldOf("none").forGetter(LoreMessages::none),
             TextTemplate.CODEC.fieldOf("too_many_lines").forGetter(LoreMessages::tooManyLines),
+            TextTemplate.CODEC.fieldOf("too_many_accents").forGetter(LoreMessages::tooManyAccents),
             TextTemplate.CODEC.fieldOf("too_long").forGetter(LoreMessages::tooLong)
         ).apply(instance, LoreMessages::new));
     }

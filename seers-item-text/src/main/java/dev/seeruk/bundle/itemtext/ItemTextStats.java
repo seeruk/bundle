@@ -15,8 +15,8 @@ import java.util.Optional;
 import static dev.seeruk.bundle.itemtext.SeersItemText.MOD_ID;
 
 /**
- * Keeps per-player item text statistics in Vanilla scoreboard objectives (see
- * {@link ScoreboardStat}).
+ * Keeps per-player item text statistics in Vanilla scoreboard objectives
+ * (see {@link ScoreboardStat}).
  */
 public final class ItemTextStats {
     public static final String NAME_CHARACTERS_OBJECTIVE = "name_characters";

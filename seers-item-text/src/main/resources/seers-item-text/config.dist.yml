@@ -16,6 +16,8 @@ messages:
     blank: "<red>New name cannot be blank</red>"
     # ${max_length} is the most characters a name can have, and ${length} is how many it has.
     too_long: "<red>New name cannot be longer than ${max_length} characters (yours is ${length})</red>"
+    # ${max_accents} is the most accents (or other marks) one character can have stacked on it.
+    too_many_accents: "<red>New name cannot have more than ${max_accents} accents on one character</red>"
     no_custom_name: "<red>This item has no custom name</red>"
 
   lore:
@@ -27,6 +29,8 @@ messages:
     none: "<gray>No lore</gray>"
     # ${max_lines} is the most lines lore can have, and ${lines} is how many the new lore has.
     too_many_lines: "<red>Lore can't be more than ${max_lines} lines (yours is ${lines})</red>"
+    # ${max_accents} is the most accents (or other marks) one character can have stacked on it.
+    too_many_accents: "<red>Lore can't have more than ${max_accents} accents on one character</red>"
     # ${max_length} is the most characters the lore dialog can save at once.
     too_long: "<red>Lore can't be longer than ${max_length} characters</red>"
 
