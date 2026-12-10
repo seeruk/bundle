@@ -17,6 +17,7 @@ import net.minecraft.world.entity.animal.equine.Horse;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.chunk.storage.SerializableChunkData;
 import net.minecraft.world.level.storage.LevelData;
 
 import java.util.List;
@@ -33,6 +34,9 @@ public class ZoneResetsGameTest {
         TextTemplate.parse("Moved to your respawn point"),
         TextTemplate.parse("Moved to spawn")
     );
+
+    // Where chunks saved before 26.4 have their status
+    private static final String OLD_STATUS = "Status";
 
     private static final EventLog<Map<ResourceKey<Level>, Set<ChunkPos>>> RESETS = new EventLog<>();
 
@@ -81,8 +85,27 @@ public class ZoneResetsGameTest {
         // Far from other tests' chunks, so generating them never loads these
         final var full = new ChunkPos(9500, 0);
         final var partial = new ChunkPos(9501, 0);
-        store(helper, full, ChunkStatus.FULL);
-        store(helper, partial, ChunkStatus.FEATURES);
+        store(helper, full, ChunkStatus.FULL, OLD_STATUS);
+        store(helper, partial, ChunkStatus.FEATURES, OLD_STATUS);
+        addZoneChunk(helper, player, full);
+        addZoneChunk(helper, player, partial);
+
+        ZoneResets.refreshGenerated(server, Level.OVERWORLD);
+
+        helper.assertTrue(generated(helper, full), "Fully generated chunk wasn't remembered as generated");
+        helper.assertFalse(generated(helper, partial), "Partly generated chunk was remembered as generated");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void remembersChunksStoredUnderTheNewStatusKeyOnlyIfFullyGenerated(GameTestHelper helper) {
+        final var player = player(helper);
+        final var server = helper.getLevel().getServer();
+        // Far from other tests' chunks, so generating them never loads these
+        final var full = new ChunkPos(9502, 0);
+        final var partial = new ChunkPos(9503, 0);
+        store(helper, full, ChunkStatus.FULL, SerializableChunkData.STATUS_TAG);
+        store(helper, partial, ChunkStatus.FEATURES, SerializableChunkData.STATUS_TAG);
         addZoneChunk(helper, player, full);
         addZoneChunk(helper, player, partial);
 
@@ -221,12 +244,12 @@ public class ZoneResetsGameTest {
     }
 
     /**
-     * Stores a chunk in its region file with only its status, as if it were generated that far
-     * but isn't loaded.
+     * Stores a chunk in its region file with only its status, under the given key, as if it were
+     * generated that far but isn't loaded.
      */
-    private static void store(GameTestHelper helper, ChunkPos chunk, ChunkStatus status) {
+    private static void store(GameTestHelper helper, ChunkPos chunk, ChunkStatus status, String key) {
         final var tag = new CompoundTag();
-        tag.putString("Status", status.getName());
+        tag.putString(key, status.getName());
         final var chunkMap = helper.getLevel().getChunkSource().chunkMap;
         chunkMap.write(chunk, tag);
         chunkMap.synchronize(true).join();
