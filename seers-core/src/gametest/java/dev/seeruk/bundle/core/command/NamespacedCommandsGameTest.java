@@ -1,5 +1,6 @@
 package dev.seeruk.bundle.core.command;
 
+import dev.seeruk.bundle.core.testing.TestCommands;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -22,7 +23,7 @@ public class NamespacedCommandsGameTest implements ModInitializer {
 
     @GameTest
     public void registersWithNameAndNamespacedName(GameTestHelper helper) {
-        final var root = helper.getLevel().getServer().getCommands().getDispatcher().getRoot();
+        final var root = TestCommands.dispatcher(helper.getLevel().getServer()).getRoot();
 
         helper.assertTrue(root.getChild(NAME) != null, "Command not registered as " + NAME);
         helper.assertTrue(

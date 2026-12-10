@@ -8,7 +8,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Mth;
 import net.minecraft.util.Prediction;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Player;
@@ -105,7 +104,7 @@ public final class DigestLecternMenu extends LecternMenu {
     // Keeps the page within the book, as Vanilla's lectern does
     @Override
     public void setData(int id, int value) {
-        super.setData(id, Mth.clamp(value, 0, pages - 1));
+        super.setData(id, Math.clamp(value, 0, Math.max(pages - 1, 0)));
     }
 
     @Override

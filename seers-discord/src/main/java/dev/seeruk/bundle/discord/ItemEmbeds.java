@@ -64,7 +64,7 @@ public final class ItemEmbeds {
 
     private static SequencedSet<ItemStackTemplate> linkedItems(Component content) {
         final var items = new LinkedHashSet<ItemStackTemplate>();
-        content.visit(
+        content.visitUnbounded(
             (style, text) -> {
                 if (style.getHoverEvent() instanceof HoverEvent.ShowItem(var item)) {
                     items.add(item);
@@ -120,7 +120,7 @@ public final class ItemEmbeds {
      * by Vanilla.
      */
     private static int colour(Component comp) {
-        return comp.visit(
+        return comp.visitUnbounded(
                 (style, text) -> text.isEmpty()
                     ? Optional.empty()
                     : Optional.ofNullable(style.getColor()),

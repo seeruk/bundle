@@ -47,6 +47,10 @@ public final class ZoneResets {
     // as it's shared across levels.
     private static final Map<ResourceKey<Level>, Set<ChunkPos>> FOUND = new ConcurrentHashMap<>();
 
+    // Where a stored chunk's status is, and where it was before 26.4
+    private static final String STATUS = SerializableChunkData.STATUS_TAG;
+    private static final String OLD_STATUS = "Status";
+
     private ZoneResets() {}
 
     /**
@@ -113,16 +117,24 @@ public final class ZoneResets {
      * read, it isn't.
      */
     private static CompletableFuture<Boolean> isFullyGenerated(ServerLevel level, ChunkPos chunk) {
-        final var status = new CollectFields(new FieldSelector(StringTag.TYPE, "Status"));
-        return level.getChunkSource().chunkScanner().scanChunk(chunk, status)
-            .thenApply(_ -> {
-                final var tag = status.getResult() instanceof CompoundTag found ? found : null;
-                return SerializableChunkData.getChunkStatusFromTag(tag) == ChunkStatus.FULL;
-            })
+        final var fields = new CollectFields(
+            new FieldSelector(StringTag.TYPE, STATUS),
+            new FieldSelector(StringTag.TYPE, OLD_STATUS)
+        );
+        return level.getChunkSource().chunkScanner().scanChunk(chunk, fields)
+            .thenApply(_ -> fields.getResult() instanceof CompoundTag found
+                && chunkStatus(found) == ChunkStatus.FULL)
             .exceptionally(e -> {
                 LOGGER.warn("Couldn't read the chunk {}, so it isn't counted as generated", chunk, e);
                 return false;
             });
+    }
+
+    // The status in a stored chunk's tag. Chunks are only upgraded as they're loaded, so a chunk
+    // saved by an older version, and not loaded since, still has its status under `OLD_STATUS`.
+    private static ChunkStatus chunkStatus(CompoundTag chunk) {
+        final var key = chunk.contains(STATUS) ? STATUS : OLD_STATUS;
+        return chunk.read(key, ChunkStatus.CODEC).orElse(ChunkStatus.EMPTY);
     }
 
     /**

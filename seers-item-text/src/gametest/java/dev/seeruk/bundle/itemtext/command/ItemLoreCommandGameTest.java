@@ -1,6 +1,7 @@
 package dev.seeruk.bundle.itemtext.command;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import dev.seeruk.bundle.core.testing.TestCommands;
 import dev.seeruk.bundle.itemtext.LoreEditor;
 import dev.seeruk.bundle.itemtext.SeersItemText;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -21,7 +22,7 @@ import static dev.seeruk.bundle.itemtext.LoreFixtures.withLore;
 public class ItemLoreCommandGameTest {
     @GameTest
     public void registersNameAndNamespacedName(GameTestHelper helper) {
-        final var root = helper.getLevel().getServer().getCommands().getDispatcher().getRoot();
+        final var root = TestCommands.dispatcher(helper.getLevel().getServer()).getRoot();
 
         helper.assertTrue(
             root.getChild(ItemLoreCommand.NAME) != null,
@@ -115,7 +116,7 @@ public class ItemLoreCommandGameTest {
         final var source = server.createCommandSourceStack().withSuppressedOutput();
 
         try {
-            server.getCommands().getDispatcher().execute(ItemLoreCommand.NAME + " remove", source);
+            TestCommands.dispatcher(server).execute(ItemLoreCommand.NAME + " remove", source);
             helper.fail("Command didn't fail for a non-player");
         } catch (CommandSyntaxException e) {
             helper.succeed();

@@ -34,7 +34,7 @@ public final class ReadableColours {
      */
     public static Component onLight(int background, Component text) {
         final var readable = Component.empty();
-        text.visit(
+        text.visitUnbounded(
             (style, content) -> {
                 if (!content.isEmpty()) {
                     readable.append(Component.literal(content).withStyle(readable(style, background)));

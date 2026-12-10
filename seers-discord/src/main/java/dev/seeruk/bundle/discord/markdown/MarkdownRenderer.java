@@ -95,7 +95,7 @@ public final class MarkdownRenderer {
      */
     private static List<Run> runs(Component text) {
         final var runs = new ArrayList<Run>();
-        text.visit(
+        text.visitUnbounded(
             (style, content) -> {
                 if (!content.isEmpty()) {
                     final var markers = markers(style);

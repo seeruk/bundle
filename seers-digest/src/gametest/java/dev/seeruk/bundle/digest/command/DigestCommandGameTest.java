@@ -1,6 +1,7 @@
 package dev.seeruk.bundle.digest.command;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import dev.seeruk.bundle.core.testing.TestCommands;
 import dev.seeruk.bundle.digest.Archive;
 import dev.seeruk.bundle.digest.Moments;
 import dev.seeruk.bundle.digest.SeersDigest;
@@ -45,7 +46,7 @@ public class DigestCommandGameTest {
 
     @GameTest
     public void registersNameAndNamespacedName(GameTestHelper helper) {
-        final var root = helper.getLevel().getServer().getCommands().getDispatcher().getRoot();
+        final var root = TestCommands.dispatcher(helper.getLevel().getServer()).getRoot();
 
         helper.assertTrue(root.getChild(DigestCommand.NAME) != null, "Command not registered as " + DigestCommand.NAME);
         helper.assertTrue(
@@ -81,7 +82,7 @@ public class DigestCommandGameTest {
         final var number = publish(helper, player);
 
         // Run without suppressing what it says, so it can be read
-        final var dispatcher = helper.getLevel().getServer().getCommands().getDispatcher();
+        final var dispatcher = TestCommands.dispatcher(helper.getLevel().getServer());
         helper.assertValueEqual(dispatcher.execute(DigestCommand.NAME + " list", adminSource(player)), 1, "result");
         final var messages = takeSystemMessages(player);
         helper.assertTrue(

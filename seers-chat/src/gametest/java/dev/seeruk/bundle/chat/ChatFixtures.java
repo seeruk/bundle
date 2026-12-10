@@ -57,7 +57,7 @@ public final class ChatFixtures implements ModInitializer {
      */
     public static List<Style> styles(Component component) {
         final var styles = new ArrayList<Style>();
-        component.visit(
+        component.visitUnbounded(
             (style, text) -> {
                 if (!text.isEmpty()) {
                     styles.add(style);

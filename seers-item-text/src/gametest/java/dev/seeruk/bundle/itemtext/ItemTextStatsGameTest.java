@@ -2,6 +2,7 @@ package dev.seeruk.bundle.itemtext;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.seeruk.bundle.core.stats.ScoreboardStat;
+import dev.seeruk.bundle.core.testing.TestCommands;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.item.ItemStack;
@@ -40,7 +41,7 @@ public class ItemTextStatsGameTest {
         // This might not be obvious. Malformed objective names can cause objective-related commands
         // to fail, while the objective itself can still exist.
         final var server = helper.getLevel().getServer();
-        final var dispatcher = server.getCommands().getDispatcher();
+        final var dispatcher = TestCommands.dispatcher(server);
         final var source = server.createCommandSourceStack().withSuppressedOutput();
 
         for (final var stat : STATS) {

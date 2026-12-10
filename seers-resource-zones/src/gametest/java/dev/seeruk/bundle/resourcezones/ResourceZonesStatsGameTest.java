@@ -2,6 +2,7 @@ package dev.seeruk.bundle.resourcezones;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.seeruk.bundle.core.stats.ScoreboardStat;
+import dev.seeruk.bundle.core.testing.TestCommands;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -41,7 +42,7 @@ public class ResourceZonesStatsGameTest {
         // Malformed objective names can stop objective-related commands from working, even though
         // the objective itself exists
         final var server = helper.getLevel().getServer();
-        final var dispatcher = server.getCommands().getDispatcher();
+        final var dispatcher = TestCommands.dispatcher(server);
         final var source = server.createCommandSourceStack().withSuppressedOutput();
 
         try {

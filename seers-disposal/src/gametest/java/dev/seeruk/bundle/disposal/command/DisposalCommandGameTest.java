@@ -1,6 +1,7 @@
 package dev.seeruk.bundle.disposal.command;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import dev.seeruk.bundle.core.testing.TestCommands;
 import dev.seeruk.bundle.disposal.DisposalMenu;
 import dev.seeruk.bundle.disposal.SeersDisposal;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -17,7 +18,7 @@ import static dev.seeruk.bundle.core.testing.TestPlayers.takeSystemMessages;
 public class DisposalCommandGameTest {
     @GameTest
     public void registersNameAndNamespacedName(GameTestHelper helper) {
-        final var root = helper.getLevel().getServer().getCommands().getDispatcher().getRoot();
+        final var root = TestCommands.dispatcher(helper.getLevel().getServer()).getRoot();
 
         helper.assertTrue(
             root.getChild(DisposalCommand.NAME) != null,
@@ -65,7 +66,7 @@ public class DisposalCommandGameTest {
         player.setGameMode(GameType.SPECTATOR);
 
         // Run without suppressing what it says, so it can be read
-        helper.getLevel().getServer().getCommands().getDispatcher().execute(
+        TestCommands.dispatcher(helper.getLevel().getServer()).execute(
             DisposalCommand.NAME,
             player.createCommandSourceStack()
         );
@@ -80,7 +81,7 @@ public class DisposalCommandGameTest {
         final var source = server.createCommandSourceStack().withSuppressedOutput();
 
         try {
-            server.getCommands().getDispatcher().execute(DisposalCommand.NAME, source);
+            TestCommands.dispatcher(server).execute(DisposalCommand.NAME, source);
             helper.fail("Command didn't fail for a non-player");
         } catch (CommandSyntaxException e) {
             helper.succeed();

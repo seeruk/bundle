@@ -23,7 +23,7 @@ public final class TextChunks {
 
     public static List<Chunk> chunks(Component text) {
         final var chunks = new ArrayList<Chunk>();
-        text.visit(
+        text.visitUnbounded(
             (style, content) -> {
                 if (!content.isEmpty()) {
                     chunks.add(new Chunk(content, style));
@@ -32,6 +32,15 @@ public final class TextChunks {
             }, Style.EMPTY
         );
         return chunks;
+    }
+
+    /**
+     * Each run of the text as a component of its own, with its style.
+     */
+    public static List<Component> flatList(Component text) {
+        return chunks(text).stream()
+            .<Component>map(chunk -> Component.literal(chunk.text()).withStyle(chunk.style()))
+            .toList();
     }
 
     /**

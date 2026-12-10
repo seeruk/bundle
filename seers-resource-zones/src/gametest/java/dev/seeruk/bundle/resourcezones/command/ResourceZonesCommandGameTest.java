@@ -1,6 +1,7 @@
 package dev.seeruk.bundle.resourcezones.command;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import dev.seeruk.bundle.core.testing.TestCommands;
 import dev.seeruk.bundle.resourcezones.ResourceZones;
 import dev.seeruk.bundle.resourcezones.SeersResourceZones;
 import dev.seeruk.bundle.resourcezones.edit.EditMode;
@@ -30,7 +31,7 @@ public class ResourceZonesCommandGameTest {
 
     @GameTest
     public void registersNameAndNamespacedName(GameTestHelper helper) {
-        final var root = helper.getLevel().getServer().getCommands().getDispatcher().getRoot();
+        final var root = TestCommands.dispatcher(helper.getLevel().getServer()).getRoot();
 
         helper.assertTrue(
             root.getChild(ResourceZonesCommand.NAME) != null,
@@ -46,7 +47,7 @@ public class ResourceZonesCommandGameTest {
     @GameTest
     public void onlyAdminsCanChangeZones(GameTestHelper helper) {
         final var player = player(helper);
-        final var command = helper.getLevel().getServer().getCommands().getDispatcher().getRoot()
+        final var command = TestCommands.dispatcher(helper.getLevel().getServer()).getRoot()
             .getChild(ResourceZonesCommand.NAME);
 
         for (final var subcommand : List.of("add", "remove", "edit")) {
@@ -131,7 +132,7 @@ public class ResourceZonesCommandGameTest {
 
         for (final var subcommand : List.of("add", "remove")) {
             try {
-                server.getCommands().getDispatcher().execute(ResourceZonesCommand.NAME + " " + subcommand, source);
+                TestCommands.dispatcher(server).execute(ResourceZonesCommand.NAME + " " + subcommand, source);
                 helper.fail("The console could " + subcommand + " the current chunk");
             } catch (CommandSyntaxException e) {
                 // Expected
@@ -255,7 +256,7 @@ public class ResourceZonesCommandGameTest {
         final var player = player(helper);
 
         // Runs without suppressed output, so the replies can be read
-        final var dispatcher = helper.getLevel().getServer().getCommands().getDispatcher();
+        final var dispatcher = TestCommands.dispatcher(helper.getLevel().getServer());
         for (final var subcommand : List.of(" low", " style wall", " off", "")) {
             dispatcher.execute(PARTICLES + subcommand, player.createCommandSourceStack());
         }

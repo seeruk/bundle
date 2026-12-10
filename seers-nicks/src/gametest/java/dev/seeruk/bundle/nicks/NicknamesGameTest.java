@@ -12,6 +12,7 @@ import java.util.UUID;
 
 import static dev.seeruk.bundle.core.testing.TestPlayers.player;
 import static dev.seeruk.bundle.core.testing.TestPlayers.takeSystemMessages;
+import static dev.seeruk.bundle.core.testing.TextChunks.flatList;
 import static dev.seeruk.bundle.nicks.NicksFixtures.nameAndId;
 import static dev.seeruk.bundle.nicks.NicksFixtures.nickname;
 import static dev.seeruk.bundle.nicks.NicksFixtures.offline;
@@ -86,7 +87,7 @@ public class NicknamesGameTest {
 
         final var nickname = Nicknames.get(player.getUUID()).orElseThrow();
         helper.assertValueEqual(nickname.getString(), name, "nickname");
-        helper.assertTrue(nickname.toFlatList().getFirst().getStyle().isBold(), "Nickname wasn't bold");
+        helper.assertTrue(flatList(nickname).getFirst().getStyle().isBold(), "Nickname wasn't bold");
         helper.succeed();
     }
 

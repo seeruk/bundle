@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.Map;
 
+import static dev.seeruk.bundle.core.testing.TextChunks.flatList;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 public class TextTemplateTest {
@@ -35,7 +36,7 @@ public class TextTemplateTest {
             name
         ));
 
-        final var parts = formatted.toFlatList();
+        final var parts = flatList(formatted);
         assertEquals("Seer", parts.getFirst().getString());
         assertEquals(TextColor.fromLegacyFormat(ChatFormatting.RED), parts.getFirst().getStyle().getColor());
         assertEquals(TextColor.fromLegacyFormat(ChatFormatting.YELLOW), parts.getLast().getStyle().getColor());
@@ -57,7 +58,7 @@ public class TextTemplateTest {
         ));
 
         assertEquals("<red>Hello</red>", formatted.getString());
-        assertEquals(null, formatted.toFlatList().getFirst().getStyle().getColor());
+        assertEquals(null, flatList(formatted).getFirst().getStyle().getColor());
     }
 
     @Test
@@ -69,7 +70,7 @@ public class TextTemplateTest {
         ));
 
         assertEquals("<Seer>", formatted.getString());
-        formatted.toFlatList().forEach(part -> assertEquals(
+        flatList(formatted).forEach(part -> assertEquals(
             TextColor.fromLegacyFormat(ChatFormatting.BLUE),
             part.getStyle().getColor()
         ));

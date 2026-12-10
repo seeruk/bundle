@@ -1,10 +1,9 @@
 package dev.seeruk.bundle.digest.command;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
 import dev.seeruk.bundle.core.command.CommandExecutors;
 import dev.seeruk.bundle.core.command.NamespacedCommands;
 import dev.seeruk.bundle.digest.Archive;
@@ -25,9 +24,13 @@ import dev.seeruk.bundle.digest.shop.AddResult;
 import dev.seeruk.bundle.digest.shop.DigestShops;
 import dev.seeruk.bundle.digest.shop.RemoveResult;
 import dev.seeruk.bundle.text.TextParsers;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Prediction;
 import net.minecraft.world.item.ItemStack;
@@ -51,7 +54,7 @@ public final class DigestCommand {
     // How many issues `list` shows at once
     static final int PAGE_SIZE = 10;
 
-    private static final Predicate<CommandSourceStack> ADMIN = Commands.hasPermission(Commands.LEVEL_GAMEMASTERS);
+    private static final Predicate<CommandSourceStack> ADMIN = Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS);
 
     private DigestCommand() {}
 
@@ -70,18 +73,18 @@ public final class DigestCommand {
                     .executes(CommandExecutors.logged(context -> publish(context, schedule))))
                 .then(Commands.literal("list")
                     .executes(CommandExecutors.logged(context -> list(context, 1, clock)))
-                    .then(Commands.argument("page", IntegerArgumentType.integer(1))
+                    .then(Commands.argument("page", IntegerArgument.integer(1))
                         .executes(CommandExecutors.logged(context -> list(
                             context,
-                            IntegerArgumentType.getInteger(context, "page"),
+                            IntegerArgument.getInteger(context, "page"),
                             clock
                         )))))
                 .then(Commands.literal("book")
                     .executes(CommandExecutors.logged(context -> givePreview(context, config, book, schedule)))
-                    .then(Commands.argument("number", IntegerArgumentType.integer(1))
+                    .then(Commands.argument("number", IntegerArgument.integer(1))
                         .executes(CommandExecutors.logged(context -> giveIssue(
                             context,
-                            IntegerArgumentType.getInteger(context, "number")
+                            IntegerArgument.getInteger(context, "number")
                         )))))
                 .then(Commands.literal("lectern")
                     .then(Commands.literal("add")
@@ -90,14 +93,18 @@ public final class DigestCommand {
                         .executes(CommandExecutors.logged(DigestCommand::unmarkLectern))))
                 .then(Commands.literal("shop")
                     .then(Commands.literal("add")
-                        .then(Commands.argument("id", StringArgumentType.word())
-                            .suggests((context, builder) -> SharedSuggestionProvider.suggest(
-                                distribution.shops().stream().map(Shop::id),
-                                builder
-                            ))
+                        .then(Commands.argument("id", StringArgument.word())
+                            .suggests(shopIds(distribution))
                             .executes(CommandExecutors.logged(context -> addShop(context, distribution)))))
                     .then(Commands.literal("remove")
                         .executes(CommandExecutors.logged(DigestCommand::removeShop))))
+        );
+    }
+
+    // Suggests the IDs of the shops in the config
+    private static SuggestionProvider<CommandSourceStack> shopIds(DistributionConfig distribution) {
+        return SuggestionProviders.serverOnly((_, _, builder) ->
+            SuggestionContext.suggest(distribution.shops().stream().map(Shop::id), builder)
         );
     }
 
@@ -208,7 +215,7 @@ public final class DigestCommand {
     private static int addShop(CommandContext<CommandSourceStack> context, DistributionConfig distribution)
         throws CommandSyntaxException {
         final var source = context.getSource();
-        final var id = StringArgumentType.getString(context, "id");
+        final var id = StringArgument.getString(context, "id");
 
         return switch (DigestShops.add(source.getPlayerOrException(), distribution, id)) {
             case AddResult.Added _ -> succeed(

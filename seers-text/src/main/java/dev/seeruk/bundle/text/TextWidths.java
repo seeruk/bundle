@@ -57,7 +57,7 @@ public final class TextWidths {
      */
     public static int width(Component text) {
         final var width = new int[1];
-        text.visit(
+        text.visitUnbounded(
             (style, content) -> {
                 width[0] += width(content, style.isBold());
                 return Optional.empty();

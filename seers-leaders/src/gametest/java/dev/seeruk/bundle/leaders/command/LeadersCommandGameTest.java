@@ -1,6 +1,7 @@
 package dev.seeruk.bundle.leaders.command;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import dev.seeruk.bundle.core.testing.TestCommands;
 import dev.seeruk.bundle.leaders.LeaderMannequins;
 import dev.seeruk.bundle.leaders.Seat;
 import dev.seeruk.bundle.leaders.SeersLeaders;
@@ -27,7 +28,7 @@ public class LeadersCommandGameTest {
 
     @GameTest
     public void registersNameAndNamespacedName(GameTestHelper helper) {
-        final var root = helper.getLevel().getServer().getCommands().getDispatcher().getRoot();
+        final var root = TestCommands.dispatcher(helper.getLevel().getServer()).getRoot();
 
         helper.assertTrue(
             root.getChild(LeadersCommand.NAME) != null,

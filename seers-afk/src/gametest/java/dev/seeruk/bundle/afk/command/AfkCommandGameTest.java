@@ -4,6 +4,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.seeruk.bundle.afk.AfkFixtures.Changed;
 import dev.seeruk.bundle.afk.AfkStatus;
 import dev.seeruk.bundle.afk.api.AfkReason;
+import dev.seeruk.bundle.core.testing.TestCommands;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.protocol.game.ServerboundChatCommandPacket;
@@ -21,7 +22,7 @@ public class AfkCommandGameTest {
 
     @GameTest
     public void registersNameAndNamespacedName(GameTestHelper helper) {
-        final var root = helper.getLevel().getServer().getCommands().getDispatcher().getRoot();
+        final var root = TestCommands.dispatcher(helper.getLevel().getServer()).getRoot();
 
         helper.assertTrue(root.getChild(AfkCommand.NAME) != null, "Command not registered as " + AfkCommand.NAME);
         helper.assertTrue(

@@ -295,7 +295,7 @@ public final class TextComponents {
 
     private static List<Chunk> chunks(Component text) {
         final var chunks = new ArrayList<Chunk>();
-        text.visit(
+        text.visitUnbounded(
             (style, content) -> {
                 chunks.add(new Chunk(content, style));
                 return Optional.empty();

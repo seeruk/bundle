@@ -49,7 +49,7 @@ public final class MessageFormatter {
     }
 
     private static boolean isPlain(Component formatted, String text) {
-        final var styled = formatted.visit(
+        final var styled = formatted.visitUnbounded(
             (style, content) -> style.isEmpty() ? Optional.empty() : Optional.of(style),
             Style.EMPTY
         );

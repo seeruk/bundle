@@ -74,7 +74,7 @@ final class ContinuedHeadings {
     // the text inside a title rather than the title itself, so a title's own style is often empty
     private static Style lastStyle(Component text) {
         final var last = new Style[]{Style.EMPTY};
-        text.visit(
+        text.visitUnbounded(
             (style, content) -> {
                 if (!content.isEmpty()) {
                     last[0] = style;

@@ -1,10 +1,9 @@
 package dev.seeruk.bundle.leaders.command;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
 import dev.seeruk.bundle.core.command.CommandExecutors;
 import dev.seeruk.bundle.core.command.NamespacedCommands;
 import dev.seeruk.bundle.leaders.LeaderMannequins;
@@ -14,9 +13,13 @@ import dev.seeruk.bundle.leaders.RemoveResult;
 import dev.seeruk.bundle.leaders.Seat;
 import dev.seeruk.bundle.leaders.SeersLeaders;
 import dev.seeruk.bundle.text.TextParsers;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 
 import java.util.function.Predicate;
 
@@ -29,7 +32,7 @@ import static dev.seeruk.bundle.core.command.CommandReplies.succeed;
 public final class LeadersCommand {
     static final String NAME = "leaders";
 
-    private static final Predicate<CommandSourceStack> ADMIN = Commands.hasPermission(Commands.LEVEL_GAMEMASTERS);
+    private static final Predicate<CommandSourceStack> ADMIN = Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS);
 
     private LeadersCommand() {}
 
@@ -38,24 +41,28 @@ public final class LeadersCommand {
             dispatcher, SeersLeaders.MOD_ID, NAME, name -> Commands.literal(name)
                 .requires(ADMIN)
                 .then(Commands.literal("place")
-                    .then(Commands.argument("category", StringArgumentType.word())
-                        .suggests((context, builder) -> SharedSuggestionProvider.suggest(
-                            config.categories().stream().map(LeadersConfig.Category::id),
-                            builder
-                        ))
+                    .then(Commands.argument("category", StringArgument.word())
+                        .suggests(categoryIds(config))
                         .executes(CommandExecutors.logged(context -> place(context, config, 1)))
-                        .then(Commands.argument("rank", IntegerArgumentType.integer(1, Seat.MAX_RANK))
+                        .then(Commands.argument("rank", IntegerArgument.integer(1, Seat.MAX_RANK))
                             .executes(CommandExecutors.logged(context ->
-                                place(context, config, IntegerArgumentType.getInteger(context, "rank")))))))
+                                place(context, config, IntegerArgument.getInteger(context, "rank")))))))
                 .then(Commands.literal("remove")
                     .executes(CommandExecutors.logged(LeadersCommand::remove)))
+        );
+    }
+
+    // Suggests the IDs of the categories in the config
+    private static SuggestionProvider<CommandSourceStack> categoryIds(LeadersConfig config) {
+        return SuggestionProviders.serverOnly((_, _, builder) ->
+            SuggestionContext.suggest(config.categories().stream().map(LeadersConfig.Category::id), builder)
         );
     }
 
     private static int place(CommandContext<CommandSourceStack> context, LeadersConfig config, int rank)
         throws CommandSyntaxException {
         final var player = context.getSource().getPlayerOrException();
-        final var seat = new Seat(StringArgumentType.getString(context, "category"), rank);
+        final var seat = new Seat(StringArgument.getString(context, "category"), rank);
 
         return switch (LeaderMannequins.place(player, config, seat)) {
             case PlaceResult.Placed _ -> succeed(

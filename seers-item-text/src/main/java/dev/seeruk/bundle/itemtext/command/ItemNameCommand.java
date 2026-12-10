@@ -1,7 +1,6 @@
 package dev.seeruk.bundle.itemtext.command;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.seeruk.bundle.core.command.CommandExecutors;
@@ -14,6 +13,7 @@ import dev.seeruk.bundle.itemtext.NameEditor;
 import dev.seeruk.bundle.itemtext.SeersItemText;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
@@ -34,7 +34,7 @@ public final class ItemNameCommand {
         NamespacedCommands.register(
             dispatcher, SeersItemText.MOD_ID, NAME, name -> Commands.literal(name)
                 .then(Commands.literal("set")
-                    .then(Commands.argument("name", StringArgumentType.greedyString())
+                    .then(Commands.argument("name", StringArgument.greedyString())
                         .executes(CommandExecutors.logged(context -> set(context, messages)))))
                 .then(Commands.literal("reset")
                     .executes(CommandExecutors.logged(context -> reset(context, messages))))
@@ -45,7 +45,7 @@ public final class ItemNameCommand {
         CommandContext<CommandSourceStack> context,
         ItemTextConfig.Messages messages
     ) throws CommandSyntaxException {
-        final var name = StringArgumentType.getString(context, "name");
+        final var name = StringArgument.getString(context, "name");
         return edit(context, messages, (player, stack) -> NameEditor.set(player, stack, name));
     }
 

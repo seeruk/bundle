@@ -1,6 +1,7 @@
 package dev.seeruk.bundle.propswap.command;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import dev.seeruk.bundle.core.testing.TestCommands;
 import dev.seeruk.bundle.propswap.PropSwapMode;
 import dev.seeruk.bundle.propswap.SeersPropSwap;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -15,7 +16,7 @@ import static dev.seeruk.bundle.core.testing.TestPlayers.takeSystemMessages;
 public class PropSwapCommandGameTest {
     @GameTest
     public void registersNameAndNamespacedName(GameTestHelper helper) {
-        final var root = helper.getLevel().getServer().getCommands().getDispatcher().getRoot();
+        final var root = TestCommands.dispatcher(helper.getLevel().getServer()).getRoot();
 
         helper.assertTrue(
             root.getChild(PropSwapCommand.NAME) != null,
@@ -49,7 +50,7 @@ public class PropSwapCommandGameTest {
         final var player = player(helper);
 
         // Run without suppressing what it says, so it can be read
-        final var dispatcher = helper.getLevel().getServer().getCommands().getDispatcher();
+        final var dispatcher = TestCommands.dispatcher(helper.getLevel().getServer());
         dispatcher.execute(PropSwapCommand.NAME, player.createCommandSourceStack());
         dispatcher.execute(PropSwapCommand.NAME, player.createCommandSourceStack());
 
@@ -63,7 +64,7 @@ public class PropSwapCommandGameTest {
         final var source = server.createCommandSourceStack().withSuppressedOutput();
 
         try {
-            server.getCommands().getDispatcher().execute(PropSwapCommand.NAME, source);
+            TestCommands.dispatcher(server).execute(PropSwapCommand.NAME, source);
             helper.fail("Command didn't fail for a non-player");
         } catch (CommandSyntaxException e) {
             helper.succeed();

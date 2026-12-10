@@ -1,6 +1,7 @@
 package dev.seeruk.bundle.itemtext.command;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import dev.seeruk.bundle.core.testing.TestCommands;
 import dev.seeruk.bundle.itemtext.NameEditor;
 import dev.seeruk.bundle.itemtext.SeersItemText;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -23,7 +24,7 @@ import static dev.seeruk.bundle.itemtext.NameFixtures.withName;
 public class ItemNameCommandGameTest {
     @GameTest
     public void registersNameAndNamespacedName(GameTestHelper helper) {
-        final var root = helper.getLevel().getServer().getCommands().getDispatcher().getRoot();
+        final var root = TestCommands.dispatcher(helper.getLevel().getServer()).getRoot();
 
         helper.assertTrue(
             root.getChild(ItemNameCommand.NAME) != null,
@@ -44,7 +45,7 @@ public class ItemNameCommandGameTest {
         player.setItemInHand(InteractionHand.MAIN_HAND, withName("Testing"));
 
         // Run without suppressing what it says, so it can be read
-        final var dispatcher = helper.getLevel().getServer().getCommands().getDispatcher();
+        final var dispatcher = TestCommands.dispatcher(helper.getLevel().getServer());
         dispatcher.execute(ItemNameCommand.NAME + " set Sword", player.createCommandSourceStack());
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         dispatcher.execute(ItemNameCommand.NAME + " set Sword", player.createCommandSourceStack());
@@ -160,7 +161,7 @@ public class ItemNameCommandGameTest {
         final var source = server.createCommandSourceStack().withSuppressedOutput();
 
         try {
-            server.getCommands().getDispatcher().execute(ItemNameCommand.NAME + " set Testing", source);
+            TestCommands.dispatcher(server).execute(ItemNameCommand.NAME + " set Testing", source);
             helper.fail("Command didn't fail for a non-player");
         } catch (CommandSyntaxException e) {
             helper.succeed();

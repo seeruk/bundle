@@ -2,6 +2,7 @@ package dev.seeruk.bundle.afk;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.seeruk.bundle.afk.api.AfkReason;
+import dev.seeruk.bundle.core.testing.TestCommands;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 
@@ -24,7 +25,7 @@ public class AfkStatsGameTest {
         // Malformed objective names can stop objective-related commands from working, even though
         // the objective itself exists
         final var server = helper.getLevel().getServer();
-        final var dispatcher = server.getCommands().getDispatcher();
+        final var dispatcher = TestCommands.dispatcher(server);
         final var source = server.createCommandSourceStack().withSuppressedOutput();
 
         try {

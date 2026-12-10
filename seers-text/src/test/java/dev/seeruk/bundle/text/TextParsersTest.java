@@ -15,6 +15,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import java.net.URI;
 import java.util.stream.Stream;
 
+import static dev.seeruk.bundle.core.testing.TextChunks.flatList;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 public class TextParsersTest {
@@ -143,8 +144,8 @@ public class TextParsersTest {
         @MethodSource
         void shouldParse(final String input) {
             assertEquals(
-                TextParsers.parseAsTrusted(input).toFlatList(),
-                TextParsers.parseAsColours(input).toFlatList()
+                flatList(TextParsers.parseAsTrusted(input)),
+                flatList(TextParsers.parseAsColours(input))
             );
         }
 

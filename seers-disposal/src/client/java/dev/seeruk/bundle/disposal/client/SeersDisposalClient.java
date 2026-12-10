@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.chat.Component;
 
 import static dev.seeruk.bundle.disposal.SeersDisposal.LOGGER;
@@ -44,7 +45,7 @@ public class SeersDisposalClient implements ClientModInitializer {
             return;
         }
 
-        if (connection.getCommands().getRoot().getChild(COMMAND) != null) {
+        if (hasCommand(connection)) {
             // We always use the aliased, fully-qualified command, as it's less likely to collide
             // with another mod, and should always be present if the server has Disposal.
             connection.sendCommand(COMMAND);
@@ -52,6 +53,14 @@ public class SeersDisposalClient implements ClientModInitializer {
         }
 
         player.sendOverlayMessage(Component.translatable("message.seers-disposal.not_installed"));
+    }
+
+    // Whether the server has sent the command, i.e. it has Disposal, and the player can use it
+    private static boolean hasCommand(ClientPacketListener connection) {
+        final var parsed = connection.commandSuggestions()
+            .parse(COMMAND, connection.getSuggestionsProvider())
+            .parseResults();
+        return !parsed.getContext().getNodes().isEmpty();
     }
 
     @Override

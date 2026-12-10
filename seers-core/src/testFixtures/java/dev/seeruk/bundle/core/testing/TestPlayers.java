@@ -4,6 +4,7 @@ import com.mojang.authlib.GameProfile;
 import io.netty.channel.embedded.EmbeddedChannel;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
+import net.minecraft.network.DisconnectionDetails;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.common.ClientboundShowDialogPacket;
 import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
@@ -98,7 +99,15 @@ public final class TestPlayers {
             .map(tag -> TagValueInput.create(ProblemReporter.DISCARDING, server.registryAccess(), tag))
             .ifPresent(player::load);
 
-        final var connection = new Connection(PacketFlow.SERVERBOUND);
+        // Disconnecting is handled straight away, as nothing ticks this connection to handle it
+        // later (see Vanilla's: ServerConnectionListener.tick)
+        final var connection = new Connection(PacketFlow.SERVERBOUND) {
+            @Override
+            public void disconnect(DisconnectionDetails details) {
+                super.disconnect(details);
+                handleDisconnection();
+            }
+        };
         CHANNELS.put(nameAndId.id(), new EmbeddedChannel(connection));
         server.getPlayerList().placeNewPlayer(connection, player, cookie);
         // The GameTest server's default game mode is creative

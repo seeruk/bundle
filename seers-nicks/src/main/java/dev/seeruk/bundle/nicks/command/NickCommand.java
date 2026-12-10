@@ -1,7 +1,6 @@
 package dev.seeruk.bundle.nicks.command;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.seeruk.bundle.core.command.CommandExecutors;
@@ -14,9 +13,11 @@ import dev.seeruk.bundle.nicks.NicksConfig;
 import dev.seeruk.bundle.nicks.SeersNicks;
 import dev.seeruk.bundle.text.TextParsers;
 import net.minecraft.ChatFormatting;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.GameProfileArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.players.NameAndId;
 
@@ -33,7 +34,7 @@ public final class NickCommand {
     static final String NAME = "nick";
 
     // Admins can change anyone's nickname, and use any formatting
-    private static final Predicate<CommandSourceStack> ADMIN = Commands.hasPermission(Commands.LEVEL_GAMEMASTERS);
+    private static final Predicate<CommandSourceStack> ADMIN = Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS);
 
     private NickCommand() {}
 
@@ -41,7 +42,7 @@ public final class NickCommand {
         NamespacedCommands.register(
             dispatcher, SeersNicks.MOD_ID, NAME, name -> Commands.literal(name)
                 .then(Commands.literal("set")
-                    .then(Commands.argument("nickname", StringArgumentType.greedyString())
+                    .then(Commands.argument("nickname", StringArgument.greedyString())
                         .executes(CommandExecutors.logged(context -> set(context, messages)))))
                 .then(Commands.literal("reset")
                     .executes(CommandExecutors.logged(context -> reset(context, messages))))
@@ -49,7 +50,7 @@ public final class NickCommand {
                     .requires(ADMIN)
                     .then(Commands.argument("player", GameProfileArgument.gameProfile())
                         .then(Commands.literal("set")
-                            .then(Commands.argument("nickname", StringArgumentType.greedyString())
+                            .then(Commands.argument("nickname", StringArgument.greedyString())
                                 .executes(CommandExecutors.logged(context -> setPlayer(context, messages)))))
                         .then(Commands.literal("reset")
                             .executes(CommandExecutors.logged(context -> resetPlayer(context, messages))))))
@@ -59,7 +60,7 @@ public final class NickCommand {
     private static int set(CommandContext<CommandSourceStack> context, NicksConfig.Messages messages)
         throws CommandSyntaxException {
         final var player = context.getSource().getPlayerOrException();
-        final var input = StringArgumentType.getString(context, "nickname");
+        final var input = StringArgument.getString(context, "nickname");
         final var trusted = ADMIN.test(context.getSource());
         final var target = new NameAndId(player.getUUID(), player.getGameProfile().name());
 
@@ -78,7 +79,7 @@ public final class NickCommand {
 
     private static int setPlayer(CommandContext<CommandSourceStack> context, NicksConfig.Messages messages)
         throws CommandSyntaxException {
-        final var input = StringArgumentType.getString(context, "nickname");
+        final var input = StringArgument.getString(context, "nickname");
         return forPlayer(
             context,
             messages,

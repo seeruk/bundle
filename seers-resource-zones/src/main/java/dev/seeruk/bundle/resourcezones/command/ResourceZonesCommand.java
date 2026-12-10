@@ -16,6 +16,7 @@ import dev.seeruk.bundle.resourcezones.particles.ParticleSettings;
 import dev.seeruk.bundle.resourcezones.particles.ParticleStyle;
 import dev.seeruk.bundle.resourcezones.particles.ZoneParticles;
 import dev.seeruk.bundle.text.TextParsers;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.coordinates.ColumnPosArgument;
@@ -38,7 +39,7 @@ import static dev.seeruk.bundle.core.command.CommandReplies.succeedAndBroadcast;
 public final class ResourceZonesCommand {
     static final String NAME = "resourcezones";
 
-    private static final Predicate<CommandSourceStack> ADMIN = Commands.hasPermission(Commands.LEVEL_GAMEMASTERS);
+    private static final Predicate<CommandSourceStack> ADMIN = Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS);
 
     private ResourceZonesCommand() {}
 

@@ -1,6 +1,7 @@
 package dev.seeruk.bundle.nicks.command;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import dev.seeruk.bundle.core.testing.TestCommands;
 import dev.seeruk.bundle.nicks.Nickname;
 import dev.seeruk.bundle.nicks.Nicknames;
 import dev.seeruk.bundle.nicks.SeersNicks;
@@ -22,7 +23,7 @@ import static dev.seeruk.bundle.nicks.NicksFixtures.nickname;
 public class NickCommandGameTest {
     @GameTest
     public void registersNameAndNamespacedName(GameTestHelper helper) {
-        final var root = helper.getLevel().getServer().getCommands().getDispatcher().getRoot();
+        final var root = TestCommands.dispatcher(helper.getLevel().getServer()).getRoot();
 
         helper.assertTrue(
             root.getChild(NickCommand.NAME) != null,
@@ -57,7 +58,7 @@ public class NickCommandGameTest {
         final var nickname = nickname("Seer");
 
         // Runs without suppressed output, so the replies can be read
-        final var dispatcher = helper.getLevel().getServer().getCommands().getDispatcher();
+        final var dispatcher = TestCommands.dispatcher(helper.getLevel().getServer());
         for (final var subcommand : List.of(" set " + nickname, " reset", " reset")) {
             dispatcher.execute(NickCommand.NAME + subcommand, player.createCommandSourceStack());
         }
@@ -84,7 +85,7 @@ public class NickCommandGameTest {
         takeSystemMessages(admin);
 
         // Runs without suppressed output, so the replies can be read
-        final var dispatcher = helper.getLevel().getServer().getCommands().getDispatcher();
+        final var dispatcher = TestCommands.dispatcher(helper.getLevel().getServer());
         for (final var subcommand : List.of(
             " set " + nickname,
             " set " + "a".repeat(Nickname.MAX_LENGTH + 1),
@@ -180,7 +181,7 @@ public class NickCommandGameTest {
     @GameTest
     public void onlyAdminsCanUsePlayerSubcommand(GameTestHelper helper) {
         final var player = player(helper);
-        final var subcommand = helper.getLevel().getServer().getCommands().getDispatcher().getRoot()
+        final var subcommand = TestCommands.dispatcher(helper.getLevel().getServer()).getRoot()
             .getChild(NickCommand.NAME)
             .getChild("player");
 
@@ -195,7 +196,7 @@ public class NickCommandGameTest {
         final var source = server.createCommandSourceStack().withSuppressedOutput();
 
         try {
-            server.getCommands().getDispatcher().execute(NickCommand.NAME + " set Seer", source);
+            TestCommands.dispatcher(server).execute(NickCommand.NAME + " set Seer", source);
             helper.fail("Command didn't fail for a non-player");
         } catch (CommandSyntaxException e) {
             helper.succeed();

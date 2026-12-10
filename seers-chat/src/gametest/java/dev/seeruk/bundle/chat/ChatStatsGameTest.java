@@ -2,6 +2,7 @@ package dev.seeruk.bundle.chat;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.seeruk.bundle.core.stats.ScoreboardStat;
+import dev.seeruk.bundle.core.testing.TestCommands;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.permissions.LevelBasedPermissionSet;
@@ -40,7 +41,7 @@ public class ChatStatsGameTest {
         // Malformed objective names can stop objective-related commands from working, even though
         // the objective itself exists
         final var server = helper.getLevel().getServer();
-        final var dispatcher = server.getCommands().getDispatcher();
+        final var dispatcher = TestCommands.dispatcher(server);
         final var source = server.createCommandSourceStack().withSuppressedOutput();
 
         for (final var stat : STATS) {
@@ -99,7 +100,7 @@ public class ChatStatsGameTest {
         final var player = player(helper);
         final var source = player.createCommandSourceStack().withPermission(LevelBasedPermissionSet.GAMEMASTER).withSuppressedOutput();
 
-        helper.getLevel().getServer().getCommands().getDispatcher().execute("say Testing", source);
+        TestCommands.dispatcher(helper.getLevel().getServer()).execute("say Testing", source);
 
         helper.succeedWhen(() -> {
             helper.assertValueEqual(ChatFixtures.sentBy(player).size(), 1, "messages sent");

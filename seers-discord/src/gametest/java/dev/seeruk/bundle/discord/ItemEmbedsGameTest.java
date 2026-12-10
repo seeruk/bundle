@@ -137,7 +137,7 @@ public class ItemEmbedsGameTest {
     @GameTest
     public void itemsWithTheirTooltipHiddenHaveNoEmbed(GameTestHelper helper) {
         final var hidden = new ItemStack(Items.DIAMOND_SWORD);
-        hidden.set(DataComponents.TOOLTIP_DISPLAY, new TooltipDisplay(true, new LinkedHashSet<>()));
+        hidden.set(DataComponents.TOOLTIP_DISPLAY, new TooltipDisplay(true, true, new LinkedHashSet<>()));
 
         helper.assertValueEqual(embeds(helper, hidden), List.of(), "embeds");
         helper.succeed();

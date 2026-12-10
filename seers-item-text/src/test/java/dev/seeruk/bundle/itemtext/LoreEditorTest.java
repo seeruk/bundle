@@ -15,6 +15,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import java.util.List;
 import java.util.stream.Stream;
 
+import static dev.seeruk.bundle.core.testing.TextChunks.flatList;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 public class LoreEditorTest {
@@ -66,7 +67,7 @@ public class LoreEditorTest {
             for (final var line : lines) {
                 assertEquals(
                     TextColor.fromLegacyFormat(ChatFormatting.RED),
-                    line.toFlatList().getFirst().getStyle().getColor(),
+                    flatList(line).getFirst().getStyle().getColor(),
                     line.getString()
                 );
             }

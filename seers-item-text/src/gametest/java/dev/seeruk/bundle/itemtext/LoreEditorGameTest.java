@@ -16,6 +16,7 @@ import net.minecraft.world.item.component.ItemLore;
 import java.util.List;
 import java.util.Optional;
 
+import static dev.seeruk.bundle.core.testing.TextChunks.flatList;
 import static dev.seeruk.bundle.itemtext.LoreFixtures.literals;
 import static dev.seeruk.bundle.itemtext.LoreFixtures.withLore;
 
@@ -88,7 +89,7 @@ public class LoreEditorGameTest {
         final var line = LoreEditor.lines(stack).getFirst();
         helper.assertValueEqual(line.getString(), "Testing", "lore");
         helper.assertValueEqual(
-            line.toFlatList().getFirst().getStyle().getColor(),
+            flatList(line).getFirst().getStyle().getColor(),
             TextColor.fromLegacyFormat(ChatFormatting.RED),
             "colour"
         );
@@ -107,7 +108,7 @@ public class LoreEditorGameTest {
 
         helper.assertValueEqual(plain(LoreEditor.lines(stack)), List.of(input), "lore");
         helper.assertTrue(
-            LoreEditor.lines(stack).getFirst().toFlatList().stream().allMatch(part -> part.getStyle().getClickEvent() == null),
+            flatList(LoreEditor.lines(stack).getFirst()).stream().allMatch(part -> part.getStyle().getClickEvent() == null),
             "Lore had a click event"
         );
         helper.succeed();
