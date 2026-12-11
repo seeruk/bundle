@@ -1,0 +1,7 @@
+# Seer's Shulkers config. To change a setting, copy it into config.yml in this folder. Anything
+# that's not in config.yml uses the default from this file.
+
+# Crafting an empty shulker box back into 2 shulker shells. The chest is lost, and boxes with
+# anything in them can't be unpacked, so nothing inside can be lost.
+unpacking:
+  enabled: true

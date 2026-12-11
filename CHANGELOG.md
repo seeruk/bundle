@@ -13,6 +13,12 @@
 
 - The default config has an "XP Collector" category, which needs Seer's Digest.
 
+### Seer's Shulkers
+
+- A new mod, for small, Vanilla-friendly additions to shulkers.
+- Empty shulker boxes can be crafted back into 2 shulker shells, losing the chest. Boxes with
+  anything in them can't be, so nothing inside is lost. It can be turned off in the config.
+
 ## 0.1.4
 
 ### Upgrading

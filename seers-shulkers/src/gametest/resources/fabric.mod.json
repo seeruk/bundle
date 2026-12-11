@@ -1,0 +1,16 @@
+{
+    "schemaVersion": 1,
+    "id": "seers-shulkers-gametest",
+    "version": "${version}",
+    "name": "Seer's Shulkers GameTests",
+    "license": "MPL-2.0",
+    "environment": "*",
+    "entrypoints": {
+        "fabric-gametest": [
+            "dev.seeruk.bundle.shulkers.UnpackingGameTest"
+        ]
+    },
+    "depends": {
+        "seers-shulkers": "*"
+    }
+}

@@ -51,6 +51,10 @@
             "colour": "#65a30d",
             "symbol": "grid-3x3"
         },
+        "seers-shulkers": {
+            "colour": "#a21caf",
+            "symbol": "package"
+        },
         "seers-text": {
             "colour": "#2563eb",
             "symbol": "quote-text-inline"
