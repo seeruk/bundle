@@ -43,8 +43,11 @@ compactly. They can be crafted back into boxes with a chest, as usual.
 
 Using (right-clicking) a shulker while holding a dye changes the shulker's colour, and uses up the
 dye, unless the player's in creative mode. A dye of the colour the shulker already is does nothing,
-and isn't used up. Either hand works, but a dye in the main hand is always used over one in the off
-hand, even if it's the colour the shulker already is.
+and isn't used up.
+
+Either hand works, but using a dye with the main hand never uses what's in the off hand too, whether
+that's another dye, or something else (e.g. an ender pearl). Players might see the off hand's item
+being used for a moment, as their game doesn't know that shulkers can be dyed, but it isn't really.
 
 There's no way to undo it, other than dyeing the shulker purple, which is close to an undyed
 shulker's colour.

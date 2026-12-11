@@ -5,9 +5,9 @@ import io.netty.channel.embedded.EmbeddedChannel;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
 import net.minecraft.network.DisconnectionDetails;
+import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.common.ClientboundShowDialogPacket;
-import net.minecraft.network.protocol.game.ClientboundSwingAnimationPacket;
 import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
@@ -16,7 +16,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.server.players.NameAndId;
 import net.minecraft.util.ProblemReporter;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.storage.TagValueInput;
 
@@ -42,9 +41,9 @@ public final class TestPlayers {
      * to the player so far is taken, so none of this class's {@code take} methods return it again.
      */
     public static List<String> takeSystemMessages(ServerPlayer player) {
-        return takeSent(player).stream()
-            .filter(packet -> packet instanceof ClientboundSystemChatPacket chat && !chat.overlay())
-            .map(packet -> ((ClientboundSystemChatPacket) packet).content().getString())
+        return takePackets(player, ClientboundSystemChatPacket.class).stream()
+            .filter(packet -> !packet.overlay())
+            .map(packet -> packet.content().getString())
             .toList();
     }
 
@@ -53,22 +52,19 @@ public final class TestPlayers {
      * taken, so none of this class's {@code take} methods return it again.
      */
     public static List<Dialog> takeDialogs(ServerPlayer player) {
-        return takeSent(player).stream()
-            .filter(packet -> packet instanceof ClientboundShowDialogPacket)
-            .map(packet -> ((ClientboundShowDialogPacket) packet).dialog().value())
+        return takePackets(player, ClientboundShowDialogPacket.class).stream()
+            .map(packet -> packet.dialog().value())
             .toList();
     }
 
     /**
-     * Takes the swings of the player's own arms that the server told their client to show, as the
-     * hands that swung, oldest first. Swings a client shows by itself aren't included. Everything
-     * sent to the player so far is taken, so none of this class's {@code take} methods return
-     * it again.
+     * Takes the packets of the given type sent to the player, oldest first. Everything sent to the
+     * player so far is taken, so none of this class's {@code take} methods return it again.
      */
-    public static List<InteractionHand> takeSwings(ServerPlayer player) {
+    public static <T extends Packet<?>> List<T> takePackets(ServerPlayer player, Class<T> type) {
         return takeSent(player).stream()
-            .filter(packet -> packet instanceof ClientboundSwingAnimationPacket swing && swing.entityId() == player.getId())
-            .map(packet -> ((ClientboundSwingAnimationPacket) packet).hand())
+            .filter(type::isInstance)
+            .map(type::cast)
             .toList();
     }
 
