@@ -232,11 +232,12 @@ void onPublished(MinecraftServer server, Issue issue);
 
 ### Statistics
 
-| Scoreboard Objective         | Description                                                   |
-|------------------------------|---------------------------------------------------------------|
-| `seers_digest.night_ticks`   | The number of ticks a player has played during `night_hours`. |
-| `seers_digest.nether_visits` | The number of times a player has gone to the Nether.          |
-| `seers_digest.end_visits`    | The number of times a player has gone to the End.             |
+| Scoreboard Objective         | Description                                                                                         |
+|------------------------------|-----------------------------------------------------------------------------------------------------|
+| `seers_digest.night_ticks`   | The number of ticks a player has played during `night_hours`.                                       |
+| `seers_digest.nether_visits` | The number of times a player has gone to the Nether.                                                |
+| `seers_digest.end_visits`    | The number of times a player has gone to the End.                                                   |
+| `seers_digest.xp_picked_up`  | The experience a player has picked up in orbs, including any that went into repairing their items. |
 
 Objectives can be removed while the server is running, but will be recreated on server restart.
 Removing an objective will reset it for all players.

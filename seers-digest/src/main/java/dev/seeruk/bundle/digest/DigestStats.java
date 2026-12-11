@@ -32,6 +32,12 @@ public final class DigestStats {
      */
     static final ScoreboardStat END_VISITS = new ScoreboardStat(MOD_ID, "end_visits", "End Visits");
 
+    /**
+     * Total experience each player has picked up in orbs, including any that went into repairing
+     * their items.
+     */
+    static final ScoreboardStat XP_PICKED_UP = new ScoreboardStat(MOD_ID, "xp_picked_up", "XP Picked Up");
+
     private DigestStats() {}
 
     /**
@@ -41,6 +47,7 @@ public final class DigestStats {
         NIGHT_TICKS.ensureObjective(server);
         NETHER_VISITS.ensureObjective(server);
         END_VISITS.ensureObjective(server);
+        XP_PICKED_UP.ensureObjective(server);
     }
 
     /**
@@ -68,5 +75,12 @@ public final class DigestStats {
         } else if (destination == Level.END) {
             END_VISITS.add(player, 1);
         }
+    }
+
+    /**
+     * Adds an experience orb's value to the player's XP picked up.
+     */
+    public static void recordOrbPickedUp(ServerPlayer player, int value) {
+        XP_PICKED_UP.add(player, value);
     }
 }

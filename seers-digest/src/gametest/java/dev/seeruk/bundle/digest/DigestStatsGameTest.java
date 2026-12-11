@@ -1,7 +1,14 @@
 package dev.seeruk.bundle.digest;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Level;
 
 import java.time.LocalTime;
@@ -44,5 +51,39 @@ public class DigestStatsGameTest {
 
         helper.assertValueEqual(score(player, DigestStats.NIGHT_TICKS), 20, "night ticks");
         helper.succeed();
+    }
+
+    @GameTest
+    public void pickingUpAnExperienceOrbCountsItsValue(GameTestHelper helper) {
+        final var player = player(helper);
+
+        pickUpOrb(helper, player, 7);
+
+        helper.assertValueEqual(score(player, DigestStats.XP_PICKED_UP), 7, "XP picked up");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void experienceThatRepairsItemsStillCounts(GameTestHelper helper) {
+        final var player = player(helper);
+        final var pickaxe = new ItemStack(Items.DIAMOND_PICKAXE);
+        pickaxe.enchant(
+            helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.MENDING),
+            1
+        );
+        pickaxe.setDamageValue(100);
+        player.setItemInHand(InteractionHand.MAIN_HAND, pickaxe);
+
+        pickUpOrb(helper, player, 7);
+
+        helper.assertTrue(pickaxe.getDamageValue() < 100, "The pickaxe should be repaired");
+        helper.assertValueEqual(player.totalExperience, 0, "XP given to the player");
+        helper.assertValueEqual(score(player, DigestStats.XP_PICKED_UP), 7, "XP picked up");
+        helper.succeed();
+    }
+
+    private static void pickUpOrb(GameTestHelper helper, ServerPlayer player, int value) {
+        final var position = player.position();
+        new ExperienceOrb(helper.getLevel(), position.x, position.y, position.z, value).playerTouch(player);
     }
 }

@@ -115,6 +115,7 @@ public class SeersDigest implements ModInitializer {
             Moments.recordAdvancement(player, advancement, clock));
         ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, origin, destination) ->
             DigestStats.recordDimensionChange(player, destination.dimension()));
+        ExperienceEvents.ORB_PICKED_UP.register(DigestStats::recordOrbPickedUp);
         PlayerEvents.DEATH_MESSAGE.register((player, source, message) ->
             Moments.recordDeath(player, source, message, clock));
 
