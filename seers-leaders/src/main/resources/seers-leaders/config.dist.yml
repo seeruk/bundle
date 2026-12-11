@@ -86,10 +86,10 @@ categories:
   stats:
   - "minecraft.mined:*"
   unit: count
-  name: "<gold>${category}</gold> <gray>#${rank}</gray>"
-  description: "${player} <gray>- ${value} blocks mined</gray>"
-  empty_name: "<gold>${category}</gold> <gray>#${rank}</gray>"
-  empty_description: "<gray>Nobody yet</gray>"
+  name: "<gold>${category}</gold> <yellow>#${rank}</yellow>"
+  description: "${player} <yellow>- ${value} blocks mined</yellow>"
+  empty_name: "<gold>${category}</gold> <yellow>#${rank}</yellow>"
+  empty_description: "Nobody yet"
   item: minecraft:diamond_pickaxe
 
 - id: explorer
@@ -100,10 +100,10 @@ categories:
   - "!minecraft.custom:minecraft.climb_one_cm"
   - "!minecraft.custom:minecraft.fly_one_cm"
   unit: distance
-  name: "<gold>${category}</gold> <gray>#${rank}</gray>"
-  description: "${player} <gray>- ${value} blocks travelled</gray>"
-  empty_name: "<gold>${category}</gold> <gray>#${rank}</gray>"
-  empty_description: "<gray>Nobody yet</gray>"
+  name: "<gold>${category}</gold> <yellow>#${rank}</yellow>"
+  description: "${player} <yellow>- ${value} blocks travelled</yellow>"
+  empty_name: "<gold>${category}</gold> <yellow>#${rank}</yellow>"
+  empty_description: "Nobody yet"
   item: minecraft:compass
 
 - id: slayer
@@ -111,10 +111,10 @@ categories:
   stats:
   - "minecraft.killed:*"
   unit: count
-  name: "<gold>${category}</gold> <gray>#${rank}</gray>"
-  description: "${player} <gray>- ${value} mobs slain</gray>"
-  empty_name: "<gold>${category}</gold> <gray>#${rank}</gray>"
-  empty_description: "<gray>Nobody yet</gray>"
+  name: "<gold>${category}</gold> <yellow>#${rank}</yellow>"
+  description: "${player} <yellow>- ${value} mobs slain</yellow>"
+  empty_name: "<gold>${category}</gold> <yellow>#${rank}</yellow>"
+  empty_description: "Nobody yet"
   item: minecraft:diamond_sword
 
 # Vanilla doesn't count harvests, so this counts crops broken (ripe or not) and animals bred.
@@ -132,10 +132,10 @@ categories:
   - "minecraft.mined:minecraft.sugar_cane"
   - "minecraft.mined:minecraft.cocoa"
   unit: count
-  name: "<gold>${category}</gold> <gray>#${rank}</gray>"
-  description: "${player} <gray>- ${value} crops and animals</gray>"
-  empty_name: "<gold>${category}</gold> <gray>#${rank}</gray>"
-  empty_description: "<gray>Nobody yet</gray>"
+  name: "<gold>${category}</gold> <yellow>#${rank}</yellow>"
+  description: "${player} <yellow>- ${value} crops and animals</yellow>"
+  empty_name: "<gold>${category}</gold> <yellow>#${rank}</yellow>"
+  empty_description: "Nobody yet"
   item: minecraft:diamond_hoe
 
 - id: trader
@@ -143,10 +143,10 @@ categories:
   stats:
   - "minecraft.custom:minecraft.traded_with_villager"
   unit: count
-  name: "<gold>${category}</gold> <gray>#${rank}</gray>"
-  description: "${player} <gray>- ${value} trades</gray>"
-  empty_name: "<gold>${category}</gold> <gray>#${rank}</gray>"
-  empty_description: "<gray>Nobody yet</gray>"
+  name: "<gold>${category}</gold> <yellow>#${rank}</yellow>"
+  description: "${player} <yellow>- ${value} trades</yellow>"
+  empty_name: "<gold>${category}</gold> <yellow>#${rank}</yellow>"
+  empty_description: "Nobody yet"
   item: minecraft:emerald
 
 - id: angler
@@ -154,10 +154,10 @@ categories:
   stats:
   - "minecraft.custom:minecraft.fish_caught"
   unit: count
-  name: "<gold>${category}</gold> <gray>#${rank}</gray>"
-  description: "${player} <gray>- ${value} fish caught</gray>"
-  empty_name: "<gold>${category}</gold> <gray>#${rank}</gray>"
-  empty_description: "<gray>Nobody yet</gray>"
+  name: "<gold>${category}</gold> <yellow>#${rank}</yellow>"
+  description: "${player} <yellow>- ${value} fish caught</yellow>"
+  empty_name: "<gold>${category}</gold> <yellow>#${rank}</yellow>"
+  empty_description: "Nobody yet"
   item: minecraft:fishing_rod
 
 - id: veteran
@@ -165,10 +165,10 @@ categories:
   stats:
   - "minecraft.custom:minecraft.play_time"
   unit: duration
-  name: "<gold>${category}</gold> <gray>#${rank}</gray>"
-  description: "${player} <gray>- ${value} hours played</gray>"
-  empty_name: "<gold>${category}</gold> <gray>#${rank}</gray>"
-  empty_description: "<gray>Nobody yet</gray>"
+  name: "<gold>${category}</gold> <yellow>#${rank}</yellow>"
+  description: "${player} <yellow>- ${value} hours played</yellow>"
+  empty_name: "<gold>${category}</gold> <yellow>#${rank}</yellow>"
+  empty_description: "Nobody yet"
   item: minecraft:clock
 
 # Needs Seer's Chat, which counts messages players send.
@@ -177,10 +177,10 @@ categories:
   stats:
   - "scoreboard:seers_chat.messages_sent"
   unit: count
-  name: "<gold>${category}</gold> <gray>#${rank}</gray>"
-  description: "${player} <gray>- ${value} messages sent</gray>"
-  empty_name: "<gold>${category}</gold> <gray>#${rank}</gray>"
-  empty_description: "<gray>Nobody yet</gray>"
+  name: "<gold>${category}</gold> <yellow>#${rank}</yellow>"
+  description: "${player} <yellow>- ${value} messages sent</yellow>"
+  empty_name: "<gold>${category}</gold> <yellow>#${rank}</yellow>"
+  empty_description: "Nobody yet"
   item: minecraft:writable_book
 
 # Needs Seer's Digest, which counts experience players pick up in orbs.
@@ -189,10 +189,10 @@ categories:
   stats:
   - "scoreboard:seers_digest.xp_picked_up"
   unit: count
-  name: "<gold>${category}</gold> <gray>#${rank}</gray>"
-  description: "${player} <gray>- ${value} XP picked up</gray>"
-  empty_name: "<gold>${category}</gold> <gray>#${rank}</gray>"
-  empty_description: "<gray>Nobody yet</gray>"
+  name: "<gold>${category}</gold> <yellow>#${rank}</yellow>"
+  description: "${player} <yellow>- ${value} XP picked up</yellow>"
+  empty_name: "<gold>${category}</gold> <yellow>#${rank}</yellow>"
+  empty_description: "Nobody yet"
   item: minecraft:experience_bottle
 
 # The same as some of the above, but only counting this month, so newer players can top them too.
@@ -202,11 +202,11 @@ categories:
   stats:
   - "minecraft.mined:*"
   unit: count
-  name: "<gold>${category}</gold> <gray>#${rank}</gray>"
-  description: "${player} <gray>- ${value} blocks mined</gray>"
-  empty_name: "<gold>${category}</gold> <gray>#${rank}</gray>"
-  empty_description: "<gray>Nobody yet</gray>"
-  previous_description: "<gray>Last month:</gray> ${player}"
+  name: "<gold>${category}</gold> <yellow>#${rank}</yellow>"
+  description: "${player} <yellow>- ${value} blocks mined</yellow>"
+  empty_name: "<gold>${category}</gold> <yellow>#${rank}</yellow>"
+  empty_description: "Nobody yet"
+  previous_description: "<yellow>Last month:</yellow> ${player}"
   announce_changes: false
   item: minecraft:iron_pickaxe
 
@@ -219,11 +219,11 @@ categories:
   - "!minecraft.custom:minecraft.climb_one_cm"
   - "!minecraft.custom:minecraft.fly_one_cm"
   unit: distance
-  name: "<gold>${category}</gold> <gray>#${rank}</gray>"
-  description: "${player} <gray>- ${value} blocks travelled</gray>"
-  empty_name: "<gold>${category}</gold> <gray>#${rank}</gray>"
-  empty_description: "<gray>Nobody yet</gray>"
-  previous_description: "<gray>Last month:</gray> ${player}"
+  name: "<gold>${category}</gold> <yellow>#${rank}</yellow>"
+  description: "${player} <yellow>- ${value} blocks travelled</yellow>"
+  empty_name: "<gold>${category}</gold> <yellow>#${rank}</yellow>"
+  empty_description: "Nobody yet"
+  previous_description: "<yellow>Last month:</yellow> ${player}"
   announce_changes: false
   item: minecraft:map
 
@@ -233,10 +233,10 @@ categories:
   stats:
   - "minecraft.killed:*"
   unit: count
-  name: "<gold>${category}</gold> <gray>#${rank}</gray>"
-  description: "${player} <gray>- ${value} mobs slain</gray>"
-  empty_name: "<gold>${category}</gold> <gray>#${rank}</gray>"
-  empty_description: "<gray>Nobody yet</gray>"
-  previous_description: "<gray>Last month:</gray> ${player}"
+  name: "<gold>${category}</gold> <yellow>#${rank}</yellow>"
+  description: "${player} <yellow>- ${value} mobs slain</yellow>"
+  empty_name: "<gold>${category}</gold> <yellow>#${rank}</yellow>"
+  empty_description: "Nobody yet"
+  previous_description: "<yellow>Last month:</yellow> ${player}"
   announce_changes: false
   item: minecraft:iron_sword

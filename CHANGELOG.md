@@ -12,6 +12,8 @@
 ### Seer's Leaders
 
 - The default config has an "XP Collector" category, which needs Seer's Digest.
+- Mannequins' text is easier to read with the default config, using yellow and white instead of
+  grey.
 
 ### Seer's Shulkers
 
