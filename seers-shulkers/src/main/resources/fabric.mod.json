@@ -18,6 +18,9 @@
             "dev.seeruk.bundle.shulkers.SeersShulkers"
         ]
     },
+    "mixins": [
+        "seers-shulkers.mixins.json"
+    ],
     "depends": {
         "java": ">=25",
         "minecraft": "~26.4",

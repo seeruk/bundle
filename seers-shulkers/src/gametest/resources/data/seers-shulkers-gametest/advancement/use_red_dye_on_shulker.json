@@ -1,0 +1,19 @@
+{
+  "criteria": {
+    "use_red_dye_on_shulker": {
+      "conditions": {
+        "entity": {
+          "type": "minecraft:entity_properties",
+          "entity": "this",
+          "predicate": {
+            "minecraft:entity_type": "minecraft:shulker"
+          }
+        },
+        "item": {
+          "items": "minecraft:red_dye"
+        }
+      },
+      "trigger": "minecraft:player_interacted_with_entity"
+    }
+  }
+}

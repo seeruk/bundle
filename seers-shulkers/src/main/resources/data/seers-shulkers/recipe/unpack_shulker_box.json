@@ -10,7 +10,8 @@
       "fabric:type": "fabric:components",
       "base": "#minecraft:shulker_boxes",
       "components": {
-        "minecraft:container": []
+        "minecraft:container": [],
+        "!minecraft:container_loot": {}
       }
     }
   ],

@@ -2,6 +2,10 @@
 # that's not in config.yml uses the default from this file.
 
 # Crafting an empty shulker box back into 2 shulker shells. The chest is lost, and boxes with
-# anything in them can't be unpacked, so nothing inside can be lost.
+# anything in them can't be unpacked, so nothing inside is lost.
 unpacking:
+  enabled: true
+
+# Using a dye on a shulker to change its colour, as with sheep. This uses up the dye.
+dyeing:
   enabled: true

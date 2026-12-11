@@ -7,6 +7,7 @@ import net.minecraft.network.Connection;
 import net.minecraft.network.DisconnectionDetails;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.common.ClientboundShowDialogPacket;
+import net.minecraft.network.protocol.game.ClientboundSwingAnimationPacket;
 import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
@@ -15,6 +16,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.server.players.NameAndId;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.storage.TagValueInput;
 
@@ -37,7 +39,7 @@ public final class TestPlayers {
     /**
      * Takes the chat messages sent to the player by the server (e.g. announcements), as plain text,
      * oldest first. Messages from players and action bar messages aren't included. Everything sent
-     * to the player so far is taken, so neither this nor {@link #takeDialogs} returns it again.
+     * to the player so far is taken, so none of this class's {@code take} methods return it again.
      */
     public static List<String> takeSystemMessages(ServerPlayer player) {
         return takeSent(player).stream()
@@ -48,12 +50,25 @@ public final class TestPlayers {
 
     /**
      * Takes the dialogs shown to the player, oldest first. Everything sent to the player so far is
-     * taken, so neither this nor {@link #takeSystemMessages} returns it again.
+     * taken, so none of this class's {@code take} methods return it again.
      */
     public static List<Dialog> takeDialogs(ServerPlayer player) {
         return takeSent(player).stream()
             .filter(packet -> packet instanceof ClientboundShowDialogPacket)
             .map(packet -> ((ClientboundShowDialogPacket) packet).dialog().value())
+            .toList();
+    }
+
+    /**
+     * Takes the swings of the player's own arms that the server told their client to show, as the
+     * hands that swung, oldest first. Swings a client shows by itself aren't included. Everything
+     * sent to the player so far is taken, so none of this class's {@code take} methods return
+     * it again.
+     */
+    public static List<InteractionHand> takeSwings(ServerPlayer player) {
+        return takeSent(player).stream()
+            .filter(packet -> packet instanceof ClientboundSwingAnimationPacket swing && swing.entityId() == player.getId())
+            .map(packet -> ((ClientboundSwingAnimationPacket) packet).hand())
             .toList();
     }
 
