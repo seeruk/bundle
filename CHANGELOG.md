@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Seer's Digest
+
+- The `seers_digest.xp_picked_up` stat counts the experience players pick up in orbs, including
+  any that goes into repairing their items (e.g. with Mending).
+- The default config and book have an `xp` group, with headlines and a "Most experienced"
+  spotlight, and `bottle_o_enchanting` and `level_30` comparisons.
+
+### Seer's Leaders
+
+- The default config has an "XP Collector" category, which needs Seer's Digest.
+
 ## 0.1.4
 
 ### Upgrading
