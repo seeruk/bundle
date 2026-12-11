@@ -20,4 +20,14 @@ public final class ClientCorrections {
         final var flags = LivingEntityAccessor.getLivingEntityFlags();
         player.getEntityData().set(flags, player.getEntityData().get(flags), true);
     }
+
+    /**
+     * Sends the player what's really in a slot of their inventory, whatever screen they have open.
+     *
+     * @param player The player to send it to.
+     * @param slot   The slot in their inventory.
+     */
+    public static void sendSlot(ServerPlayer player, int slot) {
+        player.connection.send(player.getInventory().createInventoryUpdatePacket(slot));
+    }
 }

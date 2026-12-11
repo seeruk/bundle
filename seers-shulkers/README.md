@@ -6,6 +6,7 @@ Small, Vanilla-friendly additions to shulkers.
 
 - **Unpacking**: Craft an empty shulker box, of any colour, back into 2 shulker shells.
 - **Safe for Contents**: Boxes with anything in them can't be unpacked, so nothing inside is lost.
+- **Opening**: Right-click a shulker box in your inventory to open it, without placing it.
 - **Dyeing**: Use a dye on a shulker to change its colour, like a sheep.
 - **Configurable**: Each addition can be turned off.
 
@@ -18,10 +19,11 @@ This mod is server-side only.
 Settings live in `config/seers-shulkers/config.yml` (see `config.dist.yml` next to it for every
 setting, and their defaults). Changes are read when the server starts.
 
-| Setting             | Default | Description                                   |
-|---------------------|---------|-----------------------------------------------|
-| `unpacking.enabled` | `true`  | Whether shulker boxes can be unpacked at all. |
-| `dyeing.enabled`    | `true`  | Whether shulkers can be dyed at all.          |
+| Setting             | Default | Description                                                  |
+|---------------------|---------|--------------------------------------------------------------|
+| `unpacking.enabled` | `true`  | Whether shulker boxes can be unpacked at all.                |
+| `opening.enabled`   | `true`  | Whether shulker boxes can be opened in the inventory at all. |
+| `dyeing.enabled`    | `true`  | Whether shulkers can be dyed at all.                         |
 
 ### Unpacking
 
@@ -38,6 +40,29 @@ box in by hand always works.
 
 Shells stack to 64, where boxes don't stack, so unpacking spare boxes is a way of storing them more
 compactly. They can be crafted back into boxes with a chest, as usual.
+
+### Opening
+
+Right-clicking a shulker box in your inventory, with nothing on the cursor, opens it. Left-clicking
+still picks it up. While a box is open, right-clicking another one switches to it. Unlike opening a
+placed box, it doesn't anger piglins.
+
+The open box can't be moved until it's closed, and boxes can't go inside other boxes, as usual.
+Anything you put in or take out is saved to the box straight away, so nothing's lost or duplicated
+if you die or disconnect.
+
+It only works in the inventory screen, or while another box is open this way. In a chest or any
+other screen, right-clicking works as usual. These boxes can't be opened this way at all:
+
+- Locked boxes.
+- Boxes with loot that hasn't been generated yet (e.g. from a datapack).
+- Stacked boxes, if another mod or a datapack lets them stack.
+
+As this mod is server-side only, there are some limits:
+
+- Closing a box goes back to the game, not the inventory.
+- It doesn't work in the creative mode inventory, which doesn't tell the server about clicks.
+- The box might show on the cursor for a moment before it opens.
 
 ### Dyeing
 

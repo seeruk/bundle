@@ -6,6 +6,11 @@
 unpacking:
   enabled: true
 
+# Right-clicking a shulker box in the inventory to open it, without placing it. This only works in
+# the inventory screen, or while another box is open this way, not in chests or other screens.
+opening:
+  enabled: true
+
 # Using a dye on a shulker to change its colour, as with sheep. This uses up the dye.
 dyeing:
   enabled: true

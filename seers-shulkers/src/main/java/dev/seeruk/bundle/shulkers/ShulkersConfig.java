@@ -5,11 +5,13 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 /**
  * @param unpacking Crafting empty shulker boxes back into shulker shells.
+ * @param opening   Opening shulker boxes in the inventory, without placing them.
  * @param dyeing    Using dyes on shulkers to change their colour.
  */
-public record ShulkersConfig(Unpacking unpacking, Dyeing dyeing) {
+public record ShulkersConfig(Unpacking unpacking, Opening opening, Dyeing dyeing) {
     public static final Codec<ShulkersConfig> CODEC = RecordCodecBuilder.create(instance -> instance.group(
         Unpacking.CODEC.fieldOf("unpacking").forGetter(ShulkersConfig::unpacking),
+        Opening.CODEC.fieldOf("opening").forGetter(ShulkersConfig::opening),
         Dyeing.CODEC.fieldOf("dyeing").forGetter(ShulkersConfig::dyeing)
     ).apply(instance, ShulkersConfig::new));
 
@@ -20,6 +22,15 @@ public record ShulkersConfig(Unpacking unpacking, Dyeing dyeing) {
         public static final Codec<Unpacking> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.BOOL.fieldOf("enabled").forGetter(Unpacking::enabled)
         ).apply(instance, Unpacking::new));
+    }
+
+    /**
+     * @param enabled Whether shulker boxes can be opened in the inventory at all.
+     */
+    public record Opening(boolean enabled) {
+        public static final Codec<Opening> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+            Codec.BOOL.fieldOf("enabled").forGetter(Opening::enabled)
+        ).apply(instance, Opening::new));
     }
 
     /**

@@ -10,6 +10,9 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.monster.Shulker;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.Slot;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -28,6 +31,12 @@ public class SeersShulkers implements ModInitializer {
         // Empty shulker boxes can be crafted back into shells, by a recipe only loaded if enabled
         UnpackingCondition.register(config.unpacking());
 
+        // Shulker boxes can be opened in the inventory, by right-clicking them
+        if (config.opening().enabled()) {
+            PlayerClientEvents.SLOT_CLICKED.register(SeersShulkers::openIfShulkerBox);
+            PlayerClientEvents.MENU_CLOSING.register(SeersShulkers::closeBoxOpenedTooLate);
+        }
+
         // Shulkers can be dyed, like sheep
         ShulkerDyeing.init();
         if (config.dyeing().enabled()) {
@@ -42,6 +51,28 @@ public class SeersShulkers implements ModInitializer {
         }
 
         LOGGER.info("Initialized");
+    }
+
+    private static boolean openIfShulkerBox(ServerPlayer player, Slot slot, int button, ContainerInput input) {
+        if (input != ContainerInput.PICKUP || button != AbstractContainerMenu.CONTAINER_CLICK_SECONDARY) {
+            return false;
+        }
+
+        if (!ShulkerBoxOpening.canOpen(player, slot)) {
+            return false;
+        }
+
+        ShulkerBoxOpening.open(player, slot.getContainerSlot());
+        return true;
+    }
+
+    // If a player closes their screen just after clicking a box, the box opens before the server
+    // hears that they've closed it. Their client has to be told to close the box's screen too, or
+    // it'd be left showing a box that isn't open any more.
+    private static void closeBoxOpenedTooLate(ServerPlayer player, int containerId) {
+        if (player.containerMenu instanceof OpenedBoxMenu menu && menu.containerId != containerId) {
+            player.closeContainer();
+        }
     }
 
     private static InteractionResult dyeIfHoldingDye(ServerPlayer player, InteractionHand hand, Shulker shulker) {

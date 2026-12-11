@@ -1,0 +1,101 @@
+package dev.seeruk.bundle.shulkers;
+
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.ContainerUser;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.ItemContainerContents;
+import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity;
+import org.jspecify.annotations.NonNull;
+
+/**
+ * What's in a shulker box that's open in a player's inventory. Every change is written to the box's
+ * item straight away, so there's never anything left to save when it's closed.
+ */
+public final class OpenedBox extends SimpleContainer {
+    private final Inventory inventory;
+    private final int slot;
+    private final ItemStack box;
+    private ItemContainerContents contents;
+
+    /**
+     * @param inventory The inventory the box is in.
+     * @param slot      The box's slot in the inventory.
+     */
+    OpenedBox(Inventory inventory, int slot) {
+        super(ShulkerBoxBlockEntity.CONTAINER_SIZE);
+        this.inventory = inventory;
+        this.slot = slot;
+        this.box = inventory.getItem(slot);
+        this.contents = contentsOf(box);
+        contents.copyInto(getItems());
+    }
+
+    /**
+     * Returns the box's slot in the player's inventory.
+     */
+    int slot() {
+        return slot;
+    }
+
+    /**
+     * Returns what the box's item had in it when it was last read or written.
+     */
+    ItemContainerContents contents() {
+        return contents;
+    }
+
+    @Override
+    public void setChanged() {
+        super.setChanged();
+
+        // Clicks are refused once the box has gone, or something else has changed it, so this
+        // shouldn't happen, but writing to it then could duplicate items
+        if (!isUnchanged()) {
+            return;
+        }
+
+        box.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(getItems()));
+        contents = contentsOf(box);
+    }
+
+    // Stays open for a dead player until they respawn, as other screens do, so what's on their
+    // cursor is dropped then. If it closed sooner, that would go in their inventory, which has
+    // already been dropped, and be lost. Vanilla ignores dead players' clicks.
+    @Override
+    public boolean stillValid(@NonNull Player player) {
+        return player.isDeadOrDying() || isUnchanged();
+    }
+
+    // Whether the box is still in its slot, with nothing but this having changed what's in it. The
+    // count matters because dropping an item leaves its stack in the slot, with a count of 0.
+    private boolean isUnchanged() {
+        return inventory.getItem(slot) == box && box.getCount() == 1 && contentsOf(box).equals(contents);
+    }
+
+    private static ItemContainerContents contentsOf(ItemStack box) {
+        return box.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY);
+    }
+
+    @Override
+    public void startOpen(@NonNull ContainerUser user) {
+        playSound(SoundEvents.SHULKER_BOX_OPEN);
+    }
+
+    @Override
+    public void stopOpen(@NonNull ContainerUser user) {
+        playSound(SoundEvents.SHULKER_BOX_CLOSE);
+    }
+
+    // Sounds the same as a placed shulker box
+    private void playSound(SoundEvent sound) {
+        final var player = inventory.player;
+        final var pitch = player.getRandom().nextFloat() * 0.1f + 0.9f;
+        player.level().playSound(null, player.blockPosition(), sound, SoundSource.BLOCKS, 0.5f, pitch);
+    }
+}
