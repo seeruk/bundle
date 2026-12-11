@@ -183,6 +183,18 @@ categories:
   empty_description: "<gray>Nobody yet</gray>"
   item: minecraft:writable_book
 
+# Needs Seer's Digest, which counts experience players pick up in orbs.
+- id: xp_collector
+  title: XP Collector
+  stats:
+  - "scoreboard:seers_digest.xp_picked_up"
+  unit: count
+  name: "<gold>${category}</gold> <gray>#${rank}</gray>"
+  description: "${player} <gray>- ${value} XP picked up</gray>"
+  empty_name: "<gold>${category}</gold> <gray>#${rank}</gray>"
+  empty_description: "<gray>Nobody yet</gray>"
+  item: minecraft:experience_bottle
+
 # The same as some of the above, but only counting this month, so newer players can top them too.
 - id: monthly_miner
   title: Miner of the Month
