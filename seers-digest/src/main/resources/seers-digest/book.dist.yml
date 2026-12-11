@@ -310,6 +310,16 @@ sections:
     # e.g. "Players covered 96.3 kilometres, 0.5% of the Great Wall of China"
     - "Players covered ${explorer.total|km|plural:kilometre}, ${explorer.total|per:great_wall|percent|round:1|at_most:99} of the Great Wall of China"
 
+  - formats:
+    # e.g. "12,400 experience points were picked up"
+    - "${xp.total|at_least:1|plural:experience point} ${xp.total|agree:was:were} picked up"
+    # e.g. "Players soaked up 12,400 XP"
+    - "Players soaked up ${xp.total|at_least:1|plural:XP:XP}"
+    # e.g. "Players picked up 12,400 XP, enough to reach level 30 from scratch 8.9 times"
+    - "Players picked up ${xp.total|at_least:1|plural:XP:XP}, enough to reach level 30 from scratch ${xp.total|per:level_30|round:1|at_least:2|plural:time}"
+    # e.g. "Players collected as much XP as 1,771 bottles o' enchanting"
+    - "Players collected as much XP as ${xp.total|per:bottle_o_enchanting|round:0|at_least:2|plural:bottle o' enchanting:bottles o' enchanting}"
+
   # The rest are groups from other mods, so they're left out when nobody scored in them.
   - formats:
     # e.g. "1,204 messages were sent in chat"
@@ -614,6 +624,15 @@ sections:
     - "<bold>End explorer</bold>\n${player} went to the End ${value|plural:time}"
     # e.g. "End explorer / Alex made the trip to the End 1 time"
     - "<bold>End explorer</bold>\n${player} made the trip to the End ${value|plural:time}"
+    xp:
+    # e.g. "Most experienced / Seer picked up 3,210 experience points"
+    - "<bold>Most experienced</bold>\n${player} picked up ${value|plural:experience point}"
+    # e.g. "Most experienced / Seer soaked up 3,210 XP"
+    - "<bold>Most experienced</bold>\n${player} soaked up ${value|plural:XP:XP}"
+    # e.g. "Most experienced / Seer picked up enough XP to reach level 30 from scratch 2.3 times"
+    - "<bold>Most experienced</bold>\n${player} picked up enough XP to reach level 30 from scratch ${value|per:level_30|round:1|at_least:2|plural:time}"
+    # e.g. "Most experienced / Seer picked up 640 XP, 46% of the way to level 30"
+    - "<bold>Most experienced</bold>\n${player} picked up ${value|plural:XP:XP}, ${value|per:level_30|percent|at_most:99} of the way to level 30"
     chat:
     # e.g. "Chatterbox / Steve sent 384 messages"
     - "<bold>Chatterbox</bold>\n${player} sent ${value|plural:message}"

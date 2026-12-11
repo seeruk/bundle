@@ -98,6 +98,11 @@ groups:
   stats:
   - "scoreboard:seers_digest.end_visits"
 
+# Experience picked up in orbs, including any that went into repairing items (e.g. with Mending).
+- id: xp
+  stats:
+  - "scoreboard:seers_digest.xp_picked_up"
+
 # Diamond ore, from stone and deepslate.
 - id: diamonds
   stats:
@@ -234,6 +239,11 @@ comparisons:
   unit: count
   amount: 0.477
 
+# A bottle o' enchanting's experience, 3 to 11 points, so 7 on average
+- id: bottle_o_enchanting
+  unit: count
+  amount: 7
+
 # A cat's nine lives
 - id: cat_lives
   unit: count
@@ -274,6 +284,11 @@ comparisons:
 - id: spartans
   unit: count
   amount: 300
+
+# The experience to go from level 0 to level 30, enough for the best enchantments
+- id: level_30
+  unit: count
+  amount: 1395
 
 # A shulker box full of blocks, 27 stacks of 64
 - id: shulker_box
