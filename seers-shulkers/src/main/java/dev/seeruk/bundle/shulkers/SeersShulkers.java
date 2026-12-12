@@ -1,16 +1,20 @@
 package dev.seeruk.bundle.shulkers;
 
 import dev.seeruk.bundle.core.config.ModConfig;
+import dev.seeruk.bundle.shulkers.network.GoBackPayload;
+import dev.seeruk.bundle.shulkers.network.OpenBoxPayload;
+import dev.seeruk.bundle.shulkers.network.ShulkersNetworking;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.monster.Shulker;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import org.slf4j.Logger;
@@ -28,6 +32,11 @@ public class SeersShulkers implements ModInitializer {
     public void onInitialize() {
         final var config = ModConfig.load(MOD_ID, ShulkersConfig.CODEC);
 
+        // Lets clients with the client part know what they can do
+        ShulkersNetworking.registerPayloads();
+        ServerPlayConnectionEvents.JOIN.register((listener, sender, server) ->
+            ShulkersNetworking.sendSettings(listener.getPlayer(), config));
+
         // Empty shulker boxes can be crafted back into shells, by a recipe only loaded if enabled
         UnpackingCondition.register(config.unpacking());
 
@@ -35,6 +44,12 @@ public class SeersShulkers implements ModInitializer {
         if (config.opening().enabled()) {
             PlayerClientEvents.SLOT_CLICKED.register(SeersShulkers::openIfShulkerBox);
             PlayerClientEvents.MENU_CLOSING.register(SeersShulkers::closeBoxOpenedTooLate);
+
+            // The client part can also open them from the creative inventory, and go back from them
+            ServerPlayNetworking.registerGlobalReceiver(OpenBoxPayload.TYPE, (payload, context) ->
+                openInventoryBox(context.player(), payload.inventorySlot()));
+            ServerPlayNetworking.registerGlobalReceiver(GoBackPayload.TYPE, (payload, context) ->
+                goBackIfBoxOpen(context.player()));
         }
 
         // Shulkers can be dyed, like sheep
@@ -54,11 +69,7 @@ public class SeersShulkers implements ModInitializer {
     }
 
     private static boolean openIfShulkerBox(ServerPlayer player, Slot slot, int button, ContainerInput input) {
-        if (input != ContainerInput.PICKUP || button != AbstractContainerMenu.CONTAINER_CLICK_SECONDARY) {
-            return false;
-        }
-
-        if (!ShulkerBoxOpening.canOpen(player, slot)) {
+        if (!ShulkerBoxOpening.isOpeningClick(button, input) || !ShulkerBoxOpening.canOpen(player, slot)) {
             return false;
         }
 
@@ -72,6 +83,29 @@ public class SeersShulkers implements ModInitializer {
     private static void closeBoxOpenedTooLate(ServerPlayer player, int containerId) {
         if (player.containerMenu instanceof OpenedBoxMenu menu && menu.containerId != containerId) {
             player.closeContainer();
+        }
+    }
+
+    // Vanilla checks that players clicking are alive and not spectators, but not for payloads. The
+    // creative mode inventory is the same menu as the normal one on the server.
+    private static void openInventoryBox(ServerPlayer player, int inventorySlot) {
+        if (player.isSpectator() || player.isDeadOrDying()) {
+            return;
+        }
+
+        final var menu = player.inventoryMenu;
+        menu.findSlot(player.getInventory(), inventorySlot).ifPresent(index -> {
+            final var slot = menu.getSlot(index);
+            if (ShulkerBoxOpening.canOpen(player, slot)) {
+                ShulkerBoxOpening.open(player, slot);
+            }
+        });
+    }
+
+    // A dead player's box stays open until they respawn, so that what's on their cursor is dropped
+    private static void goBackIfBoxOpen(ServerPlayer player) {
+        if (player.containerMenu instanceof OpenedBoxMenu menu && !player.isDeadOrDying()) {
+            ShulkerBoxOpening.goBack(player, menu);
         }
     }
 

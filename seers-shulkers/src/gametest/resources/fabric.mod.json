@@ -7,10 +7,15 @@
     "environment": "*",
     "entrypoints": {
         "fabric-gametest": [
+            "dev.seeruk.bundle.shulkers.CreativeOpeningGameTest",
             "dev.seeruk.bundle.shulkers.EnderChestOpeningGameTest",
+            "dev.seeruk.bundle.shulkers.GoingBackGameTest",
             "dev.seeruk.bundle.shulkers.ShulkerBoxOpeningGameTest",
             "dev.seeruk.bundle.shulkers.ShulkerDyeingGameTest",
             "dev.seeruk.bundle.shulkers.UnpackingGameTest"
+        ],
+        "fabric-client-gametest": [
+            "dev.seeruk.bundle.shulkers.client.SeersShulkersClientGameTest"
         ]
     },
     "depends": {

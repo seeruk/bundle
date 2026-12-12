@@ -17,12 +17,8 @@
 
 ### Seer's Shulkers
 
-- A new mod, for small, Vanilla-friendly additions to shulkers.
-- Empty shulker boxes can be crafted back into 2 shulker shells, losing the chest. Boxes with
-  anything in them can't be, so nothing inside is lost. It can be turned off in the config.
-- Shulker boxes can be opened by right-clicking them in the inventory or ender chest, without
-  placing them. It can be turned off in the config.
-- Shulkers can be dyed, like sheep, using up the dye. It can be turned off in the config.
+- A new mod, for unpacking shulker boxes, opening them without placing them, and dyeing shulkers.
+  It's server-side, and optionally client-side. See its README for more.
 
 ## 0.1.4
 

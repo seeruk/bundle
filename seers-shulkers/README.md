@@ -10,10 +10,27 @@ Small, Vanilla-friendly additions to shulkers.
   placing it.
 - **Dyeing**: Use a dye on a shulker to change its colour, like a sheep.
 - **Configurable**: Each addition can be turned off.
+- **Optional Client Mod**: Lets you go back from a box to your inventory or ender chest, and stops
+  your client briefly showing what Vanilla would do instead.
 
 ## Usage
 
-This mod is server-side only.
+This mod is server-side, and optionally client-side.
+
+The optional client-side mod keeps the behaviour of opening boxes and dyeing shulkers in-sync with 
+the server, and enables some additional quality of life benefits:
+
+- Pressing Escape in a box goes back to the inventory or ender chest that you opened it from,
+  without resetting your cursor position. Your inventory key closes everything.
+- You can open boxes in the creative mode inventory too.
+- Boxes don't show on your cursor before they open, and the open box doesn't look like it's moved if
+  you click it.
+- Using a dye on a shulker never looks like it uses what's in your off-hand too.
+
+It only does anything on servers that have this mod, for the features that the server has turned on.
+
+**Note:** Vanilla clients can still connect, open boxes, and dye shulkers, without the client-side
+mod. There are only a few limits, listed below.
 
 ### Config
 
@@ -62,11 +79,16 @@ These boxes can't be opened this way at all:
 - Boxes with loot that hasn't been generated yet (e.g. from a datapack).
 - Stacked boxes, if another mod or a datapack lets them stack.
 
-As this mod is server-side only, there are some limits:
+With the client-side mod, pressing Escape goes back to the inventory or ender chest you started
+from, even if you've switched boxes since. If the ender chest has been broken or is too far away, it
+goes back to the game.
 
-- Closing a box goes back to the game, not the inventory or ender chest.
+Without the client-side mod, there are some limits:
+
+- Closing a box always goes back to the game, not the inventory or ender chest.
 - It doesn't work in the creative mode inventory, which doesn't tell the server about clicks.
 - The box might show on the cursor for a moment before it opens.
+- The open box might look like it's moved for a moment if you click it.
 
 ### Dyeing
 
@@ -75,8 +97,9 @@ dye, unless the player's in creative mode. A dye of the colour the shulker alrea
 and isn't used up.
 
 Either hand works, but using a dye with the main hand never uses what's in the off hand too, whether
-that's another dye, or something else (e.g. an ender pearl). Players might see the off hand's item
-being used for a moment, as their game doesn't know that shulkers can be dyed, but it isn't really.
+that's another dye, or something else (e.g. an ender pearl). Without the client-side mod, players
+might see the off hand's item being used for a moment, as their game doesn't know that shulkers can
+be dyed, but it isn't really being used.
 
 There's no way to undo it, other than dyeing the shulker purple, which is close to an undyed
 shulker's colour.

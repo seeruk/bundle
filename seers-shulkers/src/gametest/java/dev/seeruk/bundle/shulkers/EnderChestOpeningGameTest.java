@@ -1,25 +1,18 @@
 package dev.seeruk.bundle.shulkers;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.game.ServerboundUseItemOnPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.NameAndId;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.ContainerInput;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.Vec3;
 
 import static dev.seeruk.bundle.core.testing.TestPlayers.player;
 import static dev.seeruk.bundle.shulkers.ShulkerBoxFixtures.BOX;
+import static dev.seeruk.bundle.shulkers.ShulkerBoxFixtures.BOX_IN_CHEST;
+import static dev.seeruk.bundle.shulkers.ShulkerBoxFixtures.ENDER_CHEST;
 import static dev.seeruk.bundle.shulkers.ShulkerBoxFixtures.LEFT;
 import static dev.seeruk.bundle.shulkers.ShulkerBoxFixtures.OTHER;
 import static dev.seeruk.bundle.shulkers.ShulkerBoxFixtures.RIGHT;
@@ -32,15 +25,14 @@ import static dev.seeruk.bundle.shulkers.ShulkerBoxFixtures.clickInventory;
 import static dev.seeruk.bundle.shulkers.ShulkerBoxFixtures.diamonds;
 import static dev.seeruk.bundle.shulkers.ShulkerBoxFixtures.diamondsDropped;
 import static dev.seeruk.bundle.shulkers.ShulkerBoxFixtures.diamondsIn;
+import static dev.seeruk.bundle.shulkers.ShulkerBoxFixtures.openEnderChestOf;
+import static dev.seeruk.bundle.shulkers.ShulkerBoxFixtures.playerWithBoxInEnderChest;
+import static dev.seeruk.bundle.shulkers.ShulkerBoxFixtures.playerWithOpenBoxInEnderChest;
 import static dev.seeruk.bundle.shulkers.ShulkerBoxFixtures.position;
 import static dev.seeruk.bundle.shulkers.ShulkerBoxFixtures.succeedOnceClosed;
+import static dev.seeruk.bundle.shulkers.ShulkerBoxFixtures.useEnderChest;
 
 public class EnderChestOpeningGameTest {
-    private static final BlockPos ENDER_CHEST = new BlockPos(2, 1, 1);
-
-    // The box's slot in the ender chest, which is the number of a hotbar slot too
-    private static final int BOX_IN_CHEST = 3;
-
     @GameTest
     public void opensABoxInTheEnderChest(GameTestHelper helper) {
         final var player = playerWithBoxInEnderChest(helper, diamonds(5));
@@ -237,38 +229,6 @@ public class EnderChestOpeningGameTest {
         helper.assertValueEqual(diamondsDropped(helper), 3, "diamonds dropped");
         assertDiamonds(helper, rejoined, 5);
         helper.succeed();
-    }
-
-    private static ServerPlayer playerWithBoxInEnderChest(GameTestHelper helper, ItemStack... items) {
-        final var player = player(helper);
-        player.setPos(position(helper));
-        player.getEnderChestInventory().setItem(BOX_IN_CHEST, box(items));
-        return player;
-    }
-
-    private static ServerPlayer playerWithOpenBoxInEnderChest(GameTestHelper helper, ItemStack... items) {
-        final var player = playerWithBoxInEnderChest(helper, items);
-        useEnderChest(helper, player);
-        click(player, BOX_IN_CHEST, RIGHT, ContainerInput.PICKUP);
-        assertOpen(helper, player);
-        return player;
-    }
-
-    // Places an ender chest, and opens it as the player would
-    private static void useEnderChest(GameTestHelper helper, ServerPlayer player) {
-        helper.setBlock(ENDER_CHEST, Blocks.ENDER_CHEST);
-        final var pos = helper.absolutePos(ENDER_CHEST);
-        final var hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.WEST, pos, false);
-        player.connection.handleUseItemOn(new ServerboundUseItemOnPacket(InteractionHand.MAIN_HAND, hit, 0));
-        helper.assertTrue(player.containerMenu instanceof ChestMenu, "The ender chest should be open");
-    }
-
-    // Opens the owner's ender chest for the player, without an ender chest block
-    private static void openEnderChestOf(ServerPlayer owner, ServerPlayer player) {
-        player.openMenu(new SimpleMenuProvider(
-            (id, inventory, opener) -> ChestMenu.threeRows(id, inventory, owner.getEnderChestInventory()),
-            Component.literal("Ender Chest")
-        ));
     }
 
     private static void assertInBox(GameTestHelper helper, ServerPlayer player, int expected) {

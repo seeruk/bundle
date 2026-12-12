@@ -4,7 +4,6 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.ContainerUser;
 import net.minecraft.world.entity.player.Player;
@@ -21,48 +20,32 @@ import org.jspecify.annotations.Nullable;
  */
 public final class OpenedBox extends SimpleContainer {
     private final Player player;
-    private final Container container;
-    private final int slot;
+    private final BoxLocation location;
     private final @Nullable EnderChestBlockEntity enderChest;
     private final ItemStack box;
     private ItemContainerContents contents;
 
     /**
      * @param player     The player who has the box open.
-     * @param container  What the box is in (e.g. the player's inventory).
-     * @param slot       The box's slot in the container.
-     * @param enderChest The ender chest block the box was opened from, or null if there isn't one.
+     * @param location   Where the box is.
+     * @param enderChest The ender chest block to stay in reach of, if the box is in the ender chest
+     *                   and was opened from a block, or null if not.
      */
-    OpenedBox(Player player, Container container, int slot, @Nullable EnderChestBlockEntity enderChest) {
+    OpenedBox(Player player, BoxLocation location, @Nullable EnderChestBlockEntity enderChest) {
         super(ShulkerBoxBlockEntity.CONTAINER_SIZE);
         this.player = player;
-        this.container = container;
-        this.slot = slot;
+        this.location = location;
         this.enderChest = enderChest;
-        this.box = container.getItem(slot);
+        this.box = location.item();
         this.contents = contentsOf(box);
         contents.copyInto(getItems());
     }
 
     /**
-     * Whether this is the box in the given slot of the container.
+     * Returns where the box is.
      */
-    boolean isIn(Container container, int slot) {
-        return this.container == container && this.slot == slot;
-    }
-
-    /**
-     * Returns what the box is in (e.g. the player's inventory).
-     */
-    Container container() {
-        return container;
-    }
-
-    /**
-     * Returns the box's slot in its container.
-     */
-    int slot() {
-        return slot;
+    BoxLocation location() {
+        return location;
     }
 
     /**
@@ -101,7 +84,7 @@ public final class OpenedBox extends SimpleContainer {
     // Whether the box is still in its slot, with nothing but this having changed what's in it. The
     // count matters because dropping an item leaves its stack in the slot, with a count of 0.
     private boolean isUnchanged() {
-        return container.getItem(slot) == box && box.getCount() == 1 && contentsOf(box).equals(contents);
+        return location.item() == box && box.getCount() == 1 && contentsOf(box).equals(contents);
     }
 
     private static ItemContainerContents contentsOf(ItemStack box) {

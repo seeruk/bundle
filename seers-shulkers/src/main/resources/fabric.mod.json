@@ -16,10 +16,17 @@
     "entrypoints": {
         "main": [
             "dev.seeruk.bundle.shulkers.SeersShulkers"
+        ],
+        "client": [
+            "dev.seeruk.bundle.shulkers.client.SeersShulkersClient"
         ]
     },
     "mixins": [
-        "seers-shulkers.mixins.json"
+        "seers-shulkers.mixins.json",
+        {
+            "config": "seers-shulkers.client.mixins.json",
+            "environment": "client"
+        }
     ],
     "depends": {
         "java": ">=25",

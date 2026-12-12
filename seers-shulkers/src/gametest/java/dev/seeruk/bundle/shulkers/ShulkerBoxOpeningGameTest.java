@@ -63,6 +63,8 @@ import static dev.seeruk.bundle.shulkers.ShulkerBoxFixtures.contents;
 import static dev.seeruk.bundle.shulkers.ShulkerBoxFixtures.diamonds;
 import static dev.seeruk.bundle.shulkers.ShulkerBoxFixtures.diamondsDropped;
 import static dev.seeruk.bundle.shulkers.ShulkerBoxFixtures.diamondsIn;
+import static dev.seeruk.bundle.shulkers.ShulkerBoxFixtures.playerWithBox;
+import static dev.seeruk.bundle.shulkers.ShulkerBoxFixtures.playerWithOpenBox;
 import static dev.seeruk.bundle.shulkers.ShulkerBoxFixtures.position;
 import static dev.seeruk.bundle.shulkers.ShulkerBoxFixtures.send;
 import static dev.seeruk.bundle.shulkers.ShulkerBoxFixtures.succeedOnceClosed;
@@ -754,20 +756,6 @@ public class ShulkerBoxOpeningGameTest {
         helper.assertValueEqual(diamondsIn(rejoined), 2, "diamonds in the box");
         helper.assertValueEqual(diamondsDropped(helper), 3, "diamonds dropped");
         helper.succeed();
-    }
-
-    private static ServerPlayer playerWithBox(GameTestHelper helper, ItemStack... items) {
-        final var player = player(helper);
-        player.setPos(position(helper));
-        player.getInventory().setItem(BOX, box(items));
-        return player;
-    }
-
-    private static ServerPlayer playerWithOpenBox(GameTestHelper helper, ItemStack... items) {
-        final var player = playerWithBox(helper, items);
-        clickInventory(player, BOX, RIGHT, ContainerInput.PICKUP);
-        assertOpen(helper, player);
-        return player;
     }
 
     private static ItemStack item(ServerPlayer player, int inventorySlot) {
