@@ -4,6 +4,7 @@
 
 ### Upgrading
 
+- This version is for Minecraft 26.4. 0.1.4 is the last one for 26.3.
 - Update Core along with Digest and Leaders, as they use a new part of it.
 
 ### Seer's Core
