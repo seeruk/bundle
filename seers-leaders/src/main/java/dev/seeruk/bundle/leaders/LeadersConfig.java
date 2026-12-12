@@ -3,6 +3,7 @@ package dev.seeruk.bundle.leaders;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.seeruk.bundle.core.names.PlayerSelection;
 import dev.seeruk.bundle.core.stats.StatSelection;
 import dev.seeruk.bundle.core.stats.StatUnit;
 import dev.seeruk.bundle.core.time.Schedule;
@@ -22,6 +23,7 @@ import java.util.function.Function;
 /**
  * @param refreshSeconds     How often leaders are worked out again, in seconds.
  * @param timezone           The time zone periods' schedules are in.
+ * @param excludedPlayers    Players who are never ranked.
  * @param announcement       What's sent to everyone when a category has a new leader.
  * @param periodAnnouncement What's sent to everyone when a period ends, with its winners.
  * @param periods            When periodic categories start again from nothing.
@@ -30,6 +32,7 @@ import java.util.function.Function;
 public record LeadersConfig(
     int refreshSeconds,
     ZoneId timezone,
+    PlayerSelection excludedPlayers,
     Announcement announcement,
     PeriodAnnouncement periodAnnouncement,
     List<Period> periods,
@@ -45,6 +48,7 @@ public record LeadersConfig(
     public static final Codec<LeadersConfig> CODEC = RecordCodecBuilder.<LeadersConfig>create(instance -> instance.group(
         Codec.intRange(1, 86_400).fieldOf("refresh_seconds").forGetter(LeadersConfig::refreshSeconds),
         TimeCodecs.ZONE.fieldOf("timezone").forGetter(LeadersConfig::timezone),
+        PlayerSelection.CODEC.fieldOf("excluded_players").forGetter(LeadersConfig::excludedPlayers),
         Announcement.CODEC.fieldOf("announcement").forGetter(LeadersConfig::announcement),
         PeriodAnnouncement.CODEC.fieldOf("period_announcement").forGetter(LeadersConfig::periodAnnouncement),
         Period.CODEC.listOf().validate(periods -> uniqueIds(periods, Period::id))

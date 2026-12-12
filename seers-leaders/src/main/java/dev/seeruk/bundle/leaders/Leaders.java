@@ -1,6 +1,7 @@
 package dev.seeruk.bundle.leaders;
 
 import com.mojang.serialization.Codec;
+import dev.seeruk.bundle.core.names.PlayerSelection;
 import dev.seeruk.bundle.core.stats.AllPlayerStats;
 import dev.seeruk.bundle.core.stats.StatTotals;
 import dev.seeruk.bundle.core.storage.WorldStorage;
@@ -17,6 +18,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 import static dev.seeruk.bundle.leaders.SeersLeaders.MOD_ID;
@@ -45,34 +47,15 @@ public final class Leaders {
     private Leaders() {}
 
     /**
-     * Ranks every category again from players' current stats (see {@link #refresh(MinecraftServer,
-     * LeadersConfig, List, Map)}), and returns their new boards.
+     * Ranks every category again from players' current stats, saves each one's full order, and
+     * updates loaded leader mannequins. Then fires {@link LeaderEvents#CHANGED} and announces the
+     * changes.
      */
-    public static Map<String, List<Standing>> refresh(MinecraftServer server, LeadersConfig config) {
-        return refresh(server, config, config.categories(), AllPlayerStats.read(server));
-    }
-
-    /**
-     * Ranks the categories again from the stats, saves each one's full order, and updates loaded
-     * leader mannequins. Then fires {@link LeaderEvents#CHANGED} and announces the changes.
-     * Returns the categories' new boards, by category ID.
-     *
-     * @param server     The server.
-     * @param config     The config the categories are from.
-     * @param categories The categories to rank.
-     * @param stats      Every player's stats, as they are now (see {@link AllPlayerStats#read}).
-     */
-    public static Map<String, List<Standing>> refresh(
-        MinecraftServer server,
-        LeadersConfig config,
-        List<Category> categories,
-        Map<UUID, Map<String, Integer>> stats
-    ) {
-        final var ranking = rank(server, categories, stats);
+    public static void refresh(MinecraftServer server, LeadersConfig config) {
+        final var ranking = rank(server, config.categories(), config.excludedPlayers(), AllPlayerStats.read(server));
         saveRanking(server, ranking);
         LeaderMannequins.showAll(config);
         notifyChanges(server, config, ranking.changes());
-        return ranking.boards();
     }
 
     /**
@@ -94,9 +77,15 @@ public final class Leaders {
      *
      * @param server     The server.
      * @param categories The categories to rank.
+     * @param excluded   Players to leave out.
      * @param stats      Every player's stats, as they are now (see {@link AllPlayerStats#read}).
      */
-    static Ranking rank(MinecraftServer server, List<Category> categories, Map<UUID, Map<String, Integer>> stats) {
+    static Ranking rank(
+        MinecraftServer server,
+        List<Category> categories,
+        PlayerSelection excluded,
+        Map<UUID, Map<String, Integer>> stats
+    ) {
         final var totals = totals(server, categories, stats);
         final var rankings = RANKINGS.get(server);
         final var boards = new HashMap<String, List<Standing>>();
@@ -104,11 +93,15 @@ public final class Leaders {
         final var changes = new ArrayList<LeaderEvents.Change>();
         for (final var category : categories) {
             final var previous = Optional.ofNullable(rankings.get(category.id()));
-            final var board = Leaderboard.rank(totals.get(category.id()), previous.orElse(List.of()));
+            // Left out of the totals, rather than the stats, as players can also have totals from
+            // stats that were reset in a period
+            final var included = excluded.leaveOutOf(server, totals.get(category.id()));
+            final var board = Leaderboard.rank(included, previous.orElse(List.of()));
             final var players = board.stream().map(Standing::player).toList();
             boards.put(category.id(), board);
             ranked.put(category.id(), players);
-            leaderChange(category, previous, players).ifPresent(changes::add);
+            leaderChange(category, previous, players, player -> excluded.matches(server, player))
+                .ifPresent(changes::add);
         }
 
         return new Ranking(Map.copyOf(boards), ranked, changes);
@@ -242,13 +235,15 @@ public final class Leaders {
     // The change of leader, if the first place belongs to someone else now. A new category starts
     // quietly. A previously empty category can gain a leader.
     private static Optional<LeaderEvents.Change> leaderChange(
-        Category category, Optional<List<UUID>> previous, List<UUID> ranking
+        Category category, Optional<List<UUID>> previous, List<UUID> ranking, Predicate<UUID> excluded
     ) {
         final var leader = ranking.stream().findFirst();
         return previous.map(players -> players.stream().findFirst()).filter(old -> !old.equals(leader)).map(old -> {
             // Only someone taking the lead from someone else is news. Being first in an empty
-            // category isn't, and nor is a period starting again with nobody in the lead.
-            final var announceable = old.isPresent() && leader.isPresent() && category.announceChanges();
+            // category, a period starting again with nobody in the lead, and taking over from a
+            // leader who's been excluded aren't.
+            final var overtaken = old.isPresent() && leader.isPresent() && !excluded.test(old.get());
+            final var announceable = overtaken && category.announceChanges();
             return new LeaderEvents.Change(category.id(), category.displayTitle(), old, leader, announceable);
         });
     }

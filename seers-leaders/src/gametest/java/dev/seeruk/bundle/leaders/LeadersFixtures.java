@@ -1,6 +1,7 @@
 package dev.seeruk.bundle.leaders;
 
 import dev.seeruk.bundle.core.api.StatEvents;
+import dev.seeruk.bundle.core.names.PlayerSelection;
 import dev.seeruk.bundle.core.stats.StatSelection;
 import dev.seeruk.bundle.core.stats.StatUnit;
 import dev.seeruk.bundle.core.testing.EventLog;
@@ -159,6 +160,21 @@ public final class LeadersFixtures implements ModInitializer {
     }
 
     /**
+     * The config, but never ranking the given players.
+     */
+    public static LeadersConfig excluding(LeadersConfig config, PlayerSelection excluded) {
+        return new LeadersConfig(
+            config.refreshSeconds(),
+            config.timezone(),
+            excluded,
+            config.announcement(),
+            config.periodAnnouncement(),
+            config.periods(),
+            config.categories()
+        );
+    }
+
+    /**
      * A category titled "Test", ranked by the given objective's scores.
      *
      * @param id              The category's ID.
@@ -187,6 +203,7 @@ public final class LeadersFixtures implements ModInitializer {
         return new LeadersConfig(
             300,
             ZoneOffset.UTC,
+            PlayerSelection.of(List.of()),
             new Announcement(true, TextTemplate.parse("${player} leads ${category}")),
             new PeriodAnnouncement(
                 true,

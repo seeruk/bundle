@@ -78,6 +78,7 @@ setting, and their defaults).
 |-------------------------------|-----------------------|-------------------------------------------------------------------------|
 | `refresh_seconds`             | `300`                 | How often leaders are worked out again, in seconds.                     |
 | `timezone`                    | `UTC`                 | The time zone periods' schedules are in, e.g. `Europe/London`.          |
+| `excluded_players`            | `[]`                  | Players who are never ranked (see below).                               |
 | `announcement.enabled`        | `true`                | Whether new leaders are announced.                                      |
 | `announcement.format`         | See `config.dist.yml` | Sent when a category has a new leader.                                  |
 | `period_announcement.enabled` | `true`                | Whether each period's winners are announced when it ends.               |
@@ -88,6 +89,25 @@ setting, and their defaults).
 
 Setting `periods` or `categories` in `config.yml` replaces the whole list, so copy any of the
 defaults you want to keep.
+
+#### Excluded Players
+
+Players in `excluded_players` are never ranked, e.g. an admin account used to set the server up.
+While a player's on the list, nothing they've done counts, even from before they were added. If
+they're taken off it, everything counts again, including what they did while they were on it (and
+they're announced, if they take the lead).
+
+Each can be a UUID or a username (ignoring case). UUIDs are safer, as a username stops matching if
+the player changes it, or if Vanilla's profile cache forgets them.
+
+```yaml
+excluded_players:
+- "27388006-09f1-4489-b652-29f691c36466"
+- "SeerUK"
+```
+
+Results of periods that have already ended never change, so a player who held a rank in the last
+period is still shown by mannequins showing its results, even if they've since been excluded.
 
 #### Categories
 
@@ -172,13 +192,13 @@ dev.seeruk.bundle.leaders.api.LeaderEvents.CHANGED
 void onLeaderChanged(MinecraftServer server, LeaderEvents.Change change);
 ```
 
-| Field                 | Description                                                                        |
-|-----------------------|------------------------------------------------------------------------------------|
-| `change.category`     | The category's ID.                                                                 |
-| `change.title`        | The category's title, as players see it.                                           |
-| `change.previous`     | Who led the category before, if anyone.                                            |
-| `change.leader`       | Who leads the category now, if anyone.                                             |
-| `change.announceable` | Whether it's worth announcing (an overtake, in a category that announces changes). |
+| Field                 | Description                                                                                                        |
+|-----------------------|--------------------------------------------------------------------------------------------------------------------|
+| `change.category`     | The category's ID.                                                                                                 |
+| `change.title`        | The category's title, as players see it.                                                                           |
+| `change.previous`     | Who led the category before, if anyone.                                                                            |
+| `change.leader`       | Who leads the category now, if anyone.                                                                             |
+| `change.announceable` | Whether it's worth announcing (an overtake, in a category that announces changes, of a leader who isn't excluded). |
 
 #### LeaderEvents.PERIOD_ENDED
 

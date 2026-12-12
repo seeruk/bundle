@@ -59,9 +59,10 @@ public final class LeaderEvents {
      * @param title        The category's title, as players see it.
      * @param previous     Who led the category before, if anyone.
      * @param leader       Who leads the category now, if anyone.
-     * @param announceable Whether it's worth announcing: someone took the lead from someone else,
-     *                     in a category that announces changes. Leaders' own chat announcements
-     *                     follow this, but it doesn't depend on whether they're turned on.
+     * @param announceable Whether it's worth announcing: someone took the lead from someone else
+     *                     who isn't excluded, in a category that announces changes. Leaders' own
+     *                     chat announcements follow this, but it doesn't depend on whether they're
+     *                     turned on.
      */
     public record Change(
         String category,

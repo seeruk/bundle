@@ -1,5 +1,6 @@
 package dev.seeruk.bundle.leaders;
 
+import dev.seeruk.bundle.core.names.PlayerSelection;
 import dev.seeruk.bundle.leaders.Leaderboard.Standing;
 import dev.seeruk.bundle.leaders.LeadersFixtures.Changed;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -18,6 +19,7 @@ import static dev.seeruk.bundle.core.testing.TestPlayers.takeSystemMessages;
 import static dev.seeruk.bundle.leaders.LeadersFixtures.category;
 import static dev.seeruk.bundle.leaders.LeadersFixtures.config;
 import static dev.seeruk.bundle.leaders.LeadersFixtures.eventsFor;
+import static dev.seeruk.bundle.leaders.LeadersFixtures.excluding;
 
 public class LeadersGameTest {
     private static String name(ServerPlayer player) {
@@ -54,6 +56,109 @@ public class LeadersGameTest {
                 "second"
             );
             helper.assertValueEqual(Leaders.standing(new Seat("ranks", 3)), Optional.empty(), "third");
+        } finally {
+            server.getScoreboard().removeObjective(objective);
+        }
+
+        helper.succeed();
+    }
+
+    @GameTest
+    public void excludedPlayersAreNotRanked(GameTestHelper helper) {
+        final var server = helper.getLevel().getServer();
+        final var objective = addObjective(server, "leaders_excluded");
+        final var excluded = player(helper);
+        final var included = player(helper);
+        final var config = excluding(
+            config("excluded_players", objective),
+            PlayerSelection.of(List.of(excluded.getUUID().toString()))
+        );
+
+        try {
+            setScore(excluded, objective, 5);
+            setScore(included, objective, 3);
+            Leaders.refresh(server, config);
+
+            helper.assertValueEqual(
+                Leaders.standing(new Seat("excluded_players", 1)),
+                Optional.of(new Standing(included.getUUID(), 3)),
+                "first"
+            );
+            helper.assertValueEqual(Leaders.standing(new Seat("excluded_players", 2)), Optional.empty(), "second");
+        } finally {
+            server.getScoreboard().removeObjective(objective);
+        }
+
+        helper.succeed();
+    }
+
+    @GameTest
+    public void excludingTheLeaderChangesLeaderWithoutAnnouncingIt(GameTestHelper helper) {
+        final var server = helper.getLevel().getServer();
+        final var objective = addObjective(server, "leaders_excluded_leader");
+        final var config = config("excluded_leader", objective);
+        final var leader = player(helper);
+        final var second = player(helper);
+
+        try {
+            setScore(leader, objective, 5);
+            setScore(second, objective, 3);
+            Leaders.refresh(server, config);
+
+            Leaders.refresh(server, excluding(config, PlayerSelection.of(List.of(leader.getUUID().toString()))));
+
+            helper.assertValueEqual(
+                Leaders.standing(new Seat("excluded_leader", 1)),
+                Optional.of(new Standing(second.getUUID(), 3)),
+                "first"
+            );
+            helper.assertValueEqual(
+                eventsFor("excluded_leader"),
+                List.of(new Changed(
+                    "excluded_leader",
+                    Optional.of(leader.getUUID()),
+                    Optional.of(second.getUUID()),
+                    false
+                )),
+                "events"
+            );
+        } finally {
+            server.getScoreboard().removeObjective(objective);
+        }
+
+        helper.succeed();
+    }
+
+    @GameTest
+    public void leaderNoLongerExcludedIsRankedAndAnnounced(GameTestHelper helper) {
+        final var server = helper.getLevel().getServer();
+        final var objective = addObjective(server, "leaders_included_again");
+        final var config = config("included_again", objective);
+        final var leader = player(helper);
+        final var second = player(helper);
+
+        try {
+            setScore(leader, objective, 5);
+            setScore(second, objective, 3);
+            Leaders.refresh(server, excluding(config, PlayerSelection.of(List.of(leader.getUUID().toString()))));
+
+            Leaders.refresh(server, config);
+
+            helper.assertValueEqual(
+                Leaders.standing(new Seat("included_again", 1)),
+                Optional.of(new Standing(leader.getUUID(), 5)),
+                "first"
+            );
+            helper.assertValueEqual(
+                eventsFor("included_again"),
+                List.of(new Changed(
+                    "included_again",
+                    Optional.of(second.getUUID()),
+                    Optional.of(leader.getUUID()),
+                    true
+                )),
+                "events"
+            );
         } finally {
             server.getScoreboard().removeObjective(objective);
         }

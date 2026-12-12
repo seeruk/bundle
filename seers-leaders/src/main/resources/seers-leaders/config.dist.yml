@@ -11,6 +11,13 @@ refresh_seconds: 300
 # again, as their schedules come round at different moments.
 timezone: UTC
 
+# Players who are never ranked (e.g. an admin's account), by UUID or username. While a player's on
+# this list, nothing they've done counts, even from before they were added. If they're taken off it,
+# everything counts again, including what they did while they were on it. Use UUIDs if you can, as a
+# username stops matching if the player changes it, or if Vanilla's profile cache forgets them.
+#   e.g. ["27388006-09f1-4489-b652-29f691c36466", "SeerUK"]
+excluded_players: []
+
 # Sent to everyone online when a category has a new leader. ${player} is the new leader, and
 # ${category} is the category's title. Leaders taking over from nobody (e.g. on a new world, or when
 # a period starts again) aren't announced, and categories with new leaders at the same time are

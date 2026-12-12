@@ -125,8 +125,10 @@ public final class Periods {
         // Ranked while the period's snapshot still stands for when it started, so the final
         // results count the whole period
         final var ending = new AtomicReference<Ending>();
-        final var outcome = PERIODS.endIfDue(server, period.id(), period.schedule(), clock, stats, end ->
-            ending.set(new Ending(Leaders.rank(server, categories, stats.get()), end.missedWholePeriod())));
+        final var outcome = PERIODS.endIfDue(server, period.id(), period.schedule(), clock, stats, end -> {
+            final var ranking = Leaders.rank(server, categories, config.excludedPlayers(), stats.get());
+            ending.set(new Ending(ranking, end.missedWholePeriod()));
+        });
         if (outcome == StatPeriods.Outcome.ENDED) {
             ended.accept(saveFinalResults(server, period, categories, ending.get()));
         }
@@ -161,7 +163,7 @@ public final class Periods {
         Map<UUID, Map<String, Integer>> stats,
         List<PeriodResult> ends
     ) {
-        final var current = Leaders.rank(server, config.categories(), stats);
+        final var current = Leaders.rank(server, config.categories(), config.excludedPlayers(), stats);
         Leaders.saveRanking(server, current);
         LeaderMannequins.showAll(config);
 

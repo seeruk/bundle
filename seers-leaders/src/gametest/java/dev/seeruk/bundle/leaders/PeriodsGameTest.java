@@ -1,5 +1,6 @@
 package dev.seeruk.bundle.leaders;
 
+import dev.seeruk.bundle.core.names.PlayerSelection;
 import dev.seeruk.bundle.core.time.Schedule;
 import dev.seeruk.bundle.leaders.Leaderboard.Standing;
 import dev.seeruk.bundle.leaders.LeadersConfig.Period;
@@ -24,6 +25,7 @@ import static dev.seeruk.bundle.core.testing.TestTimes.uniqueDay;
 import static dev.seeruk.bundle.leaders.LeadersFixtures.ALSO_ENDS;
 import static dev.seeruk.bundle.leaders.LeadersFixtures.FAILING_PERIOD;
 import static dev.seeruk.bundle.leaders.LeadersFixtures.eventsFor;
+import static dev.seeruk.bundle.leaders.LeadersFixtures.excluding;
 import static dev.seeruk.bundle.leaders.LeadersFixtures.periodConfig;
 import static dev.seeruk.bundle.leaders.LeadersFixtures.periodEventsFor;
 import static dev.seeruk.bundle.leaders.LeadersFixtures.periodsConfig;
@@ -117,6 +119,39 @@ public class PeriodsGameTest {
                 Leaders.standing(new Seat("lowered", 1)),
                 Optional.of(new Standing(player.getUUID(), 5)),
                 "standing"
+            );
+        } finally {
+            server.getScoreboard().removeObjective(objective);
+        }
+
+        helper.succeed();
+    }
+
+    @GameTest
+    public void periodLeavesOutExcludedPlayersWhoseStatsWereReset(GameTestHelper helper) {
+        final var server = helper.getLevel().getServer();
+        final var day = uniqueDay();
+        final var objective = addObjective(server, "periods_excluded");
+        final var excluded = player(helper);
+        final var included = player(helper);
+        final var config = excluding(
+            periodConfig("excluded", objective, DAILY),
+            PlayerSelection.of(List.of(excluded.getUUID().toString()))
+        );
+
+        try {
+            Periods.endIfDue(server, config, at(day));
+            // What's counted before a reset is kept apart from players' stats
+            setScore(excluded, objective, 8);
+            setScore(excluded, objective, 1);
+            setScore(included, objective, 2);
+
+            Periods.endIfDue(server, config, at(day.plusDays(1)));
+
+            helper.assertValueEqual(
+                periodEventsFor("excluded").getFirst().winners().stream().map(Won::player).toList(),
+                List.of(included.getUUID()),
+                "winners"
             );
         } finally {
             server.getScoreboard().removeObjective(objective);
@@ -355,6 +390,7 @@ public class PeriodsGameTest {
         final var config = new LeadersConfig(
             used.refreshSeconds(),
             used.timezone(),
+            used.excludedPlayers(),
             used.announcement(),
             used.periodAnnouncement(),
             periods,
