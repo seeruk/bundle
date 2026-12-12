@@ -31,7 +31,7 @@ public class SeersShulkers implements ModInitializer {
         // Empty shulker boxes can be crafted back into shells, by a recipe only loaded if enabled
         UnpackingCondition.register(config.unpacking());
 
-        // Shulker boxes can be opened in the inventory, by right-clicking them
+        // Shulker boxes can be opened in the inventory and ender chest, by right-clicking them
         if (config.opening().enabled()) {
             PlayerClientEvents.SLOT_CLICKED.register(SeersShulkers::openIfShulkerBox);
             PlayerClientEvents.MENU_CLOSING.register(SeersShulkers::closeBoxOpenedTooLate);
@@ -62,7 +62,7 @@ public class SeersShulkers implements ModInitializer {
             return false;
         }
 
-        ShulkerBoxOpening.open(player, slot.getContainerSlot());
+        ShulkerBoxOpening.open(player, slot);
         return true;
     }
 

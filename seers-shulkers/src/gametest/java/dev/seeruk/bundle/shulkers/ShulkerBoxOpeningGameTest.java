@@ -1,6 +1,5 @@
 package dev.seeruk.bundle.shulkers;
 
-import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -19,7 +18,6 @@ import net.minecraft.network.protocol.game.ClientboundOpenScreenPacket;
 import net.minecraft.network.protocol.game.ClientboundSetCursorItemPacket;
 import net.minecraft.network.protocol.game.ClientboundSetPlayerInventoryPacket;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
-import net.minecraft.network.protocol.game.ServerboundContainerClickPacket;
 import net.minecraft.network.protocol.game.ServerboundContainerClosePacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action;
@@ -31,7 +29,6 @@ import net.minecraft.stats.Stats;
 import net.minecraft.world.LockCode;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ChestMenu;
@@ -45,23 +42,32 @@ import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.item.component.SeededContainerLoot;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.Arrays;
 import java.util.List;
-import java.util.stream.Stream;
 
 import static dev.seeruk.bundle.core.testing.TestPlayers.player;
 import static dev.seeruk.bundle.core.testing.TestPlayers.takePackets;
+import static dev.seeruk.bundle.shulkers.ShulkerBoxFixtures.BOX;
+import static dev.seeruk.bundle.shulkers.ShulkerBoxFixtures.LEFT;
+import static dev.seeruk.bundle.shulkers.ShulkerBoxFixtures.OTHER;
+import static dev.seeruk.bundle.shulkers.ShulkerBoxFixtures.RIGHT;
+import static dev.seeruk.bundle.shulkers.ShulkerBoxFixtures.assertDiamonds;
+import static dev.seeruk.bundle.shulkers.ShulkerBoxFixtures.assertNotOpen;
+import static dev.seeruk.bundle.shulkers.ShulkerBoxFixtures.assertOpen;
+import static dev.seeruk.bundle.shulkers.ShulkerBoxFixtures.assertPickedUp;
+import static dev.seeruk.bundle.shulkers.ShulkerBoxFixtures.box;
+import static dev.seeruk.bundle.shulkers.ShulkerBoxFixtures.click;
+import static dev.seeruk.bundle.shulkers.ShulkerBoxFixtures.clickInventory;
+import static dev.seeruk.bundle.shulkers.ShulkerBoxFixtures.contents;
+import static dev.seeruk.bundle.shulkers.ShulkerBoxFixtures.diamonds;
+import static dev.seeruk.bundle.shulkers.ShulkerBoxFixtures.diamondsDropped;
+import static dev.seeruk.bundle.shulkers.ShulkerBoxFixtures.diamondsIn;
+import static dev.seeruk.bundle.shulkers.ShulkerBoxFixtures.position;
+import static dev.seeruk.bundle.shulkers.ShulkerBoxFixtures.send;
+import static dev.seeruk.bundle.shulkers.ShulkerBoxFixtures.succeedOnceClosed;
 
 public class ShulkerBoxOpeningGameTest {
-    // Slots in the player's inventory. The box is selected, so it's in their main hand.
-    private static final int BOX = 0;
-    private static final int OTHER = 1;
-
-    private static final int LEFT = AbstractContainerMenu.CONTAINER_CLICK_PRIMARY;
-    private static final int RIGHT = AbstractContainerMenu.CONTAINER_CLICK_SECONDARY;
     private static final int OUTSIDE = AbstractContainerMenu.SLOT_CLICKED_OUTSIDE;
 
     @GameTest
@@ -171,9 +177,9 @@ public class ShulkerBoxOpeningGameTest {
         takePackets(player, ClientboundContainerClosePacket.class);
 
         clickInventory(player, BOX, RIGHT, ContainerInput.PICKUP);
-        assertOpen(helper, player, BOX);
+        assertBoxOpenIn(helper, player, BOX);
         clickInventory(player, OTHER, RIGHT, ContainerInput.PICKUP);
-        assertOpen(helper, player, OTHER);
+        assertBoxOpenIn(helper, player, OTHER);
 
         final var closes = takePackets(player, ClientboundContainerClosePacket.class);
         helper.assertValueEqual(closes.size(), 0, "closes, which would move the mouse");
@@ -460,7 +466,7 @@ public class ShulkerBoxOpeningGameTest {
         click(player, 0, LEFT, ContainerInput.QUICK_MOVE);
         clickInventory(player, OTHER, RIGHT, ContainerInput.PICKUP);
 
-        assertOpen(helper, player, OTHER);
+        assertBoxOpenIn(helper, player, OTHER);
         helper.assertValueEqual(player.containerMenu.getSlot(0).getItem().getCount(), 7, "diamonds shown");
         assertInBox(helper, player, 0);
         assertDiamonds(helper, player, 12);
@@ -757,11 +763,6 @@ public class ShulkerBoxOpeningGameTest {
         return player;
     }
 
-    // Where players are, in the test's own space, so items dropped by other tests aren't counted
-    private static Vec3 position(GameTestHelper helper) {
-        return Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(1, 1, 1)));
-    }
-
     private static ServerPlayer playerWithOpenBox(GameTestHelper helper, ItemStack... items) {
         final var player = playerWithBox(helper, items);
         clickInventory(player, BOX, RIGHT, ContainerInput.PICKUP);
@@ -769,45 +770,16 @@ public class ShulkerBoxOpeningGameTest {
         return player;
     }
 
-    private static ItemStack box(ItemStack... items) {
-        final var box = new ItemStack(Items.SHULKER_BOX);
-        box.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(Arrays.asList(items)));
-        return box;
-    }
-
-    private static ItemStack diamonds(int count) {
-        return new ItemStack(Items.DIAMOND, count);
-    }
-
     private static ItemStack item(ServerPlayer player, int inventorySlot) {
         return player.getInventory().getItem(inventorySlot);
     }
 
-    // Clicks a slot of the player's inventory, in whichever menu they have open
-    private static void clickInventory(ServerPlayer player, int inventorySlot, int button, ContainerInput input) {
-        click(player, player.containerMenu.findSlot(player.getInventory(), inventorySlot).orElseThrow(), button, input);
+    private static void close(ServerPlayer player, int containerId) {
+        player.connection.handleContainerClose(new ServerboundContainerClosePacket(containerId));
     }
 
     private static void drag(ServerPlayer player, int slot, int header, int type) {
         click(player, slot, AbstractContainerMenu.getQuickcraftMask(header, type), ContainerInput.QUICK_CRAFT);
-    }
-
-    private static void click(ServerPlayer player, int slot, int button, ContainerInput input) {
-        send(player, slot, button, input, Int2ObjectMaps.emptyMap(), HashedStack.EMPTY);
-    }
-
-    private static void send(
-        ServerPlayer player,
-        int slot,
-        int button,
-        ContainerInput input,
-        Int2ObjectMap<HashedStack> changed,
-        HashedStack carried
-    ) {
-        final var menu = player.containerMenu;
-        player.connection.handleContainerClick(new ServerboundContainerClickPacket(
-            menu.containerId, menu.getStateId(), (short) slot, (byte) button, input, changed, carried
-        ));
     }
 
     // How a client describes an item to the server, as long as it has no changed components
@@ -815,33 +787,15 @@ public class ShulkerBoxOpeningGameTest {
         return HashedStack.create(stack, component -> 0);
     }
 
-    private static void close(ServerPlayer player, int containerId) {
-        player.connection.handleContainerClose(new ServerboundContainerClosePacket(containerId));
-    }
-
     private static void act(ServerPlayer player, Action action) {
         player.connection.handlePlayerAction(new ServerboundPlayerActionPacket(action, BlockPos.ZERO, Direction.DOWN));
     }
 
-    private static void assertOpen(GameTestHelper helper, ServerPlayer player) {
-        helper.assertTrue(player.containerMenu instanceof OpenedBoxMenu, "A box should be open");
-    }
-
-    private static void assertOpen(GameTestHelper helper, ServerPlayer player, int inventorySlot) {
+    private static void assertBoxOpenIn(GameTestHelper helper, ServerPlayer player, int inventorySlot) {
         assertOpen(helper, player);
         final var menu = (OpenedBoxMenu) player.containerMenu;
         final var slot = menu.findSlot(player.getInventory(), inventorySlot).orElseThrow();
         helper.assertTrue(menu.isBoxSlot(menu.getSlot(slot)), "The box in slot " + inventorySlot + " should be open");
-    }
-
-    private static void assertNotOpen(GameTestHelper helper, ServerPlayer player) {
-        helper.assertFalse(player.containerMenu instanceof OpenedBoxMenu, "A box shouldn't be open");
-    }
-
-    // Checks that Vanilla handled a click on a box
-    private static void assertPickedUp(GameTestHelper helper, ServerPlayer player) {
-        assertNotOpen(helper, player);
-        helper.assertTrue(player.containerMenu.getCarried().is(Items.SHULKER_BOX), "The box should be picked up");
     }
 
     // Clicks a slot of the player's inventory, which shouldn't do anything to the open box
@@ -880,51 +834,11 @@ public class ShulkerBoxOpeningGameTest {
         helper.assertValueEqual(shown, List.of(expected), "off-hand items shown to the player");
     }
 
-    // Vanilla closes menus that aren't valid when it ticks the player
-    private static void succeedOnceClosed(GameTestHelper helper, ServerPlayer player) {
-        helper.succeedWhen(() -> assertNotOpen(helper, player));
-    }
-
     private static void assertBoxIsEmpty(GameTestHelper helper, ServerPlayer player) {
         helper.assertValueEqual(contents(item(player, BOX)), ItemContainerContents.EMPTY, "what's in the box");
     }
 
     private static void assertInBox(GameTestHelper helper, ServerPlayer player, int expected) {
         helper.assertValueEqual(diamondsIn(item(player, BOX)), expected, "diamonds in the box");
-    }
-
-    // Checks how many diamonds there are anywhere, so none have been duplicated or lost
-    private static void assertDiamonds(GameTestHelper helper, ServerPlayer player, int expected) {
-        final var carried = diamondsIn(player.containerMenu.getCarried());
-        final var total = diamondsIn(player) + carried + diamondsDropped(helper);
-        helper.assertValueEqual(total, expected, "diamonds in total");
-    }
-
-    private static int diamondsIn(ServerPlayer player) {
-        final var inventory = player.getInventory();
-        return Stream.iterate(0, slot -> slot < inventory.getContainerSize(), slot -> slot + 1)
-            .mapToInt(slot -> diamondsIn(inventory.getItem(slot)))
-            .sum();
-    }
-
-    private static int diamondsDropped(GameTestHelper helper) {
-        final var nearby = AABB.ofSize(position(helper), 4, 4, 4);
-        return helper.getLevel().getEntitiesOfClass(ItemEntity.class, nearby).stream()
-            .mapToInt(entity -> diamondsIn(entity.getItem()))
-            .sum();
-    }
-
-    // Counts what's inside boxes too
-    private static int diamondsIn(ItemStack stack) {
-        if (stack.is(Items.DIAMOND)) {
-            return stack.getCount();
-        }
-        return stack.getCount() * contents(stack).nonEmptyItemCopyStream()
-            .mapToInt(ShulkerBoxOpeningGameTest::diamondsIn)
-            .sum();
-    }
-
-    private static ItemContainerContents contents(ItemStack stack) {
-        return stack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY);
     }
 }

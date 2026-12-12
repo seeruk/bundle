@@ -6,8 +6,9 @@
 unpacking:
   enabled: true
 
-# Right-clicking a shulker box in the inventory to open it, without placing it. This only works in
-# the inventory screen, or while another box is open this way, not in chests or other screens.
+# Right-clicking a shulker box in the inventory or ender chest to open it, without placing it. This
+# only works in their screens, or while another box is open this way, so right-clicking in normal
+# chests and any other screens is left alone.
 opening:
   enabled: true
 

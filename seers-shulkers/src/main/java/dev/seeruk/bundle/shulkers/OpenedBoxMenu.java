@@ -11,8 +11,8 @@ import net.minecraft.world.item.component.ItemContainerContents;
 import org.jspecify.annotations.NonNull;
 
 /**
- * The screen of a shulker box that's open in a player's inventory. It's Vanilla's shulker box
- * screen to the player, so no client mod is needed.
+ * The screen of a shulker box that a player has open as an item, without placing it. It's Vanilla's
+ * shulker box screen to the player, so no client mod is needed.
  */
 public final class OpenedBoxMenu extends ShulkerBoxMenu {
     private final ServerPlayer player;
@@ -23,7 +23,7 @@ public final class OpenedBoxMenu extends ShulkerBoxMenu {
 
     /**
      * @param containerId The menu's ID for the player.
-     * @param player      The player, whose inventory the box is in.
+     * @param player      The player who has the box open.
      * @param box         The box that's open.
      */
     OpenedBoxMenu(int containerId, ServerPlayer player, OpenedBox box) {
@@ -37,7 +37,7 @@ public final class OpenedBoxMenu extends ShulkerBoxMenu {
      * Whether the slot is the one that the open box is in.
      */
     boolean isBoxSlot(Slot slot) {
-        return slot.container == player.getInventory() && slot.getContainerSlot() == box.slot();
+        return box.isIn(slot.container, slot.getContainerSlot());
     }
 
     // Ignores clicks that would move the open box
@@ -54,7 +54,7 @@ public final class OpenedBoxMenu extends ShulkerBoxMenu {
 
     private boolean movesBox(int slotIndex, int buttonNum, ContainerInput containerInput) {
         // Swaps with a hotbar slot or the off hand, where the button is the slot in the inventory
-        if (containerInput == ContainerInput.SWAP && buttonNum == box.slot()) {
+        if (containerInput == ContainerInput.SWAP && box.isIn(player.getInventory(), buttonNum)) {
             return true;
         }
 
@@ -82,8 +82,10 @@ public final class OpenedBoxMenu extends ShulkerBoxMenu {
     private void sendContents() {
         sentContents = box.contents();
 
-        // The off hand isn't one of this screen's slots, so Vanilla sends that once it's closed
-        findSlot(player.getInventory(), box.slot()).ifPresent(index -> {
+        // Only a box in the main part of the inventory is shown in this screen. Vanilla sends a box
+        // in the off hand once this screen's closed, and one in the ender chest the next time that
+        // the ender chest is opened.
+        findSlot(box.container(), box.slot()).ifPresent(index -> {
             ClientCorrections.sendSlot(player, box.slot());
             setRemoteSlot(index, getSlot(index).getItem());
         });

@@ -20,8 +20,8 @@
 - A new mod, for small, Vanilla-friendly additions to shulkers.
 - Empty shulker boxes can be crafted back into 2 shulker shells, losing the chest. Boxes with
   anything in them can't be, so nothing inside is lost. It can be turned off in the config.
-- Shulker boxes can be opened by right-clicking them in the inventory, without placing them. It can
-  be turned off in the config.
+- Shulker boxes can be opened by right-clicking them in the inventory or ender chest, without
+  placing them. It can be turned off in the config.
 - Shulkers can be dyed, like sheep, using up the dye. It can be turned off in the config.
 
 ## 0.1.4

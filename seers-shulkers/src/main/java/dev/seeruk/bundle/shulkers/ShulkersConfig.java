@@ -5,7 +5,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 /**
  * @param unpacking Crafting empty shulker boxes back into shulker shells.
- * @param opening   Opening shulker boxes in the inventory, without placing them.
+ * @param opening   Opening shulker boxes in the inventory or ender chest, without placing them.
  * @param dyeing    Using dyes on shulkers to change their colour.
  */
 public record ShulkersConfig(Unpacking unpacking, Opening opening, Dyeing dyeing) {
@@ -25,7 +25,7 @@ public record ShulkersConfig(Unpacking unpacking, Opening opening, Dyeing dyeing
     }
 
     /**
-     * @param enabled Whether shulker boxes can be opened in the inventory at all.
+     * @param enabled Whether shulker boxes can be opened without placing them.
      */
     public record Opening(boolean enabled) {
         public static final Codec<Opening> CODEC = RecordCodecBuilder.create(instance -> instance.group(
