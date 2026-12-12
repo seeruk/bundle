@@ -194,7 +194,7 @@ public final class ResourceZonesCommand {
     }
 
     private static int commitEdit(CommandSourceStack source) throws CommandSyntaxException {
-        final var edit = ZoneEditor.commit(source.getServer(), source.getPlayerOrException());
+        final var edit = ZoneEditor.commit(source.getPlayerOrException());
         if (edit.isEmpty()) {
             return notEditing(source);
         }

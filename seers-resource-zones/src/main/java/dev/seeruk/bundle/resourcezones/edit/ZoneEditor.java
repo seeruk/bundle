@@ -49,10 +49,10 @@ public final class ZoneEditor {
      * Saves the player's edit to resource zones, one change per dimension, and ends it, returning
      * the edit if they had one.
      */
-    public static Optional<ZoneEdit> commit(MinecraftServer server, ServerPlayer player) {
+    public static Optional<ZoneEdit> commit(ServerPlayer player) {
         final var edit = discard(player);
         edit.ifPresent(committed -> committed.pending().keySet().forEach(dimension -> ResourceZones.apply(
-            server,
+            player.level().getServer(),
             dimension,
             committed.added(dimension),
             committed.removed(dimension)

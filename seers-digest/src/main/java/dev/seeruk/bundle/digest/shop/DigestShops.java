@@ -3,6 +3,7 @@ package dev.seeruk.bundle.digest.shop;
 import com.mojang.serialization.Codec;
 import dev.seeruk.bundle.digest.Archive;
 import dev.seeruk.bundle.digest.DistributionConfig;
+import dev.seeruk.bundle.digest.DistributionConfig.Messages;
 import dev.seeruk.bundle.digest.DistributionConfig.Shop;
 import dev.seeruk.bundle.digest.IssueSummary;
 import dev.seeruk.bundle.digest.SeersDigest;
@@ -146,7 +147,7 @@ public final class DigestShops {
         ServerPlayer player,
         Villager villager,
         Shop shop,
-        DistributionConfig distribution
+        Messages messages
     ) {
         if (villager.isTrading()) {
             return;
@@ -155,7 +156,7 @@ public final class DigestShops {
         final var offers = offers(player.level().getServer(), shop);
         if (offers.isEmpty()) {
             villager.setUnhappyCounter(UNHAPPY_TICKS);
-            player.sendOverlayMessage(distribution.messages().nothingForSale().format(Map.of()));
+            player.sendOverlayMessage(messages.nothingForSale().format(Map.of()));
             return;
         }
 

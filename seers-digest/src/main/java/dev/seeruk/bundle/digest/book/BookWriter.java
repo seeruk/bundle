@@ -199,9 +199,13 @@ public final class BookWriter {
         values.put("title", Text.of(issue.title()));
         values.put("author", Text.of(issue.author()));
 
-        final var current = issueValues(issue, config.groups(), config, book, names);
-        final var before = previous.map(last -> issueValues(last, groupsIn(last, config), config, book, names))
-            .orElse(Map.of());
+        final var current = new HashMap<>(issueValues(issue, config, book));
+        current.putAll(groupValues(issue, config.groups(), names));
+        final var before = new HashMap<String, Value>();
+        previous.ifPresent(last -> {
+            before.putAll(issueValues(last, config, book));
+            before.putAll(groupValues(last, groupsIn(last, config), names));
+        });
         current.forEach((name, value) -> values.put(name, withPrevious(value, before.get(name))));
         before.forEach((name, value) -> values.put("previous." + name, value));
 
@@ -222,14 +226,8 @@ public final class BookWriter {
         return config.groups().stream().filter(group -> issue.groups().containsKey(group.id())).toList();
     }
 
-    // The issue's own values, e.g. `issue.number`, and each group's (e.g. `miner.total`)
-    private static Map<String, Value> issueValues(
-        Issue issue,
-        List<StatGroup> groups,
-        DigestConfig config,
-        BookConfig book,
-        Function<UUID, Component> names
-    ) {
+    // The issue's own values, e.g. `issue.number`
+    private static Map<String, Value> issueValues(Issue issue, DigestConfig config, BookConfig book) {
         final var dates = book.dates().withZone(config.timezone());
         final var values = new HashMap<String, Value>();
         values.put("issue.number", Amount.count(issue.number()));
@@ -248,7 +246,16 @@ public final class BookWriter {
         values.put("issue.deaths", Amount.count(issue.moments().deaths().size()));
         values.put("issue.advancements", Amount.count(issue.moments().advancements().size()));
         values.put("issue.firsts", Amount.count(issue.moments().firsts().size()));
+        return values;
+    }
 
+    // Each of the groups' values in the issue, e.g. `miner.total`
+    private static Map<String, Value> groupValues(
+        Issue issue,
+        List<StatGroup> groups,
+        Function<UUID, Component> names
+    ) {
+        final var values = new HashMap<String, Value>();
         for (final var group : groups) {
             final var result = issue.group(group.id());
             values.put(group.id() + ".total", Amount.of(result.total(), group.unit()));
@@ -258,7 +265,6 @@ public final class BookWriter {
                 values.put(group.id() + ".leader.value", Amount.of(leader.value(), group.unit()));
             });
         }
-
         return values;
     }
 }

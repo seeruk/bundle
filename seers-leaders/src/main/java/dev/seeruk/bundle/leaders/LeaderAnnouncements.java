@@ -1,6 +1,8 @@
 package dev.seeruk.bundle.leaders;
 
 import dev.seeruk.bundle.core.names.PlayerNames;
+import dev.seeruk.bundle.leaders.LeadersConfig.Announcement;
+import dev.seeruk.bundle.leaders.LeadersConfig.PeriodAnnouncement;
 import dev.seeruk.bundle.leaders.api.LeaderEvents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
@@ -20,8 +22,7 @@ public final class LeaderAnnouncements {
      * Sends one message for every change worth announcing (see
      * {@link LeaderEvents.Change#announceable()}), a line each.
      */
-    public static void announce(MinecraftServer server, LeadersConfig config, List<LeaderEvents.Change> changes) {
-        final var announcement = config.announcement();
+    public static void announce(MinecraftServer server, Announcement announcement, List<LeaderEvents.Change> changes) {
         if (!announcement.enabled()) {
             return;
         }
@@ -43,8 +44,11 @@ public final class LeaderAnnouncements {
      * Sends one message for the whole period, if it's worth announcing (see
      * {@link LeaderEvents.PeriodEnd#announceable()}): a header, then a line for each winner.
      */
-    public static void announcePeriod(MinecraftServer server, LeadersConfig config, LeaderEvents.PeriodEnd end) {
-        final var announcement = config.periodAnnouncement();
+    public static void announcePeriod(
+        MinecraftServer server,
+        PeriodAnnouncement announcement,
+        LeaderEvents.PeriodEnd end
+    ) {
         if (!announcement.enabled() || !end.announceable()) {
             return;
         }

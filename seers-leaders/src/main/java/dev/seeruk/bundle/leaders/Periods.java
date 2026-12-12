@@ -167,11 +167,11 @@ public final class Periods {
         Leaders.saveRanking(server, current);
         LeaderMannequins.showAll(config);
 
-        ends.forEach(result -> Leaders.notifyChanges(server, config, result.changes()));
+        ends.forEach(result -> Leaders.notifyChanges(server, config.announcement(), result.changes()));
         for (final var result : ends) {
             LeaderEvents.PERIOD_ENDED.invoker().onPeriodEnded(server, result.end());
-            LeaderAnnouncements.announcePeriod(server, config, result.end());
+            LeaderAnnouncements.announcePeriod(server, config.periodAnnouncement(), result.end());
         }
-        Leaders.notifyChanges(server, config, current.changes());
+        Leaders.notifyChanges(server, config.announcement(), current.changes());
     }
 }

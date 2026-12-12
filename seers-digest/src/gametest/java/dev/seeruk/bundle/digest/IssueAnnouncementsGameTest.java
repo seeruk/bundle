@@ -29,7 +29,7 @@ public class IssueAnnouncementsGameTest {
         final var player = player(helper);
         final var issue = issue();
 
-        IssueAnnouncements.announcePublished(helper.getLevel().getServer(), distribution(1, true), issue);
+        IssueAnnouncements.announcePublished(helper.getLevel().getServer(), distribution(1, true).announcement(), issue);
 
         final var expected = "Test Digest #" + issue.number() + " is out";
         helper.assertTrue(takeSystemMessages(player).contains(expected), "Not announced: " + expected);
@@ -41,7 +41,7 @@ public class IssueAnnouncementsGameTest {
         final var player = player(helper);
         final var issue = issue();
 
-        IssueAnnouncements.announcePublished(helper.getLevel().getServer(), distribution(1, false), issue);
+        IssueAnnouncements.announcePublished(helper.getLevel().getServer(), distribution(1, false).announcement(), issue);
 
         final var expected = "Test Digest #" + issue.number() + " is out";
         helper.assertFalse(takeSystemMessages(player).contains(expected), "Announced anyway");

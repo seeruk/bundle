@@ -2,6 +2,7 @@ package dev.seeruk.bundle.discord;
 
 import dev.seeruk.bundle.core.api.PlayerEvents;
 import dev.seeruk.bundle.core.config.ModConfig;
+import dev.seeruk.bundle.discord.config.CommandsConfig;
 import dev.seeruk.bundle.discord.config.DiscordConfig;
 import net.dv8tion.jda.api.entities.MessageEmbed;
 import net.fabricmc.api.ModInitializer;
@@ -98,6 +99,7 @@ public class SeersDiscord implements ModInitializer {
             return;
         }
 
+        final var commands = config.discord().commands();
         final var started = Instant.now();
         // Messages and commands from Discord arrive on JDA's threads, so they're handled on the
         // server's thread
@@ -105,7 +107,7 @@ public class SeersDiscord implements ModInitializer {
             config,
             config.discord().server().avatarLocation(server.getServerDirectory(), serverIcon(server)),
             message -> server.execute(() -> broadcast(server, message, config.game())),
-            (command, reply) -> answer(server, command, reply, Duration.between(started, Instant.now()), isAfk, config)
+            (command, reply) -> answer(server, command, reply, Duration.between(started, Instant.now()), isAfk, commands)
         );
         DiscordRelay.serverStarted(config.discord().events()).ifPresent(DiscordBot::send);
     }
@@ -118,14 +120,14 @@ public class SeersDiscord implements ModInitializer {
         Consumer<MessageEmbed> reply,
         Duration uptime,
         Predicate<ServerPlayer> isAfk,
-        DiscordConfig config
+        CommandsConfig commands
     ) {
         if (!server.isRunning()) {
             reply.accept(DiscordCommands.stopping());
             return;
         }
 
-        server.execute(() -> reply.accept(DiscordCommands.reply(command, server, uptime, isAfk, config.discord().commands())));
+        server.execute(() -> reply.accept(DiscordCommands.reply(command, server, uptime, isAfk, commands)));
     }
 
     /**

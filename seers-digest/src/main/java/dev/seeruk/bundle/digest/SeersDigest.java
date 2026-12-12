@@ -93,7 +93,7 @@ public class SeersDigest implements ModInitializer {
         StatEvents.STATS_RESETTING.register(schedule::recordResets);
 
         DigestEvents.PUBLISHED.register((server, issue) ->
-            IssueAnnouncements.announcePublished(server, distribution, issue));
+            IssueAnnouncements.announcePublished(server, distribution.announcement(), issue));
 
         // Digest lecterns open the latest issue, in place of Vanilla's use, so nothing can be put
         // on them or taken off them
@@ -169,7 +169,7 @@ public class SeersDigest implements ModInitializer {
         }
 
         if (hand == InteractionHand.MAIN_HAND) {
-            DigestShops.open(serverPlayer, villager, shop.get(), distribution);
+            DigestShops.open(serverPlayer, villager, shop.get(), distribution.messages());
         }
 
         // Off-hand uses are taken too, so a shop never falls back to Vanilla's trading

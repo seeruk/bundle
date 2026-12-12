@@ -6,6 +6,7 @@ import dev.seeruk.bundle.core.stats.AllPlayerStats;
 import dev.seeruk.bundle.core.stats.StatTotals;
 import dev.seeruk.bundle.core.storage.WorldStorage;
 import dev.seeruk.bundle.leaders.Leaderboard.Standing;
+import dev.seeruk.bundle.leaders.LeadersConfig.Announcement;
 import dev.seeruk.bundle.leaders.LeadersConfig.Category;
 import dev.seeruk.bundle.leaders.api.LeaderEvents;
 import net.minecraft.core.UUIDUtil;
@@ -55,7 +56,7 @@ public final class Leaders {
         final var ranking = rank(server, config.categories(), config.excludedPlayers(), AllPlayerStats.read(server));
         saveRanking(server, ranking);
         LeaderMannequins.showAll(config);
-        notifyChanges(server, config, ranking.changes());
+        notifyChanges(server, config.announcement(), ranking.changes());
     }
 
     /**
@@ -118,9 +119,9 @@ public final class Leaders {
     /**
      * Fires {@link LeaderEvents#CHANGED} for each change of leader, and announces them together.
      */
-    static void notifyChanges(MinecraftServer server, LeadersConfig config, List<LeaderEvents.Change> changes) {
+    static void notifyChanges(MinecraftServer server, Announcement announcement, List<LeaderEvents.Change> changes) {
         changes.forEach(change -> LeaderEvents.CHANGED.invoker().onLeaderChanged(server, change));
-        LeaderAnnouncements.announce(server, config, changes);
+        LeaderAnnouncements.announce(server, announcement, changes);
     }
 
     /**

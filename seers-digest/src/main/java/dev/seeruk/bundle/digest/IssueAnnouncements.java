@@ -1,5 +1,6 @@
 package dev.seeruk.bundle.digest;
 
+import dev.seeruk.bundle.digest.DistributionConfig.Announcement;
 import dev.seeruk.bundle.digest.api.Issue;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -17,10 +18,9 @@ public final class IssueAnnouncements {
      */
     public static void announcePublished(
         MinecraftServer server,
-        DistributionConfig distribution,
+        Announcement announcement,
         Issue issue
     ) {
-        final var announcement = distribution.announcement();
         if (!announcement.enabled()) {
             return;
         }

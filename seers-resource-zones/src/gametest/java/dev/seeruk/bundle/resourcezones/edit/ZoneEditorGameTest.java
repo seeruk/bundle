@@ -68,7 +68,7 @@ public class ZoneEditorGameTest {
         ZoneEditor.mark(player);
         final var mark = CHANGES.mark();
 
-        ZoneEditor.commit(server, player);
+        ZoneEditor.commit(player);
 
         final var dimension = player.level().dimension();
         helper.assertFalse(ResourceZones.contains(server, dimension, removed), "Removed chunk was still in a zone");
@@ -90,7 +90,7 @@ public class ZoneEditorGameTest {
         ResourceZones.remove(server, player.level().dimension(), chunk);
         ResourceZones.add(server, player.level().dimension(), chunk);
 
-        ZoneEditor.commit(server, player);
+        ZoneEditor.commit(player);
 
         helper.assertFalse(ResourceZones.contains(server, player.level().dimension(), chunk), "Chunk was in a zone");
         helper.succeed();
