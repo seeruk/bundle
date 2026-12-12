@@ -19,6 +19,7 @@
             "dev.seeruk.bundle.core.command.NamespacedCommandsGameTest",
             "dev.seeruk.bundle.core.config.ModConfigGameTest",
             "dev.seeruk.bundle.core.names.PlayerNamesGameTest",
+            "dev.seeruk.bundle.core.names.PlayerSelectionGameTest",
             "dev.seeruk.bundle.core.stats.AllPlayerStatsGameTest",
             "dev.seeruk.bundle.core.stats.ScoreboardStatGameTest",
             "dev.seeruk.bundle.core.stats.StatPeriodsGameTest",

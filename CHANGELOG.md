@@ -2,6 +2,10 @@
 
 ## 0.1.5
 
+### Seer's Core
+
+- For mod developers: `PlayerSelection`, a set of players chosen by UUID or username, for configs.
+
 ### Seer's Digest
 
 - The `seers_digest.xp_picked_up` stat counts the experience players pick up in orbs, including
