@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.6
+
+### Seer's Metronome
+
+- A new mod, for servers on macOS. It starts ticks on time, where macOS would delay them by up to
+  75ms to save power. See its README for more.
+
 ## 0.1.5
 
 ### Upgrading

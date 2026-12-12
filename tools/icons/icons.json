@@ -39,6 +39,10 @@
             "colour": "#e69900",
             "symbol": "trophy"
         },
+        "seers-metronome": {
+            "colour": "#0f766e",
+            "symbol": "alarm-clock"
+        },
         "seers-nicks": {
             "colour": "#db2777",
             "symbol": "label"
