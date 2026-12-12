@@ -1,4 +1,5 @@
 import org.gradle.accessors.dm.LibrariesForLibs
+import services.GameTestSlots
 
 plugins {
     `java-library`
@@ -105,6 +106,14 @@ if (hasGameTests) {
     }
     tasks.named { it == "runGameTest" }.configureEach {
         dependsOn(deleteGameTestWorld)
+    }
+
+    // Each GameTest run starts a whole game, using several threads, so only a few run at once
+    val gameTestSlots = gradle.sharedServices.registerIfAbsent("gameTestSlots", GameTestSlots::class) {
+        maxParallelUsages = 4
+    }
+    tasks.named { it.startsWith("run") && it.endsWith("GameTest") }.configureEach {
+        usesService(gameTestSlots)
     }
 
     // The GameTests again, with benchmarks switched on (see core's `Benchmark.requested`), for
