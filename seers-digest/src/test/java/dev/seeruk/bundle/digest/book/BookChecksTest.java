@@ -3,6 +3,7 @@ package dev.seeruk.bundle.digest.book;
 import com.mojang.serialization.JavaOps;
 import dev.seeruk.bundle.core.config.DistConfigs;
 import dev.seeruk.bundle.core.config.ModConfig;
+import dev.seeruk.bundle.core.names.PlayerSelection;
 import dev.seeruk.bundle.core.stats.StatSelection;
 import dev.seeruk.bundle.core.stats.StatUnit;
 import dev.seeruk.bundle.core.time.Schedule;
@@ -29,6 +30,7 @@ public class BookChecksTest {
         ZoneOffset.UTC,
         Schedule.daily(LocalTime.of(18, 0)),
         new NightHours(LocalTime.MIDNIGHT, LocalTime.of(6, 0)),
+        PlayerSelection.of(List.of()),
         List.of(
             new StatGroup("miner", StatSelection.of(List.of("mined")), StatUnit.COUNT),
             new StatGroup("night_owl", StatSelection.of(List.of("night")), StatUnit.DURATION)

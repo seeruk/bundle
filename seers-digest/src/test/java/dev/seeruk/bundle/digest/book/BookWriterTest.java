@@ -1,6 +1,7 @@
 package dev.seeruk.bundle.digest.book;
 
 import dev.seeruk.bundle.core.config.TestConfigs;
+import dev.seeruk.bundle.core.names.PlayerSelection;
 import dev.seeruk.bundle.core.stats.StatSelection;
 import dev.seeruk.bundle.core.stats.StatUnit;
 import dev.seeruk.bundle.core.testing.TextChunks;
@@ -44,6 +45,7 @@ public class BookWriterTest {
         ZoneOffset.UTC,
         Schedule.daily(LocalTime.of(18, 0)),
         new NightHours(LocalTime.MIDNIGHT, LocalTime.of(6, 0)),
+        PlayerSelection.of(List.of()),
         List.of(
             new StatGroup("miner", StatSelection.of(List.of("mined")), StatUnit.COUNT),
             new StatGroup("night_owl", StatSelection.of(List.of("night")), StatUnit.DURATION),

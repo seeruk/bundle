@@ -1,5 +1,6 @@
 package dev.seeruk.bundle.digest;
 
+import dev.seeruk.bundle.core.names.PlayerSelection;
 import dev.seeruk.bundle.core.testing.ListenerFailure;
 import dev.seeruk.bundle.digest.api.Issue;
 import dev.seeruk.bundle.digest.api.Issue.PlayerTotal;
@@ -27,6 +28,7 @@ import static dev.seeruk.bundle.core.testing.TestTimes.uniqueDay;
 import static dev.seeruk.bundle.digest.DigestFixtures.FAILING_GROUP;
 import static dev.seeruk.bundle.digest.DigestFixtures.book;
 import static dev.seeruk.bundle.digest.DigestFixtures.config;
+import static dev.seeruk.bundle.digest.DigestFixtures.excluding;
 import static dev.seeruk.bundle.digest.DigestFixtures.latestIssue;
 import static dev.seeruk.bundle.digest.DigestFixtures.publishedAs;
 
@@ -242,6 +244,7 @@ public class IssueScheduleGameTest {
                 before,
                 helper.getLevel().damageSources().fall(),
                 Component.literal("Fell"),
+                config.excludedPlayers(),
                 at(day.plusMinutes(30))
             );
             final var first = schedule(config, "moments", at(day.plusHours(1))).publishNow(server).orElseThrow();
@@ -249,6 +252,7 @@ public class IssueScheduleGameTest {
                 after,
                 helper.getLevel().damageSources().fall(),
                 Component.literal("Fell"),
+                config.excludedPlayers(),
                 at(day.plusMinutes(90))
             );
             final var second = schedule(config, "moments", at(day.plusHours(2))).publishNow(server).orElseThrow();
@@ -277,6 +281,7 @@ public class IssueScheduleGameTest {
                 before,
                 helper.getLevel().damageSources().fall(),
                 Component.literal("Fell"),
+                config.excludedPlayers(),
                 at(day.minusMinutes(30))
             );
             schedule(config, "forget", at(day)).publishIfDue(server);
@@ -284,12 +289,103 @@ public class IssueScheduleGameTest {
                 after,
                 helper.getLevel().damageSources().fall(),
                 Component.literal("Fell"),
+                config.excludedPlayers(),
                 at(day.plusMinutes(30))
             );
 
             final var issue = schedule(config, "forget", at(day.plusHours(1))).publishNow(server).orElseThrow();
 
             helper.assertValueEqual(diedIn(issue), List.of(after.getUUID()), "died in the issue");
+        } finally {
+            server.getScoreboard().removeObjective(objective);
+        }
+
+        helper.succeed();
+    }
+
+    @GameTest
+    public void excludedPlayersAreLeftOutOfIssues(GameTestHelper helper) {
+        final var server = helper.getLevel().getServer();
+        final var day = uniqueDay();
+        final var objective = addObjective(server, "issue_schedule_excluded");
+        final var config = config(objective);
+        final var included = player(helper);
+        final var excluded = player(helper);
+        final var excluding = excluding(config, PlayerSelection.of(List.of(excluded.getUUID().toString())));
+
+        try {
+            schedule(config, "excluded", at(day)).publishIfDue(server);
+            setScore(included, objective, 3);
+            setScore(excluded, objective, 5);
+            // Happened before they were excluded, so it was recorded
+            Moments.recordDeath(
+                excluded,
+                helper.getLevel().damageSources().fall(),
+                Component.literal("Fell"),
+                config.excludedPlayers(),
+                at(day.plusMinutes(30))
+            );
+
+            final var issue = schedule(excluding, "excluded", at(day.plusHours(1))).publishNow(server).orElseThrow();
+
+            helper.assertValueEqual(total(issue, included), Optional.of(3L), "included player's total");
+            helper.assertValueEqual(total(issue, excluded), Optional.empty(), "excluded player's total");
+            helper.assertFalse(
+                issue.moments().players().contains(excluded.getUUID()),
+                "Excluded player shouldn't have any moments"
+            );
+            helper.assertFalse(
+                issue.activePlayers().contains(excluded.getUUID()),
+                "Excluded player shouldn't be active"
+            );
+        } finally {
+            server.getScoreboard().removeObjective(objective);
+        }
+
+        helper.succeed();
+    }
+
+    @GameTest
+    public void nothingIsPublishedIfOnlyExcludedPlayersWereActive(GameTestHelper helper) {
+        final var server = helper.getLevel().getServer();
+        final var day = uniqueDay();
+        final var objective = addObjective(server, "issue_schedule_only_excluded");
+        final var player = player(helper);
+        final var config = excluding(config(objective), PlayerSelection.of(List.of(player.getUUID().toString())));
+
+        try {
+            schedule(config, "only_excluded", at(day)).publishIfDue(server);
+            setScore(player, objective, 5);
+            final var later = schedule(config, "only_excluded", at(day.plusHours(1)));
+
+            helper.assertValueEqual(later.upcoming(server), Optional.empty(), "upcoming issue");
+            helper.assertValueEqual(later.publishNow(server), Optional.empty(), "published issue");
+        } finally {
+            server.getScoreboard().removeObjective(objective);
+        }
+
+        helper.succeed();
+    }
+
+    @GameTest
+    public void playersNoLongerExcludedOnlyCountWhatTheyDidInTheIssue(GameTestHelper helper) {
+        final var server = helper.getLevel().getServer();
+        final var day = uniqueDay();
+        final var objective = addObjective(server, "issue_schedule_included_again");
+        final var config = config(objective);
+        final var player = player(helper);
+        final var excluding = excluding(config, PlayerSelection.of(List.of(player.getUUID().toString())));
+
+        try {
+            // Excluded as the issue starts, with 5 already
+            setScore(player, objective, 5);
+            schedule(excluding, "included_again", at(day)).publishIfDue(server);
+            setScore(player, objective, 7);
+
+            final var issue = schedule(config, "included_again", at(day.plusHours(1))).publishNow(server).orElseThrow();
+
+            helper.assertValueEqual(total(issue, player), Optional.of(2L), "total");
+            helper.assertFalse(issue.newPlayers().contains(player.getUUID()), "Player shouldn't be new");
         } finally {
             server.getScoreboard().removeObjective(objective);
         }

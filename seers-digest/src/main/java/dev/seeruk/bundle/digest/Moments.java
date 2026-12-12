@@ -2,13 +2,16 @@ package dev.seeruk.bundle.digest;
 
 import com.google.gson.JsonParser;
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.JavaOps;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.seeruk.bundle.core.names.PlayerSelection;
 import dev.seeruk.bundle.core.stats.AllPlayerStats;
 import dev.seeruk.bundle.core.storage.WorldStorage;
 import dev.seeruk.bundle.digest.api.Issue;
 import dev.seeruk.bundle.digest.api.Issue.DeathMessage.Arg;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.DisplayInfo;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
@@ -52,8 +55,9 @@ public final class Moments {
 
     private static final String KILLED_BY = "minecraft.killed_by:";
 
-    // Everything that's ever happened on the server, as `First.what` keys, kept forever, so only the
-    // first time each happens is a first. Seeded once with what happened before Digest was added.
+    // Everything that's ever happened on the server, other than to excluded players, as
+    // `First.what` keys, kept forever, so only the first time each happens is a first. Seeded once
+    // with what happened before Digest was added.
     private static final WorldStorage<Seen> SEEN = WorldStorage.create(
         MOD_ID, "firsts", Seen.CODEC, () -> new Seen(false, Set.of())
     );
@@ -83,8 +87,20 @@ public final class Moments {
      * first time that kind of killer killed by its cause. A death with no killer is the first death
      * of its cause. A death whose message isn't shown to everyone (e.g. on a team that hides them)
      * isn't recorded, but still counts when spotting firsts, so a later death isn't the first.
+     * An excluded player's death isn't recorded, or counted when spotting firsts, so a later death
+     * can still be the first.
      */
-    public static void recordDeath(ServerPlayer player, DamageSource source, Component message, Clock clock) {
+    public static void recordDeath(
+        ServerPlayer player,
+        DamageSource source,
+        Component message,
+        PlayerSelection excluded,
+        Clock clock
+    ) {
+        if (excluded.matches(player)) {
+            return;
+        }
+
         final var cause = source.typeHolder().unwrapKey().map(key -> key.identifier().toString()).orElse("unknown");
         // Whoever Vanilla credits, as in its killed_by stats and death messages, so a player
         // knocked off a cliff by a skeleton was killed by the skeleton
@@ -144,8 +160,18 @@ public final class Moments {
 
     /**
      * Records a player earning an advancement, and whether they're the first on the server to.
+     * Nothing's recorded for an excluded player, so whoever earns it next can still be the first.
      */
-    public static void recordAdvancement(ServerPlayer player, AdvancementHolder advancement, Clock clock) {
+    public static void recordAdvancement(
+        ServerPlayer player,
+        AdvancementHolder advancement,
+        PlayerSelection excluded,
+        Clock clock
+    ) {
+        if (excluded.matches(player)) {
+            return;
+        }
+
         final var at = clock.instant();
         final var id = advancement.id().toString();
         final var earned = new Issue.Earned(player.getUUID(), id, at);
@@ -158,25 +184,29 @@ public final class Moments {
      * it counts as a first later: the advancements they've earned, from their advancement files,
      * and the kinds of entity that have killed them, from their stats. Vanilla doesn't keep what
      * players died of (e.g. falling), so causes, and the causes each killer has killed by, can
-     * still be firsts once, after Digest is added to an existing world.
+     * still be firsts once, after Digest is added to an existing world. What excluded players have
+     * done isn't noted, so it can still be a first.
      */
-    public static void seed(MinecraftServer server) {
+    public static void seed(MinecraftServer server, PlayerSelection excluded) {
         final var seen = SEEN.get(server);
         if (seen.seeded()) {
             return;
         }
 
-        SEEN.set(server, new Seen(true, seen.with(existing(server)).keys()));
+        SEEN.set(server, new Seen(true, seen.with(existing(server, excluded)).keys()));
     }
 
     /**
-     * Everything players have already done that could be a first, as {@code First.what} keys.
+     * Everything players have already done that could be a first, as {@code First.what} keys,
+     * leaving out what excluded players have done.
      */
-    static Set<String> existing(MinecraftServer server) {
+    static Set<String> existing(MinecraftServer server, PlayerSelection excluded) {
         final var keys = new HashSet<String>();
-        earnedAdvancements(server).forEach(id -> keys.add("advancement:" + id));
-        AllPlayerStats.read(server).values().forEach(stats -> stats.keySet().forEach(name ->
-            killerFromStat(name).ifPresent(killer -> keys.add("killer:" + killer))));
+        earnedAdvancements(server, excluded).forEach(id -> keys.add("advancement:" + id));
+        for (final var stats : excluded.leaveOutOf(server, AllPlayerStats.read(server)).values()) {
+            stats.keySet().forEach(name ->
+                killerFromStat(name).ifPresent(killer -> keys.add("killer:" + killer)));
+        }
         return keys;
     }
 
@@ -227,17 +257,27 @@ public final class Moments {
         return Optional.of(statName.substring(KILLED_BY.length()).replaceFirst("\\.", ":"));
     }
 
-    // Every advancement the game announces that any player has earned, from their saved files
-    private static Set<String> earnedAdvancements(MinecraftServer server) {
+    // Every advancement the game announces that any player has earned, from their saved files,
+    // leaving out excluded players
+    private static Set<String> earnedAdvancements(MinecraftServer server, PlayerSelection excluded) {
         try (final var files = Files.list(server.getWorldPath(LevelResource.PLAYER_ADVANCEMENTS_DIR))) {
             return files
                 .filter(file -> file.getFileName().toString().endsWith(".json"))
+                .filter(file -> !isExcluded(server, file, excluded))
                 .flatMap(file -> finishedAdvancements(file).stream())
                 .filter(id -> announced(server, id))
                 .collect(Collectors.toSet());
         } catch (IOException e) {
             return Set.of(); // No advancements saved yet
         }
+    }
+
+    // Whether the saved file is an excluded player's, as each is named after its player's UUID
+    private static boolean isExcluded(MinecraftServer server, Path file, PlayerSelection excluded) {
+        final var name = file.getFileName().toString().replace(".json", "");
+        return UUIDUtil.STRING_CODEC.parse(JavaOps.INSTANCE, name).result()
+            .filter(id -> excluded.matches(server, id))
+            .isPresent();
     }
 
     // The advancements a player's file says they've finished, by ID

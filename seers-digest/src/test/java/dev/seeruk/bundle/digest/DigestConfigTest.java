@@ -25,6 +25,7 @@ public class DigestConfigTest {
             "timezone", "UTC",
             "schedule", SCHEDULE,
             "night_hours", NIGHT,
+            "excluded_players", List.of(),
             "groups", List.of()
         ));
         config.putAll(settings);
@@ -43,7 +44,12 @@ public class DigestConfigTest {
     @Test
     void requiresATimeZone() {
         // So the schedule never depends on the time zone of the machine the server's on
-        final var config = Map.of("schedule", SCHEDULE, "night_hours", NIGHT, "groups", List.of());
+        final var config = Map.of(
+            "schedule", SCHEDULE,
+            "night_hours", NIGHT,
+            "excluded_players", List.of(),
+            "groups", List.of()
+        );
 
         assertTrue(DigestConfig.CODEC.parse(JavaOps.INSTANCE, config).isError());
     }

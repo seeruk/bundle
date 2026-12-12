@@ -2,12 +2,17 @@
 
 ## 0.1.5
 
+### Upgrading
+
+- Update Core along with Digest and Leaders, as they use a new part of it.
+
 ### Seer's Core
 
 - For mod developers: `PlayerSelection`, a set of players chosen by UUID or username, for configs.
 
 ### Seer's Digest
 
+- `excluded_players` leaves players out of issues (e.g. an admin's account), by UUID or username.
 - The `seers_digest.xp_picked_up` stat counts the experience players pick up in orbs, including
   any that goes into repairing their items (e.g. with Mending).
 - The default config and book have an `xp` group, with headlines and a "Most experienced"

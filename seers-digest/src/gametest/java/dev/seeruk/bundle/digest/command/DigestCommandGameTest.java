@@ -1,6 +1,7 @@
 package dev.seeruk.bundle.digest.command;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import dev.seeruk.bundle.core.names.PlayerSelection;
 import dev.seeruk.bundle.core.testing.TestCommands;
 import dev.seeruk.bundle.digest.Archive;
 import dev.seeruk.bundle.digest.Moments;
@@ -67,6 +68,7 @@ public class DigestCommandGameTest {
             player,
             helper.getLevel().damageSources().fall(),
             Component.literal("Fell"),
+            PlayerSelection.of(List.of()),
             Clock.systemUTC()
         );
 
@@ -112,7 +114,13 @@ public class DigestCommandGameTest {
         // Publishing once first makes sure the server's issue has started, as in
         // `publishPublishesWhatHappened`, and dying makes the player active in the next one
         executeAsAdmin(helper, player, DigestCommand.NAME + " publish");
-        Moments.recordDeath(player, helper.getLevel().damageSources().fall(), Component.literal("Fell"), Clock.systemUTC());
+        Moments.recordDeath(
+            player,
+            helper.getLevel().damageSources().fall(),
+            Component.literal("Fell"),
+            PlayerSelection.of(List.of()),
+            Clock.systemUTC()
+        );
         final var next = Archive.nextIssueNumber(server);
 
         helper.assertValueEqual(executeAsAdmin(helper, player, DigestCommand.NAME + " book"), 1, "result");

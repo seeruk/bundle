@@ -1,10 +1,12 @@
 package dev.seeruk.bundle.digest;
 
+import dev.seeruk.bundle.core.names.PlayerSelection;
 import dev.seeruk.bundle.digest.api.Issue;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.SharedConstants;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
@@ -16,6 +18,7 @@ import net.minecraft.world.scores.Team;
 
 import java.io.IOException;
 import java.nio.file.Files;
+import java.time.Clock;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Objects;
@@ -34,11 +37,15 @@ public class MomentsGameTest {
         player.hurtServer(helper.getLevel(), source, Float.MAX_VALUE);
     }
 
-    private static void award(GameTestHelper helper, ServerPlayer player, String path) {
-        final AdvancementHolder advancement = Objects.requireNonNull(
+    private static AdvancementHolder advancement(GameTestHelper helper, String path) {
+        return Objects.requireNonNull(
             helper.getLevel().getServer().getAdvancements().get(Identifier.withDefaultNamespace(path)),
             path
         );
+    }
+
+    private static void award(GameTestHelper helper, ServerPlayer player, String path) {
+        final var advancement = advancement(helper, path);
         advancement.value().criteria().keySet().forEach(criterion -> player.getAdvancements().award(
             advancement,
             criterion
@@ -254,6 +261,55 @@ public class MomentsGameTest {
     }
 
     @GameTest
+    public void excludedPlayersDeathsAreNotRecordedOrFirsts(GameTestHelper helper) {
+        final var server = helper.getLevel().getServer();
+        final var excludedPlayer = player(helper);
+        final var player = player(helper);
+        final var excluded = PlayerSelection.of(List.of(excludedPlayer.getUUID().toString()));
+        final var source = helper.getLevel().damageSources().sweetBerryBush();
+
+        Moments.recordDeath(excludedPlayer, source, Component.literal("Poked"), excluded, Clock.systemUTC());
+        Moments.recordDeath(player, source, Component.literal("Poked"), excluded, Clock.systemUTC());
+        final var moments = Moments.pending(server);
+
+        helper.assertValueEqual(deathsOf(moments, excludedPlayer), List.of(), "excluded player's deaths");
+        helper.assertValueEqual(
+            firstsOf(moments, player),
+            List.of("cause_of_death:minecraft:sweet_berry_bush"),
+            "firsts"
+        );
+        helper.succeed();
+    }
+
+    @GameTest
+    public void excludedPlayersAdvancementsAreNotRecordedOrFirsts(GameTestHelper helper) {
+        final var server = helper.getLevel().getServer();
+        final var excludedPlayer = player(helper);
+        final var player = player(helper);
+        final var excluded = PlayerSelection.of(List.of(excludedPlayer.getUUID().toString()));
+        final var advancement = advancement(helper, "husbandry/tame_an_animal");
+
+        Moments.recordAdvancement(excludedPlayer, advancement, excluded, Clock.systemUTC());
+        Moments.recordAdvancement(player, advancement, excluded, Clock.systemUTC());
+        final var moments = Moments.pending(server);
+
+        helper.assertValueEqual(
+            moments.advancements().stream()
+                .map(Issue.Earned::player)
+                .filter(List.of(excludedPlayer.getUUID(), player.getUUID())::contains)
+                .toList(),
+            List.of(player.getUUID()),
+            "who earned it"
+        );
+        helper.assertValueEqual(
+            firstsOf(moments, player),
+            List.of("advancement:minecraft:husbandry/tame_an_animal"),
+            "firsts"
+        );
+        helper.succeed();
+    }
+
+    @GameTest
     public void forgettingMomentsClearsThem(GameTestHelper helper) {
         final var server = helper.getLevel().getServer();
         final var player = player(helper);
@@ -282,7 +338,7 @@ public class MomentsGameTest {
                     """.formatted(SharedConstants.getCurrentVersion().dataVersion().version())
             );
 
-            Moments.seed(server);
+            Moments.seed(server, PlayerSelection.of(List.of()));
             // Nobody else in these tests is killed by an endermite
             kill(helper, player, helper.getLevel().damageSources().mobAttack(endermite));
         } finally {
@@ -325,7 +381,7 @@ public class MomentsGameTest {
                     """.formatted(SharedConstants.getCurrentVersion().dataVersion().version())
             );
 
-            final var existing = Moments.existing(server);
+            final var existing = Moments.existing(server, PlayerSelection.of(List.of()));
 
             helper.assertTrue(
                 existing.contains("advancement:minecraft:nether/find_fortress"),
@@ -341,6 +397,16 @@ public class MomentsGameTest {
                 "Unannounced advancement shouldn't count"
             );
             helper.assertTrue(existing.contains("killer:minecraft:enderman"), "Killer from stats should have happened");
+
+            final var excluding = Moments.existing(server, PlayerSelection.of(List.of(id.toString())));
+            helper.assertFalse(
+                excluding.contains("advancement:minecraft:nether/find_fortress"),
+                "Excluded player's advancement shouldn't count"
+            );
+            helper.assertFalse(
+                excluding.contains("killer:minecraft:enderman"),
+                "Excluded player's killer shouldn't count"
+            );
         } finally {
             Files.deleteIfExists(advancements);
             Files.deleteIfExists(stats);

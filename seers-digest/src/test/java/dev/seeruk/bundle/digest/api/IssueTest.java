@@ -57,4 +57,31 @@ public class IssueTest {
 
         assertEquals(issue, Issue.CODEC.parse(JsonOps.INSTANCE, saved).getOrThrow());
     }
+
+    @Test
+    void momentsWithoutAPlayerKeepEveryoneElses() {
+        // Alex's death stays, even though Seer killed them
+        final var others = new Issue.Moments(
+            List.of(death(ALEX, Optional.of(SEER))),
+            List.of(new Issue.Earned(ALEX, "minecraft:story/root", AT)),
+            List.of(new Issue.First(ALEX, "advancement:minecraft:story/root", AT))
+        );
+        final var moments = others
+            .withDeath(death(SEER, Optional.empty()))
+            .withAdvancement(new Issue.Earned(SEER, "minecraft:end/root", AT))
+            .withFirsts(List.of(new Issue.First(SEER, "advancement:minecraft:end/root", AT)));
+
+        assertEquals(others, moments.without(SEER::equals));
+    }
+
+    private static Issue.Death death(UUID player, Optional<UUID> killerPlayer) {
+        return new Issue.Death(
+            player,
+            "minecraft:generic",
+            Optional.empty(),
+            killerPlayer,
+            new Issue.DeathMessage("%s", List.of(new Arg.Player(player))),
+            AT
+        );
+    }
 }

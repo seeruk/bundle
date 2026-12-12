@@ -84,7 +84,7 @@ public class SeersDigest implements ModInitializer {
         CommandRegistrationCallback.EVENT.register((dispatcher, buildContext, selection) ->
             DigestCommand.register(dispatcher, config, book, distribution, schedule, clock));
 
-        ServerLifecycleEvents.SERVER_STARTED.register(server -> onServerStarted(server, schedule));
+        ServerLifecycleEvents.SERVER_STARTED.register(server -> onServerStarted(server, config, schedule));
         ServerTickEvents.END_SERVER_TICK.register(server -> onEndServerTick(server, config, schedule, clock));
         // Also checked as a player joins, before their stats change, as nothing's checked while
         // Vanilla pauses an empty server, so the issue only counts what happened before they joined
@@ -112,12 +112,12 @@ public class SeersDigest implements ModInitializer {
 
         // Handle events Digest tracks on its own
         PlayerEvents.ADVANCEMENT_MESSAGE.register((player, advancement, message) ->
-            Moments.recordAdvancement(player, advancement, clock));
+            Moments.recordAdvancement(player, advancement, config.excludedPlayers(), clock));
         ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, origin, destination) ->
             DigestStats.recordDimensionChange(player, destination.dimension()));
         ExperienceEvents.ORB_PICKED_UP.register(DigestStats::recordOrbPickedUp);
         PlayerEvents.DEATH_MESSAGE.register((player, source, message) ->
-            Moments.recordDeath(player, source, message, clock));
+            Moments.recordDeath(player, source, message, config.excludedPlayers(), clock));
 
         LOGGER.info("Initialized");
     }
@@ -127,10 +127,10 @@ public class SeersDigest implements ModInitializer {
             LOGGER.warn("Group '{}' uses '{}', which isn't a stat (yet), so it's counted as 0", group.id(), name)));
     }
 
-    private static void onServerStarted(MinecraftServer server, IssueSchedule schedule) {
+    private static void onServerStarted(MinecraftServer server, DigestConfig config, IssueSchedule schedule) {
         IssueSchedule.forgetOldPeriods(server);
         DigestStats.ensureObjectives(server);
-        Moments.seed(server);
+        Moments.seed(server, config.excludedPlayers());
         Archive.addMissingSummaries(server);
         schedule.layOutMissingBooks(server);
     }

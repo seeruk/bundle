@@ -80,17 +80,45 @@ replace the whole list, so copy any of the defaults you want to keep.
 
 #### config.yml
 
-| Setting       | Default               | Description                                                   |
-|---------------|-----------------------|---------------------------------------------------------------|
-| `timezone`    | `UTC`                 | The time zone for the schedule and night hours.               |
-| `schedule`    | Sunday at 18:00       | When issues are published (`every`, `on`, and `at`).          |
-| `night_hours` | `00:00` to `06:00`    | When time played counts towards `seers_digest.night_ticks`.   |
-| `groups`      | See `config.dist.yml` | The stats each issue adds up, named for the book (see below). |
-| `comparisons` | See `config.dist.yml` | Things the book can compare totals with (see below).          |
+| Setting            | Default               | Description                                                   |
+|--------------------|-----------------------|---------------------------------------------------------------|
+| `timezone`         | `UTC`                 | The time zone for the schedule and night hours.               |
+| `schedule`         | Sunday at 18:00       | When issues are published (`every`, `on`, and `at`).          |
+| `night_hours`      | `00:00` to `06:00`    | When time played counts towards `seers_digest.night_ticks`.   |
+| `excluded_players` | `[]`                  | Players who are left out of issues (see below).               |
+| `groups`           | See `config.dist.yml` | The stats each issue adds up, named for the book (see below). |
+| `comparisons`      | See `config.dist.yml` | Things the book can compare totals with (see below).          |
 
 `schedule.every` is `day`, `week`, or `month`. `on` is a day of the week, or a day of the month
 (`1` to `31`, or `last`), and `at` is a time, e.g. `"18:00"`. Changing `schedule` or `timezone`
 starts the current issue again from nothing.
+
+#### Excluded Players
+
+Players in `excluded_players` don't count in issues, e.g. an admin account used to set the server
+up. While a player's on the list, nothing they've done is included in new issues, even from before
+they were added: their stats, deaths, and advancements are left out, and they're not listed as new
+or active players. They don't use up firsts either, so the first other player to do something still
+gets the credit. If they kill someone, that player's death is still included, and can name them.
+
+Each can be a UUID or a username (ignoring case). UUIDs are safer, as a username stops matching if
+the player changes it, or if Vanilla's profile cache forgets them.
+
+```yaml
+excluded_players:
+- "27388006-09f1-4489-b652-29f691c36466"
+- "SeerUK"
+```
+
+If a player's taken off the list, their stats since the current issue started count again, including
+from while they were on it. Their deaths and advancements from that time don't, as they weren't
+recorded.
+
+If only excluded players have been active when an issue's due, nothing's published, and the next
+issue starts from then.
+
+Issues that are already published never change. Any firsts a player made before they were added to
+the list stay used up, even if they hadn't been published yet.
 
 #### Groups
 

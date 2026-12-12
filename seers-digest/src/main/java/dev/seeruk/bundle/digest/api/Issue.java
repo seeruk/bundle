@@ -16,10 +16,12 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 /**
  * One issue of the digest, as numbers rather than text, which its book is laid out from. Players
- * are kept by UUID, and named when its book is laid out.
+ * are kept by UUID, and named when its book is laid out. Players excluded when it was published are
+ * left out, other than as the killers in other players' deaths.
  *
  * @param number        Which issue it is, from 1.
  * @param title         The digest's title it was published under, e.g. "Seer's Digest".
@@ -118,6 +120,18 @@ public record Issue(
                 return this;
             }
             return new Moments(deaths, advancements, append(firsts, added));
+        }
+
+        /**
+         * The moments that aren't about any of the matching players. Someone else's death stays,
+         * even if one of the matching players killed them.
+         */
+        public Moments without(Predicate<UUID> players) {
+            return new Moments(
+                deaths.stream().filter(death -> !players.test(death.player())).toList(),
+                advancements.stream().filter(earned -> !players.test(earned.player())).toList(),
+                firsts.stream().filter(first -> !players.test(first.player())).toList()
+            );
         }
 
         private static <T> List<T> append(List<T> list, List<T> items) {

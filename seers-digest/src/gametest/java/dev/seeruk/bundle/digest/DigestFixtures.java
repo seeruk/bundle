@@ -1,6 +1,7 @@
 package dev.seeruk.bundle.digest;
 
 import dev.seeruk.bundle.core.config.TestConfigs;
+import dev.seeruk.bundle.core.names.PlayerSelection;
 import dev.seeruk.bundle.core.stats.StatSelection;
 import dev.seeruk.bundle.core.stats.StatUnit;
 import dev.seeruk.bundle.core.testing.EventLog;
@@ -107,11 +108,26 @@ public final class DigestFixtures implements ModInitializer {
         return config(List.of());
     }
 
+    /**
+     * The config, but leaving out the given players.
+     */
+    public static DigestConfig excluding(DigestConfig config, PlayerSelection excluded) {
+        return new DigestConfig(
+            config.timezone(),
+            config.schedule(),
+            config.nightHours(),
+            excluded,
+            config.groups(),
+            config.comparisons()
+        );
+    }
+
     private static DigestConfig config(List<StatGroup> groups) {
         return new DigestConfig(
             ZoneOffset.UTC,
             DAILY,
             new NightHours(LocalTime.MIDNIGHT, LocalTime.of(6, 0)),
+            PlayerSelection.of(List.of()),
             groups,
             List.of()
         );

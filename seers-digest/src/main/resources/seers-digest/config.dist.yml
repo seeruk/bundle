@@ -23,8 +23,17 @@ night_hours:
   from: "00:00"
   to: "06:00"
 
-# The stats each issue adds up for every player, named so the book can use them. Setting groups in
-# config.yml replaces this whole list, so copy any of these you want to keep.
+# Players who don't count in issues (e.g. an admin's account), by UUID or username. While a player's
+# on this list, nothing they've done is included in new issues, even from before they were added,
+# and they don't use up server firsts. If they're taken off it, their stats since the current issue
+# started count again, including from while they were on it, but not their deaths or advancements
+# from that time. Use UUIDs if you can, as a username stops matching if the player changes it, or if
+# Vanilla's profile cache forgets them.
+#   e.g. ["27388006-09f1-4489-b652-29f691c36466", "SeerUK"]
+excluded_players: []
+
+# The stats each issue adds up for every player who isn't excluded, named so the book can use them.
+# Setting groups in config.yml replaces this whole list, so copy any of these you want to keep.
 #
 # Each group has:
 #   id: Names it in the book's templates (see book.dist.yml). Only a-z, 0-9, and _, but not issue

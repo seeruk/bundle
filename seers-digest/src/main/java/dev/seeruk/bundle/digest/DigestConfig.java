@@ -3,6 +3,7 @@ package dev.seeruk.bundle.digest;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.seeruk.bundle.core.names.PlayerSelection;
 import dev.seeruk.bundle.core.stats.StatSelection;
 import dev.seeruk.bundle.core.stats.StatUnit;
 import dev.seeruk.bundle.core.time.Schedule;
@@ -16,16 +17,18 @@ import java.util.Map;
 import java.util.function.Function;
 
 /**
- * @param timezone    The time zone the schedule and night hours are in.
- * @param schedule    When each issue is published, covering everything since the one before.
- * @param nightHours  When players playing count as night owls.
- * @param groups      The stats each issue adds up, for every player.
- * @param comparisons Real things stats can be compared with, e.g. the distance to the moon.
+ * @param timezone        The time zone the schedule and night hours are in.
+ * @param schedule        When each issue is published, covering everything since the one before.
+ * @param nightHours      When players playing count as night owls.
+ * @param excludedPlayers Players whose stats and moments are left out of issues.
+ * @param groups          The stats each issue adds up, for every player who isn't excluded.
+ * @param comparisons     Real things stats can be compared with, e.g. the distance to the moon.
  */
 public record DigestConfig(
     ZoneId timezone,
     Schedule schedule,
     NightHours nightHours,
+    PlayerSelection excludedPlayers,
     List<StatGroup> groups,
     List<Comparison> comparisons
 ) {
@@ -33,6 +36,7 @@ public record DigestConfig(
         TimeCodecs.ZONE.fieldOf("timezone").forGetter(DigestConfig::timezone),
         Schedule.CODEC.fieldOf("schedule").forGetter(DigestConfig::schedule),
         NightHours.CODEC.fieldOf("night_hours").forGetter(DigestConfig::nightHours),
+        PlayerSelection.CODEC.fieldOf("excluded_players").forGetter(DigestConfig::excludedPlayers),
         StatGroup.CODEC.listOf()
             .validate(groups -> uniqueIds(groups, StatGroup::id, "Group"))
             .fieldOf("groups")

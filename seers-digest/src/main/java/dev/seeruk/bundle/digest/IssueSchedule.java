@@ -187,13 +187,15 @@ public final class IssueSchedule {
     }
 
     // The issue covering the period from `started` to `ended`, numbered after the latest, from
-    // players' stats as they are at `ended`, unless nobody was active
+    // players' stats as they are at `ended`, unless nobody was active. The config's
+    // `excludedPlayers` are left out.
     private Optional<Issue> build(
         MinecraftServer server,
         Instant started,
         Instant ended,
         Map<UUID, Map<String, Integer>> stats
     ) {
+        final var excluded = config.excludedPlayers();
         return Issues.build(
             Archive.nextIssueNumber(server),
             book.title(),
@@ -201,9 +203,9 @@ public final class IssueSchedule {
             started,
             ended,
             config.groups(),
-            PERIODS.sinceStart(server, period, stats),
+            excluded.leaveOutOf(server, PERIODS.sinceStart(server, period, stats)),
             PERIODS.playersAtStart(server, period),
-            Moments.pending(server)
+            Moments.pending(server).without(player -> excluded.matches(server, player))
         );
     }
 }
