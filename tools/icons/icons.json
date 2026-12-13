@@ -39,6 +39,10 @@
             "colour": "#e69900",
             "symbol": "trophy"
         },
+        "seers-leashables": {
+            "colour": "#92400e",
+            "symbol": "lasso"
+        },
         "seers-metrics": {
             "colour": "#e11d48",
             "symbol": "chart"

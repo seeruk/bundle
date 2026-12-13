@@ -1,0 +1,16 @@
+{
+    "schemaVersion": 1,
+    "id": "seers-leashables-gametest",
+    "version": "${version}",
+    "name": "Seer's Leashables GameTests",
+    "license": "MPL-2.0",
+    "environment": "*",
+    "entrypoints": {
+        "fabric-gametest": [
+            "dev.seeruk.bundle.leashables.LeashableVillagersGameTest"
+        ]
+    },
+    "depends": {
+        "seers-leashables": "*"
+    }
+}

@@ -16,6 +16,11 @@
   message can't crash the server any more.
 - For mod developers: `DiscordStatus`, for checking whether the bot's connected.
 
+### Seer's Leashables
+
+- A new mod, for putting more mobs on leads. For now, that's villagers. It's server-side. See its
+  README for more.
+
 ### Seer's Metrics
 
 - A new mod, for keeping an eye on the server's health. It serves metrics about ticks, players, the
