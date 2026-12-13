@@ -24,6 +24,9 @@ jemoji = "2.1.0"
 # https://central.sonatype.com/artifact/dev.vankka/SimpleAST
 simpleast = "2.2.8"
 
+# https://central.sonatype.com/artifact/io.prometheus/prometheus-metrics-core
+prometheus = "1.10.0"
+
 # Check https://fabricmc.net/develop for the latest Fabric versions.
 
 [libraries]
@@ -39,3 +42,6 @@ jda = { module = "net.dv8tion:JDA", version.ref = "jda" }
 jemoji = { module = "net.fellbaum:jemoji", version.ref = "jemoji" }
 simpleast = { module = "dev.vankka:SimpleAST", version.ref = "simpleast" }
 snakeyaml-engine = { module = "org.snakeyaml:snakeyaml-engine", version.ref = "snakeyaml-engine" }
+prometheus-core = { module = "io.prometheus:prometheus-metrics-core", version.ref = "prometheus" }
+prometheus-httpserver = { module = "io.prometheus:prometheus-metrics-exporter-httpserver", version.ref = "prometheus" }
+prometheus-jvm = { module = "io.prometheus:prometheus-metrics-instrumentation-jvm", version.ref = "prometheus" }

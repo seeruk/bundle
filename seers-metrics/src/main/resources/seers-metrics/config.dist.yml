@@ -1,0 +1,8 @@
+# Seer's Metrics config. To change a setting, copy it into config.yml in this folder. Anything
+# that's not in config.yml uses the default from this file.
+
+# The address and port that metrics are served on, at /metrics. There's no login, so by default only
+# programs on the same machine can read them. Use "0.0.0.0" to let other machines in too, but only
+# if your firewall keeps everyone else out.
+host: "127.0.0.1"
+port: 25590

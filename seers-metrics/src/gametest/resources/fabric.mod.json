@@ -1,0 +1,21 @@
+{
+    "schemaVersion": 1,
+    "id": "seers-metrics-gametest",
+    "version": "${version}",
+    "name": "Seer's Metrics GameTests",
+    "license": "MPL-2.0",
+    "environment": "*",
+    "entrypoints": {
+        "main": [
+            "dev.seeruk.bundle.metrics.MetricsFixtures"
+        ],
+        "fabric-gametest": [
+            "dev.seeruk.bundle.metrics.AfkMetricsGameTest",
+            "dev.seeruk.bundle.metrics.LevelSnapshotGameTest",
+            "dev.seeruk.bundle.metrics.ServerLoopEventsGameTest"
+        ]
+    },
+    "depends": {
+        "seers-metrics": "*"
+    }
+}

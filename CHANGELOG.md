@@ -2,6 +2,12 @@
 
 ## 0.1.6
 
+### Seer's Metrics
+
+- A new mod, for keeping an eye on the server's health. It serves metrics about ticks, players, the
+  world, and Java, for Prometheus or VictoriaMetrics, and comes with Grafana dashboards to show
+  them. See its README for more.
+
 ### Seer's Metronome
 
 - A new mod, for servers on macOS. It starts ticks on time, where macOS would delay them by up to
