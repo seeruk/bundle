@@ -48,7 +48,7 @@ final class WorldFileMetrics {
             .callback(callback -> size.get().ifPresent(callback::call))
             .register(registry);
 
-        final var measuring = new RetriedWork(LOGGER, "Measuring the world's size");
+        final var measuring = new RetriedWork(LOGGER, "world size measurement");
         final var thread = Thread.ofPlatform().name("Seer's Metrics world size").daemon().factory();
         Executors.newSingleThreadScheduledExecutor(thread).scheduleWithFixedDelay(
             () -> measuring.run(() -> size.set(OptionalLong.of(size(world)))),

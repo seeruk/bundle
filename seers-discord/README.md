@@ -154,6 +154,16 @@ The bot adds slash commands to its Discord server, which work in any of its chan
 By default, replies are only shown to whoever ran the command. Who can use the commands, and where,
 can be changed in the Discord server's settings, under Integrations.
 
+### API
+
+Other mods can check whether the bot's connected, and how many messages couldn't be sent, with:
+
+```java
+dev.seeruk.bundle.discord.api.DiscordStatus.current()
+```
+
+It's empty if the bot isn't set up, or the server isn't running.
+
 ### Events
 
 This mod doesn't currently have any events.

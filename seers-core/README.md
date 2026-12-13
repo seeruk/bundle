@@ -13,6 +13,8 @@ Shared core library mod for my mods.
   announcement, and a player's death message, each fired only when the game shows it in chat.
 - **Stat Events**: An event for players' stats going down (a Vanilla stat or score set lower, or a
   score removed), with what each was before and after, which Vanilla doesn't say.
+- **Work Events**: An event for the work mods do regularly (e.g. a check every second), with how
+  long it took, and whether it failed.
 - **Custom Actions**: Lets mods handle Vanilla's custom click actions (e.g. a dialog's buttons),
   along with the player who sent them, which Vanilla doesn't provide.
 - **Config**: Utilities for loading and parsing config, with opinionated behaviour around filenames,

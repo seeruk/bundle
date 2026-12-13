@@ -29,6 +29,7 @@
         "seers-core": "*"
     },
     "suggests": {
-        "seers-afk": "*"
+        "seers-afk": "*",
+        "seers-discord": "*"
     }
 }

@@ -12,7 +12,8 @@
         "fabric-gametest": [
             "dev.seeruk.bundle.metrics.AfkMetricsGameTest",
             "dev.seeruk.bundle.metrics.LevelSnapshotGameTest",
-            "dev.seeruk.bundle.metrics.ServerLoopEventsGameTest"
+            "dev.seeruk.bundle.metrics.ServerLoopEventsGameTest",
+            "dev.seeruk.bundle.metrics.WorldSaveEventsGameTest"
         ]
     },
     "depends": {

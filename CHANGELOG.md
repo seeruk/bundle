@@ -2,11 +2,25 @@
 
 ## 0.1.6
 
+### Upgrading
+
+- Update every mod together, as Metrics uses new parts of Core and Discord.
+
+### Seer's Core
+
+- For mod developers: `WorkEvents.RAN`, fired each time a mod's regular work is done, or fails.
+
+### Seer's Discord
+
+- If Discord closes the bot's connection for good (e.g. because its token was reset), sending a
+  message can't crash the server any more.
+- For mod developers: `DiscordStatus`, for checking whether the bot's connected.
+
 ### Seer's Metrics
 
 - A new mod, for keeping an eye on the server's health. It serves metrics about ticks, players, the
-  world, and Java, for Prometheus or VictoriaMetrics, and comes with Grafana dashboards to show
-  them. See its README for more.
+  world, Java, and Seer's mods, for Prometheus or VictoriaMetrics, and comes with Grafana dashboards
+  to show them. See its README for more.
 
 ### Seer's Metronome
 

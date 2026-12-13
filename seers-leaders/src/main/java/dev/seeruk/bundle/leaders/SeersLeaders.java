@@ -26,8 +26,8 @@ public class SeersLeaders implements ModInitializer {
     // Halfway between Vanilla's autosaves, which are 5 minutes apart
     private static final int AUTOSAVE_OFFSET_TICKS = 150 * SharedConstants.TICKS_PER_SECOND;
 
-    private static final RetriedWork PERIOD_CHECK = new RetriedWork(LOGGER, "The period check");
-    private static final RetriedWork BOARD_REFRESH = new RetriedWork(LOGGER, "The board refresh");
+    private static final RetriedWork PERIOD_CHECK = new RetriedWork(LOGGER, "period check");
+    private static final RetriedWork BOARD_REFRESH = new RetriedWork(LOGGER, "board refresh");
 
     public static Identifier id(String path) {
         return Identifier.fromNamespaceAndPath(MOD_ID, path);

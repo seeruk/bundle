@@ -1031,29 +1031,17 @@
     },
     {
       "type": "timeseries",
-      "title": "Players",
-      "description": "How many players are online, and how many of them are AFK (which needs Seer's AFK).",
+      "title": "World saves",
+      "description": "How long the server was held up each time it saved the world, which it does every 5 minutes. If there's more than one save for a point, it's their average.",
       "targets": [
         {
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum(minecraft_players{instance=\"$instance\"})",
-          "legendFormat": "Online",
+          "expr": "rate(minecraft_save_duration_seconds_sum{instance=\"$instance\"}[$__rate_interval]) / rate(minecraft_save_duration_seconds_count{instance=\"$instance\"}[$__rate_interval])",
+          "legendFormat": "Time taken",
           "refId": "A",
-          "editorMode": "code",
-          "range": true,
-          "instant": false
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "expr": "seers_afk_players{instance=\"$instance\"}",
-          "legendFormat": "AFK",
-          "refId": "B",
           "editorMode": "code",
           "range": true,
           "instant": false
@@ -1061,15 +1049,15 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
+          "unit": "s",
           "color": {
             "mode": "palette-classic"
           },
           "custom": {
-            "drawStyle": "line",
+            "drawStyle": "points",
             "lineWidth": 2,
             "fillOpacity": 0,
-            "showPoints": "never",
+            "showPoints": "always",
             "spanNulls": false,
             "stacking": {
               "mode": "none",
@@ -1078,10 +1066,9 @@
             "thresholdsStyle": {
               "mode": "off"
             },
-            "axisSoftMax": 5
+            "pointSize": 6
           },
           "min": 0,
-          "decimals": 0,
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -1096,7 +1083,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Online"
+              "options": "Time taken"
             },
             "properties": [
               {
@@ -1104,21 +1091,6 @@
                 "value": {
                   "mode": "fixed",
                   "fixedColor": "#338ced"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "AFK"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#e76624"
                 }
               }
             ]
@@ -1309,7 +1281,8 @@
             },
             "thresholdsStyle": {
               "mode": "off"
-            }
+            },
+            "axisSoftMax": 0.01
           },
           "min": 0,
           "thresholds": {
@@ -1363,6 +1336,129 @@
       "gridPos": {
         "x": 12,
         "y": 22,
+        "w": 12,
+        "h": 9
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Players",
+      "description": "How many players are online, and how many of them are AFK (which needs Seer's AFK).",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(minecraft_players{instance=\"$instance\"})",
+          "legendFormat": "Online",
+          "refId": "A",
+          "editorMode": "code",
+          "range": true,
+          "instant": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "seers_afk_players{instance=\"$instance\"}",
+          "legendFormat": "AFK",
+          "refId": "B",
+          "editorMode": "code",
+          "range": true,
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            },
+            "axisSoftMax": 5
+          },
+          "min": 0,
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Online"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "AFK"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#e76624"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 15,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 31,
         "w": 12,
         "h": 9
       }
@@ -1454,7 +1550,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "#1757ac"
+                  "fixedColor": "#338ced"
                 }
               }
             ]
@@ -1476,13 +1572,13 @@
           "sort": "desc"
         }
       },
-      "id": 15,
+      "id": 16,
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
       },
       "gridPos": {
-        "x": 0,
+        "x": 12,
         "y": 31,
         "w": 12,
         "h": 9
@@ -1600,14 +1696,14 @@
         }
       },
       "interval": "1m",
-      "id": 16,
+      "id": 17,
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
       },
       "gridPos": {
-        "x": 12,
-        "y": 31,
+        "x": 0,
+        "y": 40,
         "w": 12,
         "h": 9
       }
@@ -1679,16 +1775,16 @@
           "reverse": false
         }
       },
-      "id": 17,
+      "id": 18,
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
       },
       "gridPos": {
-        "x": 0,
+        "x": 12,
         "y": 40,
-        "w": 24,
-        "h": 8
+        "w": 12,
+        "h": 9
       }
     }
   ]

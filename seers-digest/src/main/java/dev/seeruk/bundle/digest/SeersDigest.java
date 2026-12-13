@@ -43,8 +43,8 @@ public class SeersDigest implements ModInitializer {
     public static final String MOD_ID = "seers-digest";
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
-    private static final RetriedWork ISSUE_CHECK = new RetriedWork(LOGGER, "The issue check");
-    private static final RetriedWork NIGHT_COUNT = new RetriedWork(LOGGER, "The night count");
+    private static final RetriedWork ISSUE_CHECK = new RetriedWork(LOGGER, "issue check");
+    private static final RetriedWork NIGHT_COUNT = new RetriedWork(LOGGER, "night count");
 
     public static Identifier id(String path) {
         return Identifier.fromNamespaceAndPath(MOD_ID, path);

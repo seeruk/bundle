@@ -1,7 +1,9 @@
 package dev.seeruk.bundle.metrics;
 
+import dev.seeruk.bundle.core.api.WorkEvents;
 import dev.seeruk.bundle.core.config.ModConfig;
 import dev.seeruk.bundle.core.tick.RetriedWork;
+import dev.seeruk.bundle.discord.api.DiscordStatus;
 import io.prometheus.metrics.instrumentation.jvm.JvmMetrics;
 import io.prometheus.metrics.model.registry.PrometheusRegistry;
 import net.fabricmc.api.ModInitializer;
@@ -22,7 +24,7 @@ public class SeersMetrics implements ModInitializer {
     public static final String MOD_ID = "seers-metrics";
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
-    private static final RetriedWork UPDATE = new RetriedWork(LOGGER, "The metrics update");
+    private static final RetriedWork SNAPSHOT = new RetriedWork(LOGGER, "snapshot");
 
     @Override
     public void onInitialize() {
@@ -40,6 +42,16 @@ public class SeersMetrics implements ModInitializer {
 
         final var levels = new LevelMetrics(registry);
         ServerChunkEvents.CHUNK_LOAD.register((level, chunk, generated) -> levels.recordChunkLoad(level, generated));
+
+        final var saves = new SaveMetrics(registry);
+        WorldSaveEvents.SAVED.register((server, took) -> saves.record(took));
+
+        final var work = new WorkMetrics(registry);
+        WorkEvents.RAN.register(work::record);
+
+        if (FabricLoader.getInstance().isModLoaded("seers-discord")) {
+            DiscordMetrics.register(registry, DiscordStatus::current);
+        }
 
         final var afk = afkMetrics(registry);
         ServerTickEvents.END_SERVER_TICK.register(server -> onEndServerTick(server, players, levels, afk));
@@ -70,7 +82,7 @@ public class SeersMetrics implements ModInitializer {
         Optional<AfkMetrics> afk
     ) {
         if (server.getTickCount() % SharedConstants.TICKS_PER_SECOND == 0) {
-            UPDATE.run(() -> {
+            SNAPSHOT.run(() -> {
                 players.recordPings(server);
                 levels.update(server);
                 afk.ifPresent(metrics -> metrics.update(server));

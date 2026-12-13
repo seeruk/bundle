@@ -15,6 +15,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashSet;
+import java.util.Optional;
 import java.util.Set;
 import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
@@ -42,7 +43,7 @@ public class DashboardsTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"overview", "world", "jvm"})
+    @ValueSource(strings = {"overview", "world", "mods", "jvm"})
     void onlyUsesMetricsThatExist(String name, @TempDir Path world) throws IOException {
         final var used = new HashSet<String>();
         collectMetrics(dashboard(name), used);
@@ -85,7 +86,10 @@ public class DashboardsTest {
         new TickMetrics(registry, System::nanoTime);
         new PlayerMetrics(registry);
         new LevelMetrics(registry);
+        new SaveMetrics(registry);
+        new WorkMetrics(registry);
         new AfkMetrics(registry);
+        DiscordMetrics.register(registry, Optional::empty);
         AllocationMetrics.register(registry);
         new GcMetrics(registry);
         SystemMetrics.register(registry);

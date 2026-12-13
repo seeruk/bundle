@@ -871,7 +871,8 @@
             },
             "thresholdsStyle": {
               "mode": "off"
-            }
+            },
+            "axisSoftMax": 0.01
           },
           "min": 0,
           "thresholds": {

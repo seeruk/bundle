@@ -1,5 +1,6 @@
 package dev.seeruk.bundle.discord;
 
+import dev.seeruk.bundle.discord.api.DiscordStatus;
 import dev.seeruk.bundle.discord.config.CommandsConfig;
 import dev.seeruk.bundle.discord.config.DiscordConfig;
 import net.dv8tion.jda.api.JDA;
@@ -21,6 +22,7 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeoutException;
 import java.util.function.Consumer;
 
@@ -64,10 +66,10 @@ public final class DiscordBot {
 
     private static final Object LOCK = new Object();
 
-    // The current connection, if there is one, and whether the server has stopped since it was
-    // started (so a login that finishes late is shut down straight away). Guarded by LOCK.
+    // The current connection, if there is one, and whether the bot's been started, and not stopped
+    // since (so a login that finishes late is shut down straight away). Guarded by LOCK.
     private static JDA jda;
-    private static boolean stopped;
+    private static boolean running;
 
     // The webhook messages are sent through, once the bot's ready. Guarded by LOCK.
     private static Webhook webhook;
@@ -78,6 +80,9 @@ public final class DiscordBot {
     private static final int MAX_PENDING = 50;
     private static List<WebhookMessage> pending;
     private static int dropped;
+
+    // How many messages couldn't be sent since the bot started. Guarded by LOCK.
+    private static long unsent;
 
     private DiscordBot() {}
 
@@ -104,9 +109,10 @@ public final class DiscordBot {
 
         // Messages sent while logging in (e.g. the server starting) wait for the webhook
         synchronized (LOCK) {
-            stopped = false;
+            running = true;
             pending = new ArrayList<>();
             dropped = 0;
+            unsent = 0;
         }
 
         Thread.ofVirtual().name("seers-discord-login").start(() -> login(config, received, commands));
@@ -118,7 +124,7 @@ public final class DiscordBot {
     public static void stop() {
         final JDA current;
         synchronized (LOCK) {
-            stopped = true;
+            running = false;
             current = jda;
             jda = null;
             webhook = null;
@@ -146,6 +152,19 @@ public final class DiscordBot {
         closeHttpClient(current);
     }
 
+    /**
+     * Returns whether the bot's working, or empty if it isn't running.
+     */
+    public static Optional<DiscordStatus> status() {
+        synchronized (LOCK) {
+            if (!running) {
+                return Optional.empty();
+            }
+            final var connected = webhook != null && jda.getStatus() == JDA.Status.CONNECTED;
+            return Optional.of(new DiscordStatus(connected, unsent));
+        }
+    }
+
     private static void login(
         DiscordConfig config,
         Consumer<DiscordMessage> received,
@@ -159,7 +178,7 @@ public final class DiscordBot {
 
         final var connected = built.get();
         synchronized (LOCK) {
-            if (stopped) {
+            if (!running) {
                 connected.shutdownNow();
                 closeHttpClient(connected);
                 return;
@@ -196,7 +215,7 @@ public final class DiscordBot {
         DiscordListener.CommandHandler commands
     ) {
         var delay = FIRST_RETRY_SECONDS;
-        while (!isStopped()) {
+        while (isRunning()) {
             try {
                 return Optional.of(JDABuilder.createLight(config.botToken(), INTENTS)
                     .addEventListeners(new DiscordListener(
@@ -239,7 +258,8 @@ public final class DiscordBot {
     /**
      * Sends the message through the bot's webhook, if it's connected, or once there's a webhook, if
      * the bot's logging in, or replacing a deleted one. Mentions are turned off, so players can't
-     * ping anyone (e.g. with {@code @everyone}).
+     * ping anyone (e.g. with {@code @everyone}). Any messages that can't be sent are counted as
+     * unsent in {@link #status()}.
      */
     public static void send(WebhookMessage message) {
         final Webhook current;
@@ -249,6 +269,9 @@ public final class DiscordBot {
                 return;
             }
             current = webhook;
+            if (current == null && running) {
+                unsent++;
+            }
         }
 
         if (current == null) {
@@ -263,17 +286,37 @@ public final class DiscordBot {
         // A null username and avatar mean the webhook's own are used
         action.setUsername(message.username())
             .setAvatarUrl(message.avatarUrl())
-            .setAllowedMentions(EnumSet.noneOf(Message.MentionType.class))
-            .queue(
-                null, error -> {
-                    if (error instanceof ErrorResponseException response
-                        && response.getErrorResponse() == ErrorResponse.UNKNOWN_WEBHOOK) {
-                        replaceWebhook(current, message);
-                    } else {
-                        LOGGER.warn("Couldn't send a message to Discord", error);
-                    }
-                }
-            );
+            .setAllowedMentions(EnumSet.noneOf(Message.MentionType.class));
+
+        try {
+            action.queue(null, error -> handleFailure(current, message, error));
+        } catch (RejectedExecutionException e) {
+            // JDA refuses new messages once Discord has closed the connection for good, e.g. if the
+            // bot's token is reset
+            LOGGER.error("Disconnected from Discord, so no messages will be sent until the server restarts", e);
+            countUnsent(1);
+            forgetWebhook(current);
+        }
+    }
+
+    // Stops messages being sent through the webhook, unless it's already been replaced
+    private static void forgetWebhook(Webhook unusable) {
+        synchronized (LOCK) {
+            if (webhook == unusable) {
+                webhook = null;
+            }
+        }
+    }
+
+    private static void handleFailure(Webhook usedWebhook, WebhookMessage message, Throwable error) {
+        if (error instanceof ErrorResponseException response
+            && response.getErrorResponse() == ErrorResponse.UNKNOWN_WEBHOOK) {
+            replaceWebhook(usedWebhook, message);
+            return;
+        }
+
+        LOGGER.warn("Couldn't send a message to Discord", error);
+        countUnsent(1);
     }
 
     // Runs on a background thread while the bounded message queue waits for a webhook.
@@ -378,9 +421,9 @@ public final class DiscordBot {
      * been successfully replaced.
      *
      * @param deleted The webhook that's been deleted.
-     * @param unsent  The message that couldn't be sent through it.
+     * @param message The message that couldn't be sent through it.
      */
-    private static void replaceWebhook(Webhook deleted, WebhookMessage unsent) {
+    private static void replaceWebhook(Webhook deleted, WebhookMessage message) {
         final var connected = deleted.getJDA();
         final Webhook current;
         synchronized (LOCK) {
@@ -394,16 +437,19 @@ public final class DiscordBot {
                 dropped = 0;
             }
             if (pending != null) {
-                addPending(unsent);
+                addPending(message);
+            } else if (current == null) {
+                // It couldn't be replaced
+                unsent++;
             }
         }
 
         if (current != deleted) {
             // If it's already been replaced, send the unsent message through the new webhook. If
-            // there isn't a webhook in place, it's being replaced (so it's waiting), or the
-            // server's stopped.
+            // there isn't a webhook in place, the message is waiting for one, or has been counted
+            // as unsent.
             if (current != null) {
-                send(unsent);
+                send(message);
             }
             return;
         }
@@ -439,6 +485,7 @@ public final class DiscordBot {
 
         if (found.isEmpty()) {
             if (waiting.size() + overflow > 0) {
+                countUnsent(waiting.size());
                 LOGGER.warn("{} messages weren't sent to Discord, as there's no webhook", waiting.size() + overflow);
             }
             return;
@@ -459,6 +506,13 @@ public final class DiscordBot {
             pending.add(message);
         } else {
             dropped++;
+            unsent++;
+        }
+    }
+
+    private static void countUnsent(int messages) {
+        synchronized (LOCK) {
+            unsent += messages;
         }
     }
 
@@ -473,9 +527,9 @@ public final class DiscordBot {
         }
     }
 
-    private static boolean isStopped() {
+    private static boolean isRunning() {
         synchronized (LOCK) {
-            return stopped;
+            return running;
         }
     }
 

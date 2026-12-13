@@ -11,8 +11,10 @@ dependencies {
 
     // Optional dependencies are compile-only
     compileOnly(project(":seers-afk"))
+    compileOnly(project(":seers-discord"))
 
     testImplementation(project(":seers-afk"))
+    testImplementation(project(":seers-discord"))
     testImplementation(testFixtures(project(":seers-core")))
     gametestImplementation(project(":seers-afk"))
     gametestImplementation(testFixtures(project(":seers-core")))

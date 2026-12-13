@@ -11,8 +11,6 @@ A bundle of my Minecraft mods for the Fabric mod loader.
   like Digest's and Leaders', so they can be reworded or translated. That's command results and
   refusals, Item Text's lore dialog, PropSwap's swap messages, and Disposal's title.
 - An admin shops mod? Based on the logic used in Digest for custom villagers.
-- More metrics in Seer's Metrics: timings of the mods' own work, regular jobs that are failing, and
-  whether Discord is connected.
 - More timing logs
 
 ## Benchmarks

@@ -6,9 +6,12 @@ Serves metrics about the server's health, with Grafana dashboards to show them.
 
 - **Ticks**: How many there are, how long each one takes, and how late each one starts.
 - **Players**: How many are online in each dimension, how many are AFK, and their pings.
-- **World**: Entities by type, block entities, chunks, the world's size, and free disk space.
+- **World**: Entities by type, block entities, chunks, how long saving takes, the world's size, and
+  free disk space.
+- **Seer's mods**: How long their regular work takes, whether it's failing, and whether
+  [Discord][6]'s bot is connected.
 - **Java**: Memory (on and off the heap), garbage collection pauses, threads, and CPU usage.
-- **Dashboards**: Three for Grafana, ready to import.
+- **Dashboards**: Four for Grafana, ready to import.
 
 ## Usage
 
@@ -74,6 +77,7 @@ The dashboards are in the [`dashboards`](dashboards) folder:
 
 - **Overview**: Whether the server's healthy right now, and has been lately. Start here.
 - **World**: What's loaded in each dimension, for finding what's slowing the server down.
+- **Mods**: Whether Seer's mods are working, and how long their regular work takes.
 - **JVM**: Java's memory, garbage collection, and threads.
 
 To set them up in Grafana:
@@ -97,6 +101,10 @@ browser's time zone, and link to each other at the top.
   the server really needs. Heap usage goes up and down all the time, so it doesn't say much alone.
 - **Pause lengths** show when garbage collection stopped the game. If a lag spike lines up with one,
   that's probably what caused it.
+- **World saves** hold the server up too, every 5 minutes. If lag spikes line up with them, saving
+  is taking too long, e.g. because the disk's slow.
+- **Failing work** is something one of Seer's mods does regularly that isn't working. It's only
+  logged when it starts failing, so check the log from then.
 
 These tell you when something's wrong, and roughly where. To find out exactly what's taking up tick
 time, use a profiler, like [Spark][4].
@@ -135,8 +143,20 @@ server restarts, which `rate` and `increase` queries allow for.
 | `minecraft_ticking_chunks`         | `dimension`                     | How many loaded chunks have their entities ticking.                                                        |
 | `minecraft_waiting_chunks`         | `dimension`                     | How many chunks are needed, but haven't finished loading.                                                  |
 | `minecraft_chunk_loads_total`      | `dimension`, `generated`        | How many chunks have finished loading. `generated` is `true` for new ones, and `false` for ones from disk. |
+| `minecraft_save_duration_seconds`  |                                 | How long saving the world held the server up, e.g. for an autosave (a histogram).                          |
 | `minecraft_world_size_bytes`       |                                 | How much space the world takes up, measured every 10 minutes.                                              |
 | `minecraft_world_disk_free_bytes`  |                                 | How much space is left on the world's disk.                                                                |
+
+#### Seer's Mods
+
+| Metric                                | Labels        | Description                                                                                    |
+|---------------------------------------|---------------|------------------------------------------------------------------------------------------------|
+| `seers_work_duration_seconds`         | `mod`, `name` | How long the mods' regular work (e.g. this mod's counting) took each time (a histogram).       |
+| `seers_work_failing`                  | `mod`, `name` | 1 if the work failed the last time it was done, or 0 if not.                                   |
+| `seers_discord_connected`             |               | 1 if the bot's connected to Discord, and can send messages, or 0 if not. Needs Seer's Discord. |
+| `seers_discord_unsent_messages_total` |               | How many messages couldn't be sent to Discord. Needs Seer's Discord.                           |
+
+`mod` is the mod's short name (e.g. `metrics`), and `name` is what the work is.
 
 #### Java and the System
 
@@ -161,3 +181,4 @@ altogether, only for the parts that Java keeps track of.
 [3]: https://grafana.com/oss/grafana/
 [4]: https://spark.lucko.me/
 [5]: https://prometheus.github.io/client_java/instrumentation/jvm/
+[6]: ../seers-discord
