@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Bumps every mod's version in gradle.properties to the next major, minor, or patch version, as a
-# -SNAPSHOT, and starts an Unreleased section in CHANGELOG.md if there isn't one.
+# -SNAPSHOT. It also starts an Unreleased section, saying there are no changes yet, at the top of
+# CHANGELOG.md if it has none.
 #
 # A -SNAPSHOT is only moved up to that kind of version, so no version is skipped, e.g. "minor" makes
 # 0.1.7-SNAPSHOT into 0.2.0-SNAPSHOT, but "patch" leaves it as it is.
@@ -65,7 +66,8 @@ updated=$(sed "s/^version=.*/version=$next/" "$properties")
 printf '%s\n' "$updated" > "$properties"
 
 if [[ $(grep -m 1 '^## ' "$changelog") != "## Unreleased" ]]; then
-    updated=$(awk '!started && /^## / { print "## Unreleased\n"; started = 1 } { print }' "$changelog")
+    section='## Unreleased\n\nNo changes yet.\n'
+    updated=$(awk -v section="$section" '!started && /^## / { print section; started = 1 } { print }' "$changelog")
     printf '%s\n' "$updated" > "$changelog"
 fi
 
