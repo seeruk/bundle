@@ -139,13 +139,18 @@ tasks.withType<JavaCompile>().configureEach {
     options.release = javaVersion
 }
 
-// Set the {version} tag to the actual built mod version.
+// Fill in the mod's version in its fabric.mod.json, and the versions of the libraries it's built
+// against.
 tasks.withType<ProcessResources>().configureEach {
-    val version = project.version.toString()
-    inputs.property("version", version)
+    val versions = mapOf(
+        "version" to project.version.toString(),
+        "fabricApiVersion" to libs.versions.fabric.api.get(),
+        "placeholderApiVersion" to libs.versions.placeholder.api.get(),
+    )
+    inputs.properties(versions)
 
     filesMatching("fabric.mod.json") {
-        expand("version" to version)
+        expand(versions)
     }
 }
 

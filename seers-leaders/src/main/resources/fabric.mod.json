@@ -25,13 +25,18 @@
         "java": ">=25",
         "minecraft": "~26.4",
         "fabricloader": ">=0.20.1",
-        "fabric-api": "*",
-        "seers-core": "*",
-        "seers-text": "*"
+        "fabric-api": ">=${fabricApiVersion}",
+        "seers-core": "${version}",
+        "seers-text": "${version}"
     },
     "suggests": {
         "seers-chat": "*",
         "seers-digest": "*",
         "seers-nicks": "*"
+    },
+    "breaks": {
+        "seers-chat": ["<${version}", ">${version}"],
+        "seers-digest": ["<${version}", ">${version}"],
+        "seers-nicks": ["<${version}", ">${version}"]
     }
 }

@@ -6,12 +6,17 @@
 
 - Update every mod together, as Metrics uses new parts of Core and Discord, and Digest and Discord
   use a new part of Core.
+- From this version, Seer's mods need each other to be the same version, so the game won't start
+  with a mix of versions. They also need at least the Fabric API they're built against (0.169.3
+  for this version), and Text needs at least Placeholder API 3.3.0.
 
 ### Seer's Core
 
 - For mod developers: `WorkEvents.RAN`, fired each time a mod's regular work is done, or fails.
 - For mod developers: `PlayerNames.usernameIfRenamed`, for showing a player's username alongside
   another name they're shown by (e.g. a nickname).
+- For mod developers: `RetriedWork` adds "The" to the start of the work's name itself, so names
+  should leave it out (e.g. "issue check"). Its logger must be the mod's own, named by the mod's ID.
 
 ### Seer's Discord
 

@@ -22,14 +22,20 @@
         "java": ">=25",
         "minecraft": "~26.4",
         "fabricloader": ">=0.20.1",
-        "fabric-api": "*",
-        "seers-core": "*",
-        "seers-text": "*"
+        "fabric-api": ">=${fabricApiVersion}",
+        "seers-core": "${version}",
+        "seers-text": "${version}"
     },
     "suggests": {
         "seers-afk": "*",
         "seers-digest": "*",
         "seers-leaders": "*",
         "seers-resource-zones": "*"
+    },
+    "breaks": {
+        "seers-afk": ["<${version}", ">${version}"],
+        "seers-digest": ["<${version}", ">${version}"],
+        "seers-leaders": ["<${version}", ">${version}"],
+        "seers-resource-zones": ["<${version}", ">${version}"]
     }
 }
