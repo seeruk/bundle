@@ -1,5 +1,6 @@
 package dev.seeruk.bundle.discord;
 
+import dev.seeruk.bundle.core.names.PlayerNames;
 import dev.seeruk.bundle.core.tick.TickStats;
 import dev.seeruk.bundle.discord.config.CommandsConfig;
 import dev.seeruk.bundle.discord.markdown.MarkdownRenderer;
@@ -16,8 +17,10 @@ import net.minecraft.server.level.ServerPlayer;
 
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
@@ -74,7 +77,7 @@ public final class DiscordCommands {
 
         return switch (command) {
             case PLAYERS, PLAYER_LIST -> config.players().enabled()
-                ? players(players, max, isAfk)
+                ? players(players, max, isAfk, JoinTimes::connectedFor)
                 : unavailable();
             case STATUS -> config.status().enabled()
                 ? status(players.size(), max, uptime, server.tickRateManager().tickrate())
@@ -84,23 +87,30 @@ public final class DiscordCommands {
     }
 
     /**
-     * Returns who's online, as a bulleted list of their names as chat shows them, in alphabetical
-     * order. AFK players are listed after everyone else, as they are in the tab list.
+     * Returns who's online, as a bulleted list in alphabetical order: each player's name in bold,
+     * as chat shows it, then their username if they're shown by another name (e.g. a nickname),
+     * whether they're AFK, and how long they've been online. AFK players are listed after everyone
+     * else, as they are in the tab list.
+     *
+     * @param players      The players who are online.
+     * @param max          How many players can be online.
+     * @param isAfk        A function to check whether a player is AFK.
+     * @param connectedFor A function to get how long a player's been online, if it's known.
      */
-    static MessageEmbed players(List<ServerPlayer> players, int max, Predicate<ServerPlayer> isAfk) {
-        final Function<ServerPlayer, String> name = player -> player.getDisplayName().getString();
-        final var byAfk = players.stream().collect(Collectors.partitioningBy(isAfk));
+    static MessageEmbed players(
+        List<ServerPlayer> players,
+        int max,
+        Predicate<ServerPlayer> isAfk,
+        Function<ServerPlayer, Optional<Duration>> connectedFor
+    ) {
+        // Players who aren't AFK first, then by name
+        final var order = Comparator.comparing(isAfk::test)
+            .thenComparing(DiscordCommands::displayName, String.CASE_INSENSITIVE_ORDER);
 
-        final var lines = Stream.concat(
-                // Non-AFK players
-                byAfk.get(false).stream().map(name).sorted(String.CASE_INSENSITIVE_ORDER)
-                    .map(MarkdownRenderer::escape),
-                // AFK players
-                byAfk.get(true).stream().map(name).sorted(String.CASE_INSENSITIVE_ORDER)
-                    .map(afk -> MarkdownRenderer.escape(afk) + " [AFK]")
-            )
+        final var lines = players.stream()
+            .sorted(order)
             // A list in Discord's Markdown, which it shows with bullets
-            .map(line -> "- " + line)
+            .map(player -> "- " + line(player, isAfk.test(player), connectedFor.apply(player)))
             .toList();
 
         return new EmbedBuilder()
@@ -110,6 +120,29 @@ public final class DiscordCommands {
                 : TextComponents.truncate(String.join("\n", lines), MessageEmbed.DESCRIPTION_MAX_LENGTH))
             .setColor(COLOUR)
             .build();
+    }
+
+    // A player's line in the list, e.g. "**Nickname** (username) [AFK] · 2 hours, 5 minutes"
+    private static String line(ServerPlayer player, boolean afk, Optional<Duration> connectedFor) {
+        final var parts = new ArrayList<String>();
+        parts.add("**" + MarkdownRenderer.escape(displayName(player)) + "**");
+
+        final var username = PlayerNames.usernameIfRenamed(player.level().getServer(), player.getUUID());
+        if (username.isPresent()) {
+            parts.add("(" + MarkdownRenderer.escape(username.get()) + ")");
+        }
+        if (afk) {
+            parts.add("[AFK]");
+        }
+        if (connectedFor.isPresent()) {
+            parts.add("· " + duration(connectedFor.get()));
+        }
+
+        return String.join(" ", parts);
+    }
+
+    private static String displayName(ServerPlayer player) {
+        return PlayerNames.displayName(player.level().getServer(), player.getUUID()).getString();
     }
 
     /**
@@ -128,7 +161,7 @@ public final class DiscordCommands {
 
         return new EmbedBuilder()
             .setTitle("The server is online")
-            .addField("Uptime", uptime(uptime), true)
+            .addField("Uptime", duration(uptime), true)
             .addField("Players", players + " of " + max, true)
             .addField("Version", SharedConstants.getCurrentVersion().name(), true)
             .addField("TPS (1m, 5m, 15m)", averages(tps), true)
@@ -141,12 +174,12 @@ public final class DiscordCommands {
      * Returns how long something's taken, in its two largest units, e.g. "2 days, 4 hours", or
      * "5 minutes, 1 second".
      */
-    static String uptime(Duration uptime) {
+    static String duration(Duration duration) {
         final var units = List.of(
-            unit(uptime.toDaysPart(), "day"),
-            unit(uptime.toHoursPart(), "hour"),
-            unit(uptime.toMinutesPart(), "minute"),
-            unit(uptime.toSecondsPart(), "second")
+            unit(duration.toDaysPart(), "day"),
+            unit(duration.toHoursPart(), "hour"),
+            unit(duration.toMinutesPart(), "minute"),
+            unit(duration.toSecondsPart(), "second")
         );
 
         // Skips leading units that are zero, so it starts with the largest that isn't

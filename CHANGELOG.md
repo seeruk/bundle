@@ -4,14 +4,19 @@
 
 ### Upgrading
 
-- Update every mod together, as Metrics uses new parts of Core and Discord.
+- Update every mod together, as Metrics uses new parts of Core and Discord, and Digest and Discord
+  use a new part of Core.
 
 ### Seer's Core
 
 - For mod developers: `WorkEvents.RAN`, fired each time a mod's regular work is done, or fails.
+- For mod developers: `PlayerNames.usernameIfRenamed`, for showing a player's username alongside
+  another name they're shown by (e.g. a nickname).
 
 ### Seer's Discord
 
+- `/players` (and `/playerlist`) shows more: each player's name is in bold, followed by their
+  username if they're shown by another name (e.g. a nickname), and how long they've been online.
 - If Discord closes the bot's connection for good (e.g. because its token was reset), sending a
   message can't crash the server any more.
 - For mod developers: `DiscordStatus`, for checking whether the bot's connected.

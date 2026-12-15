@@ -57,7 +57,6 @@ public class BookBenchmark {
         return new Lookups(
             id -> Lookups.name(
                 nicknames.apply(id),
-                Optional.of(nicknames.apply(id)),
                 Optional.of("Player" + id.getLeastSignificantBits()),
                 NAME_HOVER
             ),

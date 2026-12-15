@@ -146,10 +146,10 @@ looks by default, and its placeholders.
 
 The bot adds slash commands to its Discord server, which work in any of its channels:
 
-| Command                    | Description                                                                                                                                                |
-|----------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `/players` (`/playerlist`) | Shows who's online, as a bulleted list of their names as chat shows them, in alphabetical order. AFK players are listed last (if Seer's AFK is installed). |
-| `/status`                  | Shows how long the server's been up, how many players are online, its version, and its TPS and MSPT, averaged over 1, 5, and 15 minutes.                   |
+| Command                    | Description                                                                                                                                                                                                                                                       |
+|----------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `/players` (`/playerlist`) | Shows who's online, in alphabetical order: each player's name as chat shows it, their username if they're shown by another name (e.g. a nickname), and how long they've been online. AFK players are marked `[AFK]` and listed last (if Seer's AFK is installed). |
+| `/status`                  | Shows how long the server's been up, how many players are online, its version, and its TPS and MSPT, averaged over 1, 5, and 15 minutes.                                                                                                                          |
 
 By default, replies are only shown to whoever ran the command. Who can use the commands, and where,
 can be changed in the Discord server's settings, under Integrations.

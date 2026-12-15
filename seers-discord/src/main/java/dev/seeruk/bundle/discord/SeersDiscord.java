@@ -52,6 +52,8 @@ public class SeersDiscord implements ModInitializer {
             DiscordRelay.joined(handler.player, events).ifPresent(DiscordBot::send));
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
             DiscordRelay.left(handler.player, events).ifPresent(DiscordBot::send));
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> JoinTimes.recordJoin(handler.player));
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> JoinTimes.forget(handler.player));
         PlayerEvents.DEATH_MESSAGE.register((player, source, message) ->
             DiscordRelay.died(player, message, events).ifPresent(DiscordBot::send));
 

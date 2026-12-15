@@ -401,7 +401,7 @@ public class BookLayoutTest {
     void keepsANamesHoverWhenItWrapsOntoTwoLines() {
         final var nickname = Component.literal("a".repeat(15) + " " + "b".repeat(5));
         final var hover = TextTemplate.parse("Username: ${username}");
-        final var name = Lookups.name(nickname, Optional.of(nickname), Optional.of("Alex"), hover);
+        final var name = Lookups.name(nickname, Optional.of("Alex"), hover);
         final var book = BookLayout.layOut(book(List.of(section("One", Component.literal("Hi ").append(name)))));
         final var page = book.pages().get(2);
 

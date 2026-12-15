@@ -16,6 +16,7 @@
             "dev.seeruk.bundle.discord.config.DiscordConfigGameTest",
             "dev.seeruk.bundle.discord.DiscordEventsGameTest",
             "dev.seeruk.bundle.discord.ItemEmbedsGameTest",
+            "dev.seeruk.bundle.discord.JoinTimesGameTest",
             "dev.seeruk.bundle.discord.ShowInGameGameTest"
         ]
     },

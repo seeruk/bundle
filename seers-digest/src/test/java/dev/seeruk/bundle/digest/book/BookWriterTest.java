@@ -385,7 +385,7 @@ public class BookWriterTest {
         final var nickname = Component.literal("Seer");
         final var hover = TextTemplate.parse("Username: ${username}");
         final var lookup = new Lookups(
-            id -> Lookups.name(nickname, Optional.of(nickname), Optional.of("Alex"), hover),
+            id -> Lookups.name(nickname, Optional.of("Alex"), hover),
             id -> Optional.empty()
         );
         final var groups = Map.of("miner", new GroupResult(5, List.of(new PlayerTotal(SEER, 5))));

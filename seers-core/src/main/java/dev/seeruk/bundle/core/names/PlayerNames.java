@@ -73,6 +73,20 @@ public final class PlayerNames {
     }
 
     /**
+     * The player's username, if they're shown by another name (e.g. a nickname) and their username
+     * is known. A name that reads the same as their username (e.g. their username in another
+     * colour) doesn't count.
+     */
+    public static Optional<String> usernameIfRenamed(MinecraftServer server, UUID id) {
+        final var name = NAME.invoker().name(server, id);
+        if (name.isEmpty()) {
+            return Optional.empty();
+        }
+
+        return username(server, id).filter(username -> !username.equals(name.get().getString()));
+    }
+
+    /**
      * The UUID of the player with the username (ignoring case), if they're online, or the server
      * has seen them. Only the server's own records are checked, unless something has taken the
      * place of Vanilla's (e.g. the GameTest server's), which is asked as usual.

@@ -29,8 +29,7 @@ public class LookupsTest {
 
     @Test
     void showsTheUsernameOfAPlayerShownByAnotherName() {
-        final var nickname = Component.literal("Seer");
-        final var name = Lookups.name(nickname, Optional.of(nickname), Optional.of("Alex"), NAME_HOVER);
+        final var name = Lookups.name(Component.literal("Seer"), Optional.of("Alex"), NAME_HOVER);
 
         assertEquals("Seer", name.getString());
         assertEquals("Username: Alex", hover(name));
@@ -38,16 +37,6 @@ public class LookupsTest {
 
     @Test
     void showsNoUsernameForAPlayerShownByTheirUsername() {
-        final var username = Component.literal("Alex");
-
-        assertNull(hover(Lookups.name(username, Optional.empty(), Optional.of("Alex"), NAME_HOVER)));
-        assertNull(hover(Lookups.name(username, Optional.of(username), Optional.of("Alex"), NAME_HOVER)));
-    }
-
-    @Test
-    void showsNoUsernameIfItsNotKnown() {
-        final var nickname = Component.literal("Seer");
-
-        assertNull(hover(Lookups.name(nickname, Optional.of(nickname), Optional.empty(), NAME_HOVER)));
+        assertNull(hover(Lookups.name(Component.literal("Alex"), Optional.empty(), NAME_HOVER)));
     }
 }

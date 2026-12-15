@@ -22,7 +22,7 @@ public class DiscordCommandsTest {
         Bootstrap.bootStrap();
     }
 
-    static Stream<Arguments> shouldShowUptimeInItsTwoLargestUnits() {
+    static Stream<Arguments> shouldShowDurationInItsTwoLargestUnits() {
         return Stream.of(
             Arguments.of("Shows days and hours", Duration.ofDays(2).plusHours(4).plusMinutes(30), "2 days, 4 hours"),
             Arguments.of("Shows hours and minutes", Duration.ofHours(1).plusMinutes(5), "1 hour, 5 minutes"),
@@ -34,8 +34,8 @@ public class DiscordCommandsTest {
 
     @ParameterizedTest(name = "{0}")
     @MethodSource
-    void shouldShowUptimeInItsTwoLargestUnits(final String description, final Duration uptime, final String expected) {
-        assertEquals(expected, DiscordCommands.uptime(uptime));
+    void shouldShowDurationInItsTwoLargestUnits(final String description, final Duration duration, final String expected) {
+        assertEquals(expected, DiscordCommands.duration(duration));
     }
 
     static Stream<Arguments> shouldOnlyAddCommandsThatAreTurnedOn() {

@@ -3,6 +3,7 @@ package dev.seeruk.bundle.core.names;
 import dev.seeruk.bundle.core.mixin.CachedUserNameToIdResolverAccessor;
 import dev.seeruk.bundle.core.mixin.GameProfileInfoAccessor;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.ChatFormatting;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.players.CachedUserNameToIdResolver;
@@ -11,21 +12,13 @@ import net.minecraft.server.players.NameAndId;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
+import static dev.seeruk.bundle.core.testing.TestNames.rename;
 import static dev.seeruk.bundle.core.testing.TestPlayers.player;
 
 public class PlayerNamesGameTest {
-    // The listener only names these players, so it doesn't affect other tests
-    private static final Map<UUID, Component> NAMES = new ConcurrentHashMap<>();
-
-    static {
-        PlayerNames.NAME.register((server, id) -> Optional.ofNullable(NAMES.get(id)));
-    }
-
     private static NameAndId offline() {
         final var id = UUID.randomUUID();
         return new NameAndId(id, "offline_" + id.toString().substring(0, 8));
@@ -71,7 +64,7 @@ public class PlayerNamesGameTest {
         final var server = helper.getLevel().getServer();
         final var player = offline();
         server.services().nameToIdCache().add(player);
-        NAMES.put(player.id(), Component.literal("Renamed"));
+        rename(player.id(), Component.literal("Renamed"));
 
         helper.assertValueEqual(PlayerNames.displayName(server, player.id()).getString(), "Renamed", "display name");
         helper.succeed();
@@ -84,7 +77,7 @@ public class PlayerNamesGameTest {
         final var player = offline();
         final var team = scoreboard.addPlayerTeam("core_" + player.id().toString().substring(0, 8));
         server.services().nameToIdCache().add(player);
-        NAMES.put(player.id(), Component.literal("Renamed"));
+        rename(player.id(), Component.literal("Renamed"));
 
         try {
             team.setPlayerPrefix(Component.literal("[T] "));
@@ -109,6 +102,56 @@ public class PlayerNamesGameTest {
 
         helper.assertTrue(style.getHoverEvent() == null, "Display name has a hover event");
         helper.assertTrue(style.getClickEvent() == null, "Display name has a click event");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void usernameIfRenamedIsUsernameOfPlayersShownByAnotherName(GameTestHelper helper) {
+        final var server = helper.getLevel().getServer();
+        final var player = offline();
+        server.services().nameToIdCache().add(player);
+        rename(player.id(), Component.literal("Renamed"));
+
+        helper.assertValueEqual(
+            PlayerNames.usernameIfRenamed(server, player.id()),
+            Optional.of(player.name()),
+            "username"
+        );
+        helper.succeed();
+    }
+
+    @GameTest
+    public void usernameIfRenamedIsEmptyForPlayersShownByTheirUsername(GameTestHelper helper) {
+        final var player = player(helper);
+
+        helper.assertTrue(
+            PlayerNames.usernameIfRenamed(helper.getLevel().getServer(), player.getUUID()).isEmpty(),
+            "Shouldn't have a username"
+        );
+        helper.succeed();
+    }
+
+    @GameTest
+    public void usernameIfRenamedIsEmptyForPlayersShownByTheirUsernameRestyled(GameTestHelper helper) {
+        final var player = player(helper);
+        rename(player.getUUID(), Component.literal(player.getGameProfile().name()).withStyle(ChatFormatting.RED));
+
+        helper.assertTrue(
+            PlayerNames.usernameIfRenamed(helper.getLevel().getServer(), player.getUUID()).isEmpty(),
+            "Shouldn't have a username"
+        );
+        helper.succeed();
+    }
+
+    @GameTest
+    public void usernameIfRenamedIsEmptyForUnknownUsernames(GameTestHelper helper) {
+        final var id = UUID.randomUUID();
+        rename(id, Component.literal("Renamed"));
+
+        helper.assertTrue(
+            PlayerNames.usernameIfRenamed(helper.getLevel().getServer(), id).isEmpty(),
+            "Shouldn't have a username"
+        );
         helper.succeed();
     }
 

@@ -4,13 +4,17 @@ import dev.seeruk.bundle.discord.config.CommandsConfig;
 import net.dv8tion.jda.api.entities.MessageEmbed;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.NameAndId;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
 
+import static dev.seeruk.bundle.core.testing.TestNames.rename;
 import static dev.seeruk.bundle.core.testing.TestPlayers.player;
 
 public class DiscordCommandsGameTest {
@@ -20,6 +24,9 @@ public class DiscordCommandsGameTest {
         new CommandsConfig.Command(true)
     );
 
+    // For players whose time online isn't known
+    private static final Function<ServerPlayer, Optional<Duration>> UNKNOWN = player -> Optional.empty();
+
     @GameTest
     public void playersAreListedAlphabeticallyWithAfkPlayersLast(GameTestHelper helper) {
         final var alex = named(helper, "alex");
@@ -27,20 +34,50 @@ public class DiscordCommandsGameTest {
         final var casey = named(helper, "casey");
 
         // Blake's AFK, so they're listed after Casey
-        final var embed = DiscordCommands.players(List.of(casey, blake, alex), 20, player -> player == blake);
+        final var embed = DiscordCommands.players(List.of(casey, blake, alex), 20, player -> player == blake, UNKNOWN);
+        final var lines = embed.getDescription().lines().toList();
 
         helper.assertValueEqual(embed.getTitle(), "3 of 20 players online", "title");
+        helper.assertValueEqual(lines.size(), 3, "lines");
+        helper.assertTrue(lines.get(0).contains(username(alex)), "Alex should be first: " + lines);
+        helper.assertTrue(lines.get(1).contains(username(casey)), "Casey should be second: " + lines);
+        helper.assertTrue(lines.get(2).contains(username(blake)), "Blake should be last, as AFK: " + lines);
+        helper.succeed();
+    }
+
+    @GameTest
+    public void playersShowsNameUsernameAfkAndTimeOnline(GameTestHelper helper) {
+        final var nicknamed = named(helper, "nicknamed");
+        rename(nicknamed.getUUID(), Component.literal("Nickname"));
+
+        final var embed = DiscordCommands.players(
+            List.of(nicknamed),
+            20,
+            player -> true,
+            player -> Optional.of(Duration.ofHours(2).plusMinutes(5))
+        );
+
         helper.assertValueEqual(
             embed.getDescription(),
-            String.join("\n", "- " + name(alex), "- " + name(casey), "- " + name(blake) + " [AFK]"),
+            "- **Nickname** (" + username(nicknamed) + ") [AFK] · 2 hours, 5 minutes",
             "players"
         );
         helper.succeed();
     }
 
     @GameTest
+    public void playersShowsOnlyTheNameWithoutUsernameAfkOrTimeOnline(GameTestHelper helper) {
+        final var plain = named(helper, "plain");
+
+        final var embed = DiscordCommands.players(List.of(plain), 20, player -> false, UNKNOWN);
+
+        helper.assertValueEqual(embed.getDescription(), "- **" + username(plain) + "**", "players");
+        helper.succeed();
+    }
+
+    @GameTest
     public void playersSaysWhenNobodyIsOnline(GameTestHelper helper) {
-        final var embed = DiscordCommands.players(List.of(), 20, player -> false);
+        final var embed = DiscordCommands.players(List.of(), 20, player -> false, UNKNOWN);
 
         helper.assertValueEqual(embed.getTitle(), "0 of 20 players online", "title");
         helper.assertValueEqual(embed.getDescription(), "Nobody's online", "players");
@@ -104,8 +141,9 @@ public class DiscordCommandsGameTest {
         return player(helper, new NameAndId(UUID.randomUUID(), unique));
     }
 
-    private static String name(ServerPlayer player) {
-        return player.getDisplayName().getString().replace("_", "\\_");
+    // The player's username, as it's escaped in Discord's Markdown
+    private static String username(ServerPlayer player) {
+        return player.getGameProfile().name().replace("_", "\\_");
     }
 
     private static String field(MessageEmbed embed, String name) {
