@@ -7,11 +7,7 @@ A bundle of my Minecraft mods for the Fabric mod loader.
 - Keep a world-scoped record of player usernames so Leaders and Digest can look up
   [offline scoreboard stats](seers-core/README.md#offline-scoreboard-stats) after the Vanilla
   profile cache forgets a player.
-- Move the player-facing messages in Nicks, Item Text, PropSwap, and Disposal into their configs,
-  like Digest's and Leaders', so they can be reworded or translated. That's command results and
-  refusals, Item Text's lore dialog, PropSwap's swap messages, and Disposal's title.
 - An admin shops mod? Based on the logic used in Digest for custom villagers.
-- More timing logs
 
 ## Benchmarks
 
