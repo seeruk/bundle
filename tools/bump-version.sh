@@ -94,6 +94,20 @@ name_unreleased() {
     printf '%s\n' "$updated" > "$changelog"
 }
 
+# Fails if a Seer's mod the mod uses is at a -SNAPSHOT, and isn't among the mods being released,
+# as a release's ranges can't name a -SNAPSHOT
+check_mods_used_released() {
+    local mod=$1
+    shift
+    local used version
+    for used in $(mods_used_by "$mod"); do
+        version=$(mod_version "$used")
+        if [[ $version == *-SNAPSHOT && " $* " != *" $used "* ]]; then
+            fail "$mod uses $used, which is at $version, so release them together (e.g. tools/bump-version.sh release $used $mod)"
+        fi
+    done
+}
+
 [[ $# -ge 2 ]] || usage
 part=$1
 shift
@@ -113,8 +127,9 @@ for mod in "$@"; do
     if [[ $part != release && $current != *-SNAPSHOT && -z $(released_for "$mod") ]]; then
         fail "$mod $current isn't released yet, so wait for its release, then run git fetch --tags"
     fi
-    if [[ $part == release ]] && ! lists_unreleased "$changelog"; then
-        fail "$mod's CHANGELOG.md lists no unreleased changes"
+    if [[ $part == release ]]; then
+        lists_unreleased "$changelog" || fail "$mod's CHANGELOG.md lists no unreleased changes"
+        check_mods_used_released "$mod" "$@"
     fi
 done
 

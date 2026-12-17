@@ -1,4 +1,4 @@
-# Functions for reading mods' versions and release tags, to be sourced.
+# Functions for reading mods' versions, their release tags, and the mods they use, to be sourced.
 
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 properties="$root/gradle.properties"
@@ -11,6 +11,32 @@ mods() {
 # Prints a mod's version, without the Minecraft version, e.g. 0.2.0-SNAPSHOT
 mod_version() {
     sed -n "s/^version\.$1=//p" "$properties"
+}
+
+# Prints a mod's version as it was at the given tag, e.g. 0.2.0
+mod_version_at() {
+    local tag=$1 mod=$2
+    git -C "$root" show "$tag:gradle.properties" | sed -n "s/^version\.$mod=//p"
+}
+
+# Prints the first version that may break what was built against the given one, e.g. 0.3.0 for
+# 0.2.4, or 2.0.0 for 1.3.0, as a minor version can break things until 1.0.0. It must match the
+# build's `nextBreaking`, which fills in the ranges between mods.
+next_breaking() {
+    local major minor
+    IFS=. read -r major minor _ <<< "${1%-SNAPSHOT}"
+    if [[ $major -eq 0 ]]; then
+        echo "0.$((minor + 1)).0"
+        return
+    fi
+    echo "$((major + 1)).0.0"
+}
+
+# Prints the other Seer's mods a mod depends on, or works with but doesn't need, from the ranges in
+# its fabric.mod.json
+mods_used_by() {
+    jq -r '[.depends, .breaks] | map(keys? // []) | add | unique[] | select(startswith("seers-"))' \
+        "$root/$1/src/main/resources/fabric.mod.json"
 }
 
 # Prints the Minecraft version every mod is built for, e.g. 26.4

@@ -1,8 +1,10 @@
 name: CI
 
 on:
+  # main, and the branches for older Minecraft versions (e.g. 26.3). Other branches are built by
+  # their pull requests.
   push:
-    branches: ["**"]
+    branches: ["main", "[0-9]+.[0-9]+", "[0-9]+.[0-9]+.[0-9]+"]
   pull_request:
 
 permissions:
