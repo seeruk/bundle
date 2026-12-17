@@ -89,13 +89,19 @@ abstract class ScaffoldMod : DefaultTask() {
         // Create a new README for the mod, to be filled in.
         target.resolve("README.md").writeText("# Seer's $name\n\nTODO\n")
 
-        // Append the new module to the bundle.modules list so it's included in the build
+        val mod = "seers-$modId"
         val propsFile = root.resolve("gradle.properties")
-        val propsText = propsFile.readText()
+        val withModule = addModule(propsFile.readText(), mod)
+        propsFile.writeText(addVersion(withModule, mod))
 
+        logger.lifecycle("$name created under $mod/")
+    }
+
+    // Adds the mod to the `bundle.modules` list, so it's included in the build
+    private fun addModule(propsText: String, mod: String): String {
         val modulesPattern = Regex("""(?m)^bundle\.modules=(?:.*\\\r?\n)*.*$""")
         val modulesMatch = modulesPattern.find(propsText)
-            ?: throw GradleException("Couldn't find bundle.modules in $propsFile")
+            ?: throw GradleException("Couldn't find bundle.modules in gradle.properties")
 
         val modules = modulesMatch.value
             .substringAfter("=")
@@ -104,16 +110,26 @@ abstract class ScaffoldMod : DefaultTask() {
             .split(",")
             .map(String::trim)
             .filter(String::isNotEmpty)
-            .plus("seers-$modId")
+            .plus(mod)
             .distinct()
             .sorted()
 
         val updated = modules.joinToString(",\\\n  ", prefix = "bundle.modules=\\\n  ")
+        return propsText.replaceRange(modulesMatch.range, updated)
+    }
 
-        propsFile.writeText(
-            propsText.replaceRange(modulesMatch.range, updated)
-        )
+    // Adds the mod's first version to the other mods' versions
+    private fun addVersion(propsText: String, mod: String): String {
+        val versionsPattern = Regex("""(?m)^(?:version\.seers-[^=\r\n]+=.*\r?\n)+""")
+        val versionsMatch = versionsPattern.find(propsText)
+            ?: throw GradleException("Couldn't find the mods' versions in gradle.properties")
 
-        logger.lifecycle("$name created under seers-$modId/")
+        val versions = versionsMatch.value
+            .lines()
+            .filter(String::isNotEmpty)
+            .plus("version.$mod=0.1.0-SNAPSHOT")
+            .sortedBy { it.substringBefore("=") }
+
+        return propsText.replaceRange(versionsMatch.range, versions.joinToString("\n", postfix = "\n"))
     }
 }

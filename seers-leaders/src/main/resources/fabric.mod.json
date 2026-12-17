@@ -26,8 +26,8 @@
         "minecraft": "~26.4",
         "fabricloader": ">=0.20.1",
         "fabric-api": ">=${fabricApiVersion}",
-        "seers-core": "${version}",
-        "seers-text": "${version}"
+        "seers-core": ">=${versions['seers-core']} <${nextBreaking['seers-core']}",
+        "seers-text": ">=${versions['seers-text']} <${nextBreaking['seers-text']}"
     },
     "suggests": {
         "seers-chat": "*",
@@ -35,8 +35,8 @@
         "seers-nicks": "*"
     },
     "breaks": {
-        "seers-chat": ["<${version}", ">${version}"],
-        "seers-digest": ["<${version}", ">${version}"],
-        "seers-nicks": ["<${version}", ">${version}"]
+        "seers-chat": ["<${versions['seers-chat']}", ">=${nextBreaking['seers-chat']}"],
+        "seers-digest": ["<${versions['seers-digest']}", ">=${nextBreaking['seers-digest']}"],
+        "seers-nicks": ["<${versions['seers-nicks']}", ">=${nextBreaking['seers-nicks']}"]
     }
 }

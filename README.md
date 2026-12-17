@@ -26,6 +26,23 @@ every mod's with `./gradlew benchmark`, e.g.:
 Each result is shown with the last run's, from the mod's `build/benchmarks` folder, so the effect
 of a change shows straight away.
 
+## Releases
+
+Each mod has its own version, and is released on its own, on the [releases page][releases], with
+its changes listed in its `CHANGELOG.md`. Its jar is built by the release workflow, from the
+commit the release's tag (e.g. `seers-core/0.2.0+26.4`) points at, with an attestation saying so,
+which can be checked via the GitHub CLI like so:
+
+```bash
+gh attestation verify seers-core-0.2.0+26.4.jar --repo seeruk/bundle \
+  --signer-workflow seeruk/bundle/.github/workflows/release.yml
+```
+
+To release mods, run `tools/bump-version.sh release <mod>...`, then commit and push. Each mod at a
+released version with no tag yet is then built, tagged, and released.
+
 ## License
 
 Mozilla Public License 2.0 (MPL 2.0)
+
+[releases]: https://github.com/seeruk/bundle/releases

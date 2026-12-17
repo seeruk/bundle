@@ -1,0 +1,136 @@
+# Releases each mod that's at a released version with no tag yet on GitHub, tagging the pushed
+# commit, with an attestation that its jar was built by this workflow, from that commit. Every mod
+# due is built and checked before any is released, then each after the mods it depends on.
+name: Release
+
+on:
+  push:
+    # main, and the branches for older Minecraft versions (e.g. 26.3)
+    branches: ["main", "[0-9]+.[0-9]+", "[0-9]+.[0-9]+.[0-9]+"]
+
+permissions: {}
+
+# One release run at a time per branch, so two can't release the same mod. A push's run waits for
+# the one in progress, and replaces any run already waiting, as the newer run releases every mod
+# still due at its commit.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      mods: ${{ steps.pending.outputs.mods }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Every tag, for finding the mods with no release
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Find the mods due for release
+        id: pending
+        shell: bash
+        run: |
+          mods=$(tools/pending-releases.sh | xargs)
+          echo "mods=$mods" >> "$GITHUB_OUTPUT"
+
+  release:
+    needs: plan
+    if: needs.plan.outputs.mods != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # Creates the tags and releases
+      id-token: write # Signs the attestations
+      attestations: write # Stores the attestations
+    env:
+      MODS: ${{ needs.plan.outputs.mods }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Every tag, for checking mods' versions against their releases
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: ./.github/actions/build
+        with:
+          cache-disabled: true
+
+      # Writes each mod's release notes, from its changelog, to `notes/<mod>.md`, and lists its jar.
+      # Fails if a jar is built against a -SNAPSHOT of another mod, which isn't released, or if a
+      # changelog has no section for the mod's version.
+      - name: Check the jars and changelogs
+        id: jars
+        shell: bash
+        run: |
+          source tools/versions.sh
+          mkdir notes
+          jars=()
+          for mod in $MODS; do
+            version=$(mod_version "$mod")
+            jar=$(mod_jar "$mod")
+            manifest=$(unzip -p "$jar" fabric.mod.json)
+            if grep -q SNAPSHOT <<< "$manifest"; then
+              echo "::error::$jar is built against a -SNAPSHOT of another mod"
+              exit 1
+            fi
+
+            awk -v heading="## $version" '/^## / { listing = ($0 == heading); next } listing' \
+              "$mod/CHANGELOG.md" > "notes/$mod.md"
+            if [[ -z $(tr -d '[:space:]' < "notes/$mod.md") ]]; then
+              echo "::error::$mod's CHANGELOG.md has no changes for $version"
+              exit 1
+            fi
+            jars+=("$jar")
+          done
+
+          {
+            echo "jars<<EOF"
+            printf '%s\n' "${jars[@]}"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: ${{ steps.jars.outputs.jars }}
+
+      - name: Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          source tools/versions.sh
+          for mod in $MODS; do
+            version=$(mod_version "$mod")
+            tag=$(release_tag "$mod")
+            jar=$(mod_jar "$mod")
+
+            # Released by an earlier attempt of this run, which failed after releasing it
+            if gh release view "$tag" > /dev/null 2>&1; then
+              echo "Already released $tag"
+              continue
+            fi
+
+            name=$(unzip -p "$jar" fabric.mod.json | jq -r .name)
+
+            cat >> "notes/$mod.md" <<EOF
+
+          ---
+
+          To check the jar was built by this repository's release workflow, from the commit this
+          release's tag points at:
+
+          \`\`\`bash
+          gh attestation verify $(basename "$jar") --repo $GITHUB_REPOSITORY \\
+            --signer-workflow $GITHUB_REPOSITORY/.github/workflows/release.yml
+          \`\`\`
+          EOF
+
+            # No release is marked as the latest, as each is for one mod
+            gh release create "$tag" "$jar" --target "$GITHUB_SHA" --notes-file "notes/$mod.md" \
+              --title "$name $version for Minecraft $(minecraft_version)" --latest=false
+            echo "Released $tag"
+          done

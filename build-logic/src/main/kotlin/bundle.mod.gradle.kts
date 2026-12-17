@@ -11,7 +11,14 @@ plugins {
 val libs = the<LibrariesForLibs>()
 val javaVersion = libs.versions.java.get().toInt()
 
+// Every mod's version, from its `version.<mod>` in the root gradle.properties, whether it's in the
+// build or not
+val modVersions = providers.gradlePropertiesPrefixedBy("version.").get()
+    .mapKeys { (key, _) -> key.removePrefix("version.") }
+
 group = "dev.seeruk.bundle"
+version = modVersions[project.name]?.let { "$it+${libs.versions.minecraft.get()}" }
+    ?: throw GradleException("${project.name} needs a version.${project.name} in the root gradle.properties")
 
 repositories {
     maven("https://maven.nucleoid.xyz/") { name = "Nucleoid" }
@@ -139,18 +146,31 @@ tasks.withType<JavaCompile>().configureEach {
     options.release = javaVersion
 }
 
-// Fill in the mod's version in its fabric.mod.json, and the versions of the libraries it's built
-// against.
+// The first version that may break what was built against the given one, e.g. 0.3.0 for 0.2.4, or
+// 2.0.0 for 1.3.0, as a minor version can break things until 1.0.0
+fun nextBreaking(version: String): String {
+    val (major, minor) = version.split(".").map { it.takeWhile(Char::isDigit).toInt() }
+    if (major == 0) {
+        return "0.${minor + 1}.0"
+    }
+    return "${major + 1}.0.0"
+}
+
+// Fill in the mod's version in its fabric.mod.json, the versions of the libraries it's built
+// against, and each mod's version, with the first version of that mod that may break what's built
+// against it (`versions` and `nextBreaking`, by mod ID).
 tasks.withType<ProcessResources>().configureEach {
-    val versions = mapOf(
+    val placeholders = mapOf(
         "version" to project.version.toString(),
+        "versions" to modVersions,
+        "nextBreaking" to modVersions.mapValues { (_, version) -> nextBreaking(version) },
         "fabricApiVersion" to libs.versions.fabric.api.get(),
         "placeholderApiVersion" to libs.versions.placeholder.api.get(),
     )
-    inputs.properties(versions)
+    inputs.properties(placeholders)
 
     filesMatching("fabric.mod.json") {
-        expand(versions)
+        expand(placeholders)
     }
 }
 

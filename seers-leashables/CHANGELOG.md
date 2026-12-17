@@ -1,0 +1,13 @@
+# Changelog
+
+## Unreleased
+
+### Upgrading
+
+- From this version, each of Seer's mods has its own version, and is only released when it
+  changes, rather than with every other mod.
+
+## 0.1.7
+
+- A new mod, for putting more mobs on leads. For now, that's villagers. It's server-side. See its
+  README for more.

@@ -29,8 +29,8 @@
         "minecraft": "~26.4",
         "fabricloader": ">=0.20.1",
         "fabric-api": ">=${fabricApiVersion}",
-        "seers-core": "${version}",
-        "seers-text": "${version}",
+        "seers-core": ">=${versions['seers-core']} <${nextBreaking['seers-core']}",
+        "seers-text": ">=${versions['seers-text']} <${nextBreaking['seers-text']}",
         "common-protection-api": "*"
     }
 }

@@ -1,74 +1,140 @@
 #!/usr/bin/env bash
-# Bumps every mod's version in gradle.properties to the next major, minor, or patch version, as a
-# -SNAPSHOT. It also starts an Unreleased section, saying there are no changes yet, at the top of
-# CHANGELOG.md if it has none.
+# Bumps each given mod's version in gradle.properties to the next major, minor, or patch version,
+# as a -SNAPSHOT. It also starts an Unreleased section, saying there are no changes yet, at the top
+# of the mod's CHANGELOG.md if it has none.
 #
 # A -SNAPSHOT is only moved up to that kind of version, so no version is skipped, e.g. "minor" makes
 # 0.1.7-SNAPSHOT into 0.2.0-SNAPSHOT, but "patch" leaves it as it is.
 #
-# Usage: tools/bump-version.sh major|minor|patch
+# "release" drops the -SNAPSHOT instead, and names the Unreleased section after the version.
+#
+# Usage: tools/bump-version.sh major|minor|patch|release <mod>...
 set -euo pipefail
 
+source "$(dirname "$0")/versions.sh"
+
 usage() {
-    echo "Usage: $0 major|minor|patch" >&2
+    echo "Usage: $0 major|minor|patch|release <mod>..." >&2
     exit 1
 }
 
-[[ $# -eq 1 ]] || usage
-part=$1
-
-root=$(cd "$(dirname "$0")/.." && pwd)
-properties="$root/gradle.properties"
-changelog="$root/CHANGELOG.md"
-
-current=$(sed -n 's/^version=//p' "$properties")
-if [[ ! $current =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)(-SNAPSHOT)?\+(.+)$ ]]; then
-    echo "Can't read the version in gradle.properties: $current" >&2
+fail() {
+    echo "$1" >&2
     exit 1
-fi
-major=${BASH_REMATCH[1]}
-minor=${BASH_REMATCH[2]}
-patch=${BASH_REMATCH[3]}
-snapshot=${BASH_REMATCH[4]}
-minecraft=${BASH_REMATCH[5]}
+}
 
-case $part in
-    major)
-        if [[ -z $snapshot || $minor -ne 0 || $patch -ne 0 ]]; then
-            major=$((major + 1))
-            minor=0
-            patch=0
-        fi
-        ;;
-    minor)
-        if [[ -z $snapshot || $patch -ne 0 ]]; then
-            minor=$((minor + 1))
-            patch=0
-        fi
-        ;;
-    patch)
-        if [[ -z $snapshot ]]; then
-            patch=$((patch + 1))
-        fi
-        ;;
-    *)
-        usage
-        ;;
-esac
+# Prints the version after the given one, for the given part (e.g. minor)
+next_version() {
+    local part=$1 current=$2
+    if [[ ! $current =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)(-SNAPSHOT)?$ ]]; then
+        fail "Can't read the version: $current"
+    fi
+    local major=${BASH_REMATCH[1]}
+    local minor=${BASH_REMATCH[2]}
+    local patch=${BASH_REMATCH[3]}
+    local snapshot=${BASH_REMATCH[4]}
 
-next="$major.$minor.$patch-SNAPSHOT+$minecraft"
-if [[ $next == "$current" ]]; then
-    echo "$current is already the next $part version"
-    exit 0
-fi
+    case $part in
+        major)
+            if [[ -z $snapshot || $minor -ne 0 || $patch -ne 0 ]]; then
+                major=$((major + 1))
+                minor=0
+                patch=0
+            fi
+            echo "$major.$minor.$patch-SNAPSHOT"
+            ;;
+        minor)
+            if [[ -z $snapshot || $patch -ne 0 ]]; then
+                minor=$((minor + 1))
+                patch=0
+            fi
+            echo "$major.$minor.$patch-SNAPSHOT"
+            ;;
+        patch)
+            if [[ -z $snapshot ]]; then
+                patch=$((patch + 1))
+            fi
+            echo "$major.$minor.$patch-SNAPSHOT"
+            ;;
+        release)
+            echo "$major.$minor.$patch"
+            ;;
+    esac
+}
 
-updated=$(sed "s/^version=.*/version=$next/" "$properties")
-printf '%s\n' "$updated" > "$properties"
+# Starts an Unreleased section at the top of the changelog, if it has none
+start_unreleased() {
+    local changelog=$1
+    if [[ $(grep -m 1 '^## ' "$changelog" || true) == "## Unreleased" ]]; then
+        return
+    fi
 
-if [[ $(grep -m 1 '^## ' "$changelog") != "## Unreleased" ]]; then
-    section='## Unreleased\n\nNo changes yet.\n'
-    updated=$(awk -v section="$section" '!started && /^## / { print section; started = 1 } { print }' "$changelog")
+    local section='## Unreleased\n\nNo changes yet.\n'
+    local updated
+    updated=$(awk -v section="$section" '
+        !started && /^## / { print section; started = 1 }
+        { print }
+        END { if (!started) print "\n" section }
+    ' "$changelog")
     printf '%s\n' "$updated" > "$changelog"
-fi
+}
 
-echo "$current -> $next"
+# Succeeds if the changelog's Unreleased section lists any changes
+lists_unreleased() {
+    local unreleased
+    unreleased=$(awk '/^## / { listing = ($0 == "## Unreleased"); next } listing' "$1")
+    [[ -n $unreleased && $unreleased != *"No changes yet."* ]]
+}
+
+# Names the changelog's Unreleased section after the version
+name_unreleased() {
+    local changelog=$1 version=$2
+    local updated
+    updated=$(sed "s/^## Unreleased$/## $version/" "$changelog")
+    printf '%s\n' "$updated" > "$changelog"
+}
+
+[[ $# -ge 2 ]] || usage
+part=$1
+shift
+[[ $part =~ ^(major|minor|patch|release)$ ]] || usage
+
+# Every mod is checked before any is changed, so a mistake leaves them all as they were
+for mod in "$@"; do
+    current=$(mod_version "$mod")
+    [[ -n $current ]] || fail "$mod has no version in gradle.properties"
+    changelog="$root/$mod/CHANGELOG.md"
+    [[ -f $changelog ]] || fail "$mod has no CHANGELOG.md"
+
+    if [[ $part == release && $current != *-SNAPSHOT ]]; then
+        fail "$mod is already released, at $current"
+    fi
+    # A version moved past before it's released for any Minecraft version would never be released
+    if [[ $part != release && $current != *-SNAPSHOT && -z $(released_for "$mod") ]]; then
+        fail "$mod $current isn't released yet, so wait for its release, then run git fetch --tags"
+    fi
+    if [[ $part == release ]] && ! lists_unreleased "$changelog"; then
+        fail "$mod's CHANGELOG.md lists no unreleased changes"
+    fi
+done
+
+for mod in "$@"; do
+    current=$(mod_version "$mod")
+    changelog="$root/$mod/CHANGELOG.md"
+    next=$(next_version "$part" "$current")
+    if [[ $next == "$current" ]]; then
+        echo "$mod: $current is already the next $part version"
+        continue
+    fi
+
+    if [[ $part == release ]]; then
+        name_unreleased "$changelog" "$next"
+    else
+        start_unreleased "$changelog"
+    fi
+
+    updated=$(sed "s/^version\.$mod=.*/version.$mod=$next/" "$properties")
+    printf '%s\n' "$updated" > "$properties"
+
+    echo "$mod: $current -> $next"
+done
