@@ -18,4 +18,4 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: ./.github/actions/build
+      - uses: ./.github/actions/build-mods

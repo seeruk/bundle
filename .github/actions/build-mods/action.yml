@@ -1,0 +1,30 @@
+name: Build
+description: Checks mods' versions, then builds every mod and runs its tests, GameTests included
+
+inputs:
+  cache-disabled:
+    description: Whether to build without Gradle's cache, so nothing from an earlier build is used
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      with:
+        distribution: temurin
+        java-version: 25
+
+    # The basic cache is open source, where the default is a commercial library
+    - uses: gradle/actions/setup-gradle@d9d69bd53b82c40a04b07db222e699e178d0a04e # v6.5.0
+      with:
+        cache-provider: basic
+        cache-disabled: ${{ inputs.cache-disabled }}
+
+    - name: Check versions
+      shell: bash
+      run: tools/check-versions.sh
+
+    # Client GameTests are left out, as they need a display
+    - name: Build and test
+      shell: bash
+      run: ./gradlew build runGameTest
