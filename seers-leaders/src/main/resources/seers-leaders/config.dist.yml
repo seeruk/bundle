@@ -202,7 +202,7 @@ categories:
   empty_description: "Nobody yet"
   item: minecraft:experience_bottle
 
-# The same as some of the above, but only counting this month, so newer players can top them too.
+# The same as the above, but only counting this month, so newer players can top them too.
 - id: monthly_miner
   title: Miner of the Month
   period: monthly
@@ -247,3 +247,98 @@ categories:
   previous_description: "<yellow>Last month:</yellow> ${player}"
   announce_changes: false
   item: minecraft:iron_sword
+
+- id: monthly_farmer
+  title: Farmer of the Month
+  period: monthly
+  stats:
+  - "minecraft.custom:minecraft.animals_bred"
+  - "minecraft.mined:minecraft.wheat"
+  - "minecraft.mined:minecraft.carrots"
+  - "minecraft.mined:minecraft.potatoes"
+  - "minecraft.mined:minecraft.beetroots"
+  - "minecraft.mined:minecraft.nether_wart"
+  - "minecraft.mined:minecraft.melon"
+  - "minecraft.mined:minecraft.pumpkin"
+  - "minecraft.mined:minecraft.sugar_cane"
+  - "minecraft.mined:minecraft.cocoa"
+  unit: count
+  name: "<gold>${category}</gold> <yellow>#${rank}</yellow>"
+  description: "${player} <yellow>- ${value} crops and animals</yellow>"
+  empty_name: "<gold>${category}</gold> <yellow>#${rank}</yellow>"
+  empty_description: "Nobody yet"
+  previous_description: "<yellow>Last month:</yellow> ${player}"
+  announce_changes: false
+  item: minecraft:iron_hoe
+
+- id: monthly_trader
+  title: Trader of the Month
+  period: monthly
+  stats:
+  - "minecraft.custom:minecraft.traded_with_villager"
+  unit: count
+  name: "<gold>${category}</gold> <yellow>#${rank}</yellow>"
+  description: "${player} <yellow>- ${value} trades</yellow>"
+  empty_name: "<gold>${category}</gold> <yellow>#${rank}</yellow>"
+  empty_description: "Nobody yet"
+  previous_description: "<yellow>Last month:</yellow> ${player}"
+  announce_changes: false
+  item: minecraft:emerald
+
+- id: monthly_angler
+  title: Angler of the Month
+  period: monthly
+  stats:
+  - "minecraft.custom:minecraft.fish_caught"
+  unit: count
+  name: "<gold>${category}</gold> <yellow>#${rank}</yellow>"
+  description: "${player} <yellow>- ${value} fish caught</yellow>"
+  empty_name: "<gold>${category}</gold> <yellow>#${rank}</yellow>"
+  empty_description: "Nobody yet"
+  previous_description: "<yellow>Last month:</yellow> ${player}"
+  announce_changes: false
+  item: minecraft:fishing_rod
+
+- id: monthly_veteran
+  title: Veteran of the Month
+  period: monthly
+  stats:
+  - "minecraft.custom:minecraft.play_time"
+  unit: duration
+  name: "<gold>${category}</gold> <yellow>#${rank}</yellow>"
+  description: "${player} <yellow>- ${value} hours played</yellow>"
+  empty_name: "<gold>${category}</gold> <yellow>#${rank}</yellow>"
+  empty_description: "Nobody yet"
+  previous_description: "<yellow>Last month:</yellow> ${player}"
+  announce_changes: false
+  item: minecraft:clock
+
+# Needs Seer's Chat.
+- id: monthly_socialite
+  title: Socialite of the Month
+  period: monthly
+  stats:
+  - "scoreboard:seers_chat.messages_sent"
+  unit: count
+  name: "<gold>${category}</gold> <yellow>#${rank}</yellow>"
+  description: "${player} <yellow>- ${value} messages sent</yellow>"
+  empty_name: "<gold>${category}</gold> <yellow>#${rank}</yellow>"
+  empty_description: "Nobody yet"
+  previous_description: "<yellow>Last month:</yellow> ${player}"
+  announce_changes: false
+  item: minecraft:writable_book
+
+# Needs Seer's Digest.
+- id: monthly_xp_collector
+  title: XP Collector of the Month
+  period: monthly
+  stats:
+  - "scoreboard:seers_digest.xp_picked_up"
+  unit: count
+  name: "<gold>${category}</gold> <yellow>#${rank}</yellow>"
+  description: "${player} <yellow>- ${value} XP picked up</yellow>"
+  empty_name: "<gold>${category}</gold> <yellow>#${rank}</yellow>"
+  empty_description: "Nobody yet"
+  previous_description: "<yellow>Last month:</yellow> ${player}"
+  announce_changes: false
+  item: minecraft:experience_bottle

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Changes
+
+- The default config has a monthly version of every category, not only Miner, Explorer, and Slayer.
+
 ## 0.2.0
 
 ### Upgrading
