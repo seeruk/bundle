@@ -11,6 +11,10 @@ Shared core library mod for my mods.
   namespaced alias, ensuring commands remain accessible even if another mod takes the original name.
 - **Player Events**: Events for things Vanilla and Fabric don't have events for: an advancement's
   announcement, and a player's death message, each fired only when the game shows it in chat.
+- **Player Client Events**: Events for what players' clients say they've done (a tick ending, a
+  slot clicked, or a menu closing), which Vanilla and Fabric don't have events for.
+- **Client Corrections**: Puts right what a player's client shows when it's guessed wrong about what
+  the server did (e.g. undoing an item use the server refused).
 - **Stat Events**: An event for players' stats going down (a Vanilla stat or score set lower, or a
   score removed), with what each was before and after, which Vanilla doesn't say.
 - **Work Events**: An event for the work mods do regularly (e.g. a check every second), with how

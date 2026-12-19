@@ -1,7 +1,9 @@
 package dev.seeruk.bundle.leaders;
 
+import dev.seeruk.bundle.core.api.PlayerClientEvents;
 import dev.seeruk.bundle.core.api.StatEvents;
 import dev.seeruk.bundle.core.config.ModConfig;
+import dev.seeruk.bundle.core.player.ClientCorrections;
 import dev.seeruk.bundle.core.stats.AllPlayerStats;
 import dev.seeruk.bundle.core.tick.RetriedWork;
 import dev.seeruk.bundle.leaders.LeadersConfig.Category;
@@ -12,6 +14,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
+import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.SharedConstants;
 import net.minecraft.resources.Identifier;
@@ -66,9 +69,19 @@ public class SeersLeaders implements ModInitializer {
         LeaderMannequins.init();
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> LeaderMannequins.track(entity, config));
         ServerEntityEvents.ENTITY_UNLOAD.register((entity, level) -> LeaderMannequins.untrack(entity));
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> LeaderMannequins.clear());
+
+        // Stops one click using a leader mannequin and an item. Vanilla clients don't know leader
+        // mannequins can be used, so after using one, they go on to use the item in that hand too
+        // (e.g. throwing an ender pearl). The click's remembered before the board's shown, as
+        // showing it claims the use, so later handlers aren't called.
+        UseEntityCallback.EVENT.register((player, level, hand, entity, hit) ->
+            rememberClickIfLeaderMannequin(player, entity));
+        UseItemCallback.EVENT.register((player, level, hand) -> refuseItemUseAfterLeaderMannequin(player));
+        PlayerClientEvents.TICK_ENDED.register(LeaderMannequins::forgetClick);
+
         UseEntityCallback.EVENT.register((player, level, hand, entity, hit) ->
             showBoardIfLeaderMannequin(player, hand, entity, config));
-        ServerLifecycleEvents.SERVER_STOPPED.register(server -> LeaderMannequins.clear());
 
         LOGGER.info("Initialized");
     }
@@ -96,6 +109,25 @@ public class SeersLeaders implements ModInitializer {
         // Claimed even when nothing's shown (e.g. for the off hand, or a category that's not in the
         // config), so Vanilla's own use (e.g. of a name tag) never applies to a leader mannequin
         return InteractionResult.SUCCESS;
+    }
+
+    private static InteractionResult rememberClickIfLeaderMannequin(Player player, Entity entity) {
+        if (player instanceof ServerPlayer serverPlayer && LeaderMannequins.seat(entity).isPresent()) {
+            LeaderMannequins.rememberClick(serverPlayer);
+        }
+        return InteractionResult.PASS;
+    }
+
+    private static InteractionResult refuseItemUseAfterLeaderMannequin(Player player) {
+        if (!(player instanceof ServerPlayer serverPlayer)) {
+            return InteractionResult.PASS;
+        }
+        if (!LeaderMannequins.clickUsedLeaderMannequin(serverPlayer)) {
+            return InteractionResult.PASS;
+        }
+
+        ClientCorrections.undoItemUse(serverPlayer);
+        return InteractionResult.FAIL;
     }
 
     // Shows the category's board for a click, but not again while the use key's held, so the

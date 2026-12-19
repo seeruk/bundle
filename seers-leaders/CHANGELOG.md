@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Upgrading
+
+- It needs at least Seer's Core 0.2.1.
+
+### Changes
+
+- Right-clicking a leader mannequin no longer uses the item in your hand too (e.g. throwing an ender
+  pearl, or eating). Players might see it used for a moment, but it isn't really.
+
 ## 0.3.0
 
 ### Changes

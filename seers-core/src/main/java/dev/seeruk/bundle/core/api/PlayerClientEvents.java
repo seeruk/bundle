@@ -1,4 +1,4 @@
-package dev.seeruk.bundle.shulkers;
+package dev.seeruk.bundle.core.api;
 
 import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.EventFactory;
@@ -7,7 +7,7 @@ import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 
 /**
- * Events about what players' clients say they've done, fired on the server from this mod's mixins.
+ * Events about what players' clients say they've done, fired on the server.
  */
 public final class PlayerClientEvents {
     /**

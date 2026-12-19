@@ -1,6 +1,6 @@
-package dev.seeruk.bundle.shulkers.mixin;
+package dev.seeruk.bundle.core.mixin;
 
-import dev.seeruk.bundle.shulkers.PlayerClientEvents;
+import dev.seeruk.bundle.core.api.PlayerClientEvents;
 import net.minecraft.network.protocol.game.ServerboundClientTickEndPacket;
 import net.minecraft.network.protocol.game.ServerboundContainerClickPacket;
 import net.minecraft.network.protocol.game.ServerboundContainerClosePacket;
@@ -21,7 +21,7 @@ abstract class ServerGamePacketListenerImplMixin {
     public ServerPlayer player;
 
     @Inject(method = "handleClientTickEnd", at = @At("TAIL"))
-    private void shulkers$clientTickEnded(ServerboundClientTickEndPacket packet, CallbackInfo ci) {
+    private void core$clientTickEnded(ServerboundClientTickEndPacket packet, CallbackInfo ci) {
         PlayerClientEvents.TICK_ENDED.invoker().onTickEnded(player);
     }
 
@@ -35,7 +35,7 @@ abstract class ServerGamePacketListenerImplMixin {
         ),
         cancellable = true
     )
-    private void shulkers$slotClicked(ServerboundContainerClickPacket packet, CallbackInfo ci) {
+    private void core$slotClicked(ServerboundContainerClickPacket packet, CallbackInfo ci) {
         // Clicks outside of the screen have a negative slot
         if (packet.slotNum() < 0) {
             return;
@@ -52,7 +52,7 @@ abstract class ServerGamePacketListenerImplMixin {
         method = "handleContainerClose",
         at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerPlayer;doCloseContainer()V")
     )
-    private void shulkers$menuClosing(ServerboundContainerClosePacket packet, CallbackInfo ci) {
+    private void core$menuClosing(ServerboundContainerClosePacket packet, CallbackInfo ci) {
         PlayerClientEvents.MENU_CLOSING.invoker().onMenuClosing(player, packet.getContainerId());
     }
 }

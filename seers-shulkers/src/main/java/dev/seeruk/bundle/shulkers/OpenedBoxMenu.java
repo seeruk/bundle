@@ -1,5 +1,6 @@
 package dev.seeruk.bundle.shulkers;
 
+import dev.seeruk.bundle.core.player.ClientCorrections;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;

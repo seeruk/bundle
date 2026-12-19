@@ -1,6 +1,8 @@
 package dev.seeruk.bundle.shulkers;
 
+import dev.seeruk.bundle.core.api.PlayerClientEvents;
 import dev.seeruk.bundle.core.config.ModConfig;
+import dev.seeruk.bundle.core.player.ClientCorrections;
 import dev.seeruk.bundle.shulkers.network.GoBackPayload;
 import dev.seeruk.bundle.shulkers.network.OpenBoxPayload;
 import dev.seeruk.bundle.shulkers.network.ShulkersNetworking;

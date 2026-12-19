@@ -79,6 +79,10 @@ by default), and their own rank and total if they're ranked lower. Anyone can al
 `/leaders top <category>` to see the same, without a mannequin nearby. Each player's line uses the
 category's `description`, the same as its mannequins, unless it has a `board_description`.
 
+Right-clicking a leader mannequin never uses the item in either hand too (e.g. an ender pearl).
+Players might see it being used for a moment, as their game doesn't know that leader mannequins can
+be used, but it isn't really being used.
+
 ### Config
 
 Settings live in `config/seers-leaders/config.yml` (see `config.dist.yml` next to it for every

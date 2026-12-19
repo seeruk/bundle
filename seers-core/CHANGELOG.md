@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Changes
+
+- For mod developers: `PlayerClientEvents`, for when a player's client says one of its ticks has
+  ended, that it's clicked a slot, or that it's closed a menu, moved here from Seer's Shulkers.
+- For mod developers: `ClientCorrections`, for putting right what a player's client shows when it's
+  guessed wrong (e.g. undoing an item use the server refused), also moved from Seer's Shulkers.
+  Undoing an item use now also ends a cooldown the client shows for an item in either hand, unless
+  the server has one for it too.
+
 ## 0.2.0
 
 ### Upgrading

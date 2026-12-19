@@ -54,6 +54,16 @@ public final class LeaderMannequins {
         SeersLeaders.id("last_leader_mannequin_use")
     );
 
+    // How long a click is remembered for if it's never forgotten, in case a player's client doesn't
+    // say when its ticks end. Their item uses would be refused for good otherwise.
+    private static final int MAX_CLICK_TICKS = 40;
+
+    // The server tick that a player's current click used a leader mannequin, if it has. It isn't
+    // saved, as clicks are short.
+    private static final AttachmentType<Integer> CLICKED = AttachmentRegistry.create(
+        SeersLeaders.id("clicked_leader_mannequin")
+    );
+
     // Leader mannequins that are loaded, by UUID. Concurrent, as it's shared across levels.
     private static final Map<UUID, Mannequin> LOADED = new ConcurrentHashMap<>();
 
@@ -169,6 +179,28 @@ public final class LeaderMannequins {
      */
     public static void recordUse(ServerPlayer player) {
         player.setAttached(LAST_USE, player.level().getServer().getTickCount());
+    }
+
+    /**
+     * Remembers that the player's current click used a leader mannequin, with either hand.
+     */
+    public static void rememberClick(ServerPlayer player) {
+        player.setAttached(CLICKED, player.level().getServer().getTickCount());
+    }
+
+    /**
+     * Forgets whether the player's click used a leader mannequin.
+     */
+    public static void forgetClick(ServerPlayer player) {
+        player.removeAttached(CLICKED);
+    }
+
+    /**
+     * Whether the player's current click has used a leader mannequin.
+     */
+    public static boolean clickUsedLeaderMannequin(ServerPlayer player) {
+        final var clickedAt = player.getAttached(CLICKED);
+        return clickedAt != null && player.level().getServer().getTickCount() - clickedAt <= MAX_CLICK_TICKS;
     }
 
     /**

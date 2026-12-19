@@ -11,6 +11,7 @@
         ],
         "fabric-gametest": [
             "dev.seeruk.bundle.leaders.BoardMessagesGameTest",
+            "dev.seeruk.bundle.leaders.LeaderMannequinUsesGameTest",
             "dev.seeruk.bundle.leaders.LeaderMannequinsGameTest",
             "dev.seeruk.bundle.leaders.LeadersGameTest",
             "dev.seeruk.bundle.leaders.PeriodsGameTest",

@@ -5,6 +5,7 @@
     "mixins": [
         "CachedUserNameToIdResolverAccessor",
         "GameProfileInfoAccessor",
+        "LivingEntityAccessor",
         "PlayerAdvancementsMixin",
         "PlayerJsonFilesMixin",
         "SavedDataStorageAccessor",
@@ -12,6 +13,7 @@
         "SavedDataStorageMixin",
         "ScoreboardMixin",
         "ServerCommonPacketListenerImplMixin",
+        "ServerGamePacketListenerImplMixin",
         "ServerPlayerMixin",
         "ServerScoreboardAccessor",
         "ServerScoreboardMixin",

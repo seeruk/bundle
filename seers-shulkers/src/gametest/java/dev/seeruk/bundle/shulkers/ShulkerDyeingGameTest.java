@@ -1,6 +1,6 @@
 package dev.seeruk.bundle.shulkers;
 
-import dev.seeruk.bundle.shulkers.mixin.LivingEntityAccessor;
+import dev.seeruk.bundle.core.mixin.LivingEntityAccessor;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;

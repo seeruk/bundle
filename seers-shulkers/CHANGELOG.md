@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Upgrading
+
+- It needs at least Seer's Core 0.2.1.
+
+### Changes
+
+- After using a dye on a shulker, an item in the off hand that looks like it was used (e.g. an ender
+  pearl) no longer looks like it's cooling down, for players without the client-side mod.
+
 ## 0.2.0
 
 ### Upgrading
