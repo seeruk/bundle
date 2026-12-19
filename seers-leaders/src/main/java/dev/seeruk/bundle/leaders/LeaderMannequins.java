@@ -102,19 +102,36 @@ public final class LeaderMannequins {
      * Removes the leader mannequin the player is looking at.
      */
     public static RemoveResult remove(ServerPlayer player) {
-        final var hit = ProjectileUtil.getHitResultOnViewVector(
-            player,
-            entity -> entity.hasAttached(SEAT),
-            player.entityInteractionRange()
-        );
-        if (!(hit instanceof EntityHitResult entityHit)) {
+        final var lookedAt = lookedAt(player);
+        if (lookedAt.isEmpty()) {
             return new RemoveResult.NotLookingAtLeaderMannequin();
         }
 
-        final var mannequin = entityHit.getEntity();
+        final var mannequin = lookedAt.get();
         final var seat = mannequin.getAttached(SEAT);
         mannequin.discard();
         return new RemoveResult.Removed(seat);
+    }
+
+    /**
+     * Changes the seat shown by the leader mannequin the player is looking at, keeping where it
+     * stands and which way it faces.
+     */
+    public static SetResult set(ServerPlayer player, LeadersConfig config, Seat seat) {
+        if (config.category(seat.category()).isEmpty()) {
+            return new SetResult.UnknownCategory(seat.category());
+        }
+
+        final var lookedAt = lookedAt(player);
+        if (lookedAt.isEmpty()) {
+            return new SetResult.NotLookingAtLeaderMannequin();
+        }
+
+        final var mannequin = lookedAt.get();
+        final var before = mannequin.getAttached(SEAT);
+        mannequin.setAttached(SEAT, seat);
+        show(mannequin, seat, config);
+        return new SetResult.Set(before, seat);
     }
 
     /**
@@ -151,6 +168,19 @@ public final class LeaderMannequins {
     public static void clear() {
         LOADED.clear();
         UNKNOWN.clear();
+    }
+
+    // The leader mannequin the player is looking at, if there's one within reach
+    private static Optional<Mannequin> lookedAt(ServerPlayer player) {
+        final var hit = ProjectileUtil.getHitResultOnViewVector(
+            player,
+            entity -> entity instanceof Mannequin && entity.hasAttached(SEAT),
+            player.entityInteractionRange()
+        );
+        if (!(hit instanceof EntityHitResult entityHit)) {
+            return Optional.empty();
+        }
+        return Optional.of((Mannequin) entityHit.getEntity());
     }
 
     private static void show(Mannequin mannequin, Seat seat, LeadersConfig config) {

@@ -61,7 +61,9 @@ Finally, place mannequins to show the leaders. Look at the block you want one on
 `/leaders place <category> [rank]`. It's placed on top of that block, facing you (snapped to 45°),
 wearing the skin of whoever holds that rank, with their name (or nickname, with [Seer's Nicks][1])
 and total. The rank defaults to 1, but you could show a typical podium with three mannequins with
-ranks 1, 2, and 3. To remove one, look at it and run `/leaders remove`.
+ranks 1, 2, and 3. To change which category or rank a mannequin shows, look at it and run
+`/leaders set <category> [rank]` (again, the rank defaults to 1). It stays where it is, facing the
+same way. To remove one, look at it and run `/leaders remove`.
 
 Mannequins can't be hurt or pushed by players in survival, but players in creative can still break
 them, as with any Vanilla mannequin. They only remember which category and rank they show, so
@@ -173,6 +175,7 @@ Commands are only for admins (permission level 2).
 | Command                            | Description                                                                        |
 |------------------------------------|------------------------------------------------------------------------------------|
 | `/leaders place <category> [rank]` | Places a mannequin showing the rank (1 by default) on the block you're looking at. |
+| `/leaders set <category> [rank]`   | Changes the leader mannequin you're looking at to show the rank (1 by default).    |
 | `/leaders remove`                  | Removes the leader mannequin you're looking at.                                    |
 
 ### Events

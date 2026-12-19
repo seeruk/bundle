@@ -12,6 +12,7 @@ import dev.seeruk.bundle.leaders.PlaceResult;
 import dev.seeruk.bundle.leaders.RemoveResult;
 import dev.seeruk.bundle.leaders.Seat;
 import dev.seeruk.bundle.leaders.SeersLeaders;
+import dev.seeruk.bundle.leaders.SetResult;
 import dev.seeruk.bundle.text.TextParsers;
 import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
@@ -27,7 +28,7 @@ import static dev.seeruk.bundle.core.command.CommandReplies.fail;
 import static dev.seeruk.bundle.core.command.CommandReplies.succeed;
 
 /**
- * {@code /leaders}: placing and removing leader mannequins.
+ * {@code /leaders}: placing, changing, and removing leader mannequins.
  */
 public final class LeadersCommand {
     static final String NAME = "leaders";
@@ -47,6 +48,13 @@ public final class LeadersCommand {
                         .then(Commands.argument("rank", IntegerArgument.integer(1, Seat.MAX_RANK))
                             .executes(CommandExecutors.logged(context ->
                                 place(context, config, IntegerArgument.getInteger(context, "rank")))))))
+                .then(Commands.literal("set")
+                    .then(Commands.argument("category", StringArgument.word())
+                        .suggests(categoryIds(config))
+                        .executes(CommandExecutors.logged(context -> set(context, config, 1)))
+                        .then(Commands.argument("rank", IntegerArgument.integer(1, Seat.MAX_RANK))
+                            .executes(CommandExecutors.logged(context ->
+                                set(context, config, IntegerArgument.getInteger(context, "rank")))))))
                 .then(Commands.literal("remove")
                     .executes(CommandExecutors.logged(LeadersCommand::remove)))
         );
@@ -83,6 +91,35 @@ public final class LeadersCommand {
             case PlaceResult.Obstructed _ -> fail(
                 context.getSource(), TextParsers.parseAsTrusted(
                     "<red>There isn't room for a mannequin there</red>"
+                )
+            );
+        };
+    }
+
+    private static int set(CommandContext<CommandSourceStack> context, LeadersConfig config, int rank)
+        throws CommandSyntaxException {
+        final var player = context.getSource().getPlayerOrException();
+        final var seat = new Seat(StringArgument.getString(context, "category"), rank);
+
+        return switch (LeaderMannequins.set(player, config, seat)) {
+            case SetResult.Set set -> succeed(
+                context.getSource(), TextParsers.parseAsTrusted(
+                    "<green>Changed the leader mannequin from %s #%d to %s #%d</green>".formatted(
+                        set.before().category(),
+                        set.before().rank(),
+                        set.seat().category(),
+                        set.seat().rank()
+                    )
+                )
+            );
+            case SetResult.UnknownCategory failure -> fail(
+                context.getSource(), TextParsers.parseAsTrusted(
+                    "<red>There's no category called %s</red>".formatted(failure.category())
+                )
+            );
+            case SetResult.NotLookingAtLeaderMannequin _ -> fail(
+                context.getSource(), TextParsers.parseAsTrusted(
+                    "<red>Look at the leader mannequin to change</red>"
                 )
             );
         };

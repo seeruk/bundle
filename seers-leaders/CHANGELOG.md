@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Changes
+
+- `/leaders set <category> [rank]` changes what the leader mannequin you're looking at shows,
+  keeping it where it is, facing the same way.
+
 ## 0.2.1
 
 ### Changes

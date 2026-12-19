@@ -20,7 +20,8 @@ import static dev.seeruk.bundle.leaders.LeadersFixtures.BLOCK;
 import static dev.seeruk.bundle.leaders.LeadersFixtures.playerFacingBlock;
 
 public class LeadersCommandGameTest {
-    // The command uses the server's config, so these use its default `miner` category.
+    // The command uses the server's config, so these use categories from its defaults, i.e.
+    // `miner` and `monthly_miner`.
 
     private static List<Mannequin> mannequinsOnBlock(GameTestHelper helper) {
         return helper.getLevel().getEntitiesOfClass(Mannequin.class, new AABB(helper.absolutePos(BLOCK.above())));
@@ -92,6 +93,33 @@ public class LeadersCommandGameTest {
 
         helper.assertValueEqual(result, 1, "command result");
         helper.assertTrue(mannequin.isRemoved(), "Mannequin wasn't removed");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void setChangesLookedAtMannequinsSeat(GameTestHelper helper) throws CommandSyntaxException {
+        final var player = playerFacingBlock(helper);
+        executeAsAdmin(helper, player, LeadersCommand.NAME + " place miner 2");
+        final var mannequin = mannequinsOnBlock(helper).getFirst();
+        player.lookAt(EntityAnchorArgument.Anchor.EYES, mannequin.getBoundingBox().getCenter());
+
+        final var result = executeAsAdmin(helper, player, LeadersCommand.NAME + " set monthly_miner 3");
+
+        helper.assertValueEqual(result, 1, "command result");
+        helper.assertValueEqual(LeaderMannequins.seat(mannequin), Optional.of(new Seat("monthly_miner", 3)), "seat");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void setDefaultsToFirstPlace(GameTestHelper helper) throws CommandSyntaxException {
+        final var player = playerFacingBlock(helper);
+        executeAsAdmin(helper, player, LeadersCommand.NAME + " place miner 2");
+        final var mannequin = mannequinsOnBlock(helper).getFirst();
+        player.lookAt(EntityAnchorArgument.Anchor.EYES, mannequin.getBoundingBox().getCenter());
+
+        executeAsAdmin(helper, player, LeadersCommand.NAME + " set monthly_miner");
+
+        helper.assertValueEqual(LeaderMannequins.seat(mannequin), Optional.of(new Seat("monthly_miner", 1)), "seat");
         helper.succeed();
     }
 

@@ -21,6 +21,7 @@ import static dev.seeruk.bundle.core.testing.TestTimes.DAILY;
 import static dev.seeruk.bundle.core.testing.TestTimes.at;
 import static dev.seeruk.bundle.core.testing.TestTimes.uniqueDay;
 import static dev.seeruk.bundle.leaders.LeadersFixtures.BLOCK;
+import static dev.seeruk.bundle.leaders.LeadersFixtures.category;
 import static dev.seeruk.bundle.leaders.LeadersFixtures.config;
 import static dev.seeruk.bundle.leaders.LeadersFixtures.periodConfig;
 import static dev.seeruk.bundle.leaders.LeadersFixtures.periodConfigWithoutPreviousDescription;
@@ -217,6 +218,90 @@ public class LeaderMannequinsGameTest {
             "result"
         );
         helper.assertFalse(mannequin.isRemoved(), "Mannequin was removed");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void setShowsTheNewSeatInPlace(GameTestHelper helper) {
+        final var server = helper.getLevel().getServer();
+        final var before = addObjective(server, "mannequins_set_before");
+        final var after = addObjective(server, "mannequins_set_after");
+        final var config = config(category("set_before", before, true), category("set_after", after, true));
+        final var player = playerFacingBlock(helper);
+
+        try {
+            setScore(player, after, 5);
+            Leaders.refresh(server, config);
+            final var mannequin = placed(helper, LeaderMannequins.place(player, config, new Seat("set_before", 2)));
+            final var position = mannequin.position();
+            final var facing = mannequin.getYRot();
+            player.lookAt(EntityAnchorArgument.Anchor.EYES, mannequin.getBoundingBox().getCenter());
+
+            helper.assertValueEqual(
+                LeaderMannequins.set(player, config, new Seat("set_after", 1)),
+                new SetResult.Set(new Seat("set_before", 2), new Seat("set_after", 1)),
+                "result"
+            );
+            helper.assertValueEqual(LeaderMannequins.seat(mannequin), Optional.of(new Seat("set_after", 1)), "seat");
+            helper.assertValueEqual(mannequin.position(), position, "position");
+            helper.assertValueEqual(mannequin.getYRot(), facing, "facing");
+            helper.assertValueEqual(mannequin.getCustomName().getString(), "Test #1", "name");
+            helper.assertValueEqual(description(mannequin), player.getGameProfile().name() + " - 5", "description");
+            helper.assertValueEqual(profileId(mannequin), Optional.of(player.getUUID()), "profile");
+        } finally {
+            server.getScoreboard().removeObjective(before);
+            server.getScoreboard().removeObjective(after);
+        }
+
+        helper.succeed();
+    }
+
+    @GameTest
+    public void setFailsForUnknownCategory(GameTestHelper helper) {
+        final var server = helper.getLevel().getServer();
+        final var objective = addObjective(server, "mannequins_set_unknown");
+        final var config = config("set_unknown", objective);
+        final var player = playerFacingBlock(helper);
+
+        try {
+            final var mannequin = placed(helper, LeaderMannequins.place(player, config, new Seat("set_unknown", 1)));
+            player.lookAt(EntityAnchorArgument.Anchor.EYES, mannequin.getBoundingBox().getCenter());
+
+            helper.assertValueEqual(
+                LeaderMannequins.set(player, config, new Seat("missing", 1)),
+                new SetResult.UnknownCategory("missing"),
+                "result"
+            );
+            helper.assertValueEqual(LeaderMannequins.seat(mannequin), Optional.of(new Seat("set_unknown", 1)), "seat");
+        } finally {
+            server.getScoreboard().removeObjective(objective);
+        }
+
+        helper.succeed();
+    }
+
+    @GameTest
+    public void setLeavesOtherMannequins(GameTestHelper helper) {
+        final var server = helper.getLevel().getServer();
+        final var objective = addObjective(server, "mannequins_set_other");
+        final var player = playerFacingBlock(helper);
+        final var mannequin = EntityTypes.MANNEQUIN.create(helper.getLevel(), EntitySpawnReason.COMMAND);
+        final var position = Vec3.atBottomCenterOf(helper.absolutePos(BLOCK.above()));
+        mannequin.snapTo(position.x, position.y, position.z);
+        helper.getLevel().addFreshEntity(mannequin);
+        player.lookAt(EntityAnchorArgument.Anchor.EYES, mannequin.getBoundingBox().getCenter());
+
+        try {
+            helper.assertValueEqual(
+                LeaderMannequins.set(player, config("set_other", objective), new Seat("set_other", 1)),
+                new SetResult.NotLookingAtLeaderMannequin(),
+                "result"
+            );
+            helper.assertValueEqual(LeaderMannequins.seat(mannequin), Optional.empty(), "seat");
+        } finally {
+            server.getScoreboard().removeObjective(objective);
+        }
+
         helper.succeed();
     }
 
