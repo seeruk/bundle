@@ -28,7 +28,7 @@ simpleast = "2.2.8"
 prometheus = "1.10.0"
 
 # https://central.sonatype.com/artifact/dev.seeruk.scry/scry-api
-scry-api = "0.1.0-SNAPSHOT"
+scry-api = "0.1.0"
 
 # Check https://fabricmc.net/develop for the latest Fabric versions.
 

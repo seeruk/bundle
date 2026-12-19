@@ -2,13 +2,6 @@ plugins {
     id("bundle.mod")
 }
 
-// Scry's API is read from the local Maven repository until it's on Maven Central
-repositories {
-    mavenLocal {
-        content { includeModule("dev.seeruk.scry", "scry-api") }
-    }
-}
-
 dependencies {
     implementation(project(":seers-core"))
     implementation(project(":seers-text"))
