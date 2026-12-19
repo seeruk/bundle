@@ -6,6 +6,11 @@
 
 - `/leaders set <category> [rank]` changes what the leader mannequin you're looking at shows,
   keeping it where it is, facing the same way.
+- `/leaders face` turns the leader mannequin you're looking at to face you.
+- Players can right-click a leader mannequin to see its category's top players in chat, and their
+  own rank if they're ranked lower. Anyone can also run `/leaders top <category>` to see the same.
+  Each line uses the category's `description`, or its new `board_description` if it has one, and
+  the rest of the board's wording is set in the config's new `board` section.
 
 ## 0.2.1
 

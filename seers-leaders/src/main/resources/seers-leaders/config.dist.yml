@@ -35,6 +35,27 @@ period_announcement:
   header: "<gold>The ${period} leaders are in!</gold>"
   line: "<gray>-</gray> <yellow>${category}</yellow>: ${player} <gray>(${value})</gray>"
 
+# Sent to whoever right-clicks a leader mannequin (for its category), or runs
+# /leaders top <category>, as one message: the header, then a line for each of the top players.
+#   size: How many of the top players are listed (1 to 100).
+#   header: The first line. ${category} is the category's title.
+#   line: A line for each of the top players. ${rank} is their rank, ${description} is the
+#     category's board_description (or description) for them, and ${player}, ${value}, and
+#     ${category} are the same as in a category's description.
+#   own_line: The line for the player who asked, with the same placeholders, and their line as
+#     ${line}. It's used instead of line if they're one of the top players, or added at the end if
+#     they're ranked lower.
+#   empty: Sent after the header when nobody's ranked yet, with ${category}.
+#   unknown_category: Sent instead of the board when /leaders top names a category that doesn't
+#     exist. ${category} is the ID they gave.
+board:
+  size: 10
+  header: "<gold>${category} leaderboard</gold>"
+  line: "<gray>${rank}.</gray> ${description}"
+  own_line: "<yellow>»</yellow> ${line}"
+  empty: "<gray>Nobody's scored yet</gray>"
+  unknown_category: "<red>There's no category called ${category}</red>"
+
 # Periods are spans of time that a category can count stats over, rather than for all time, so
 # anyone can top it. When one ends, its winners are announced, and the next one starts straight away
 # from nothing. Setting periods in config.yml replaces this whole list.
@@ -83,6 +104,8 @@ periods:
 #   previous_description: Used instead of empty_description for a periodic category, when nobody
 #     holds the rank yet but someone did when the last period ended (optional). Has the same
 #     placeholders as description, for whoever that was. Mannequins wear that player's skin too.
+#   board_description: Used instead of description for a player's line on a board (see board
+#     above), with the same placeholders (optional).
 #   announce_changes: Whether a new leader is announced (optional, true by default). Periodic
 #     categories here don't, as early in a period the lead changes often, and their winners are
 #     announced when it ends anyway.

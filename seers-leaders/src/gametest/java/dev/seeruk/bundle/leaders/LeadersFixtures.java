@@ -9,6 +9,7 @@ import dev.seeruk.bundle.core.testing.ListenerFailure;
 import dev.seeruk.bundle.core.time.Schedule;
 import dev.seeruk.bundle.leaders.Leaderboard.Standing;
 import dev.seeruk.bundle.leaders.LeadersConfig.Announcement;
+import dev.seeruk.bundle.leaders.LeadersConfig.Board;
 import dev.seeruk.bundle.leaders.LeadersConfig.Category;
 import dev.seeruk.bundle.leaders.LeadersConfig.Period;
 import dev.seeruk.bundle.leaders.LeadersConfig.PeriodAnnouncement;
@@ -19,8 +20,10 @@ import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.decoration.Mannequin;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.scores.Objective;
 
@@ -125,7 +128,8 @@ public final class LeadersFixtures implements ModInitializer {
 
     /**
      * A config with the given categories, and no periods. New leaders are announced as
-     * "<player> leads Test", so each test can find its own players' announcements.
+     * "<player> leads Test", so each test can find its own players' announcements. Boards list the
+     * top 2 players.
      */
     public static LeadersConfig config(Category... categories) {
         return config(List.of(), List.of(categories));
@@ -169,6 +173,7 @@ public final class LeadersFixtures implements ModInitializer {
             excluded,
             config.announcement(),
             config.periodAnnouncement(),
+            config.board(),
             config.periods(),
             config.categories()
         );
@@ -210,6 +215,14 @@ public final class LeadersFixtures implements ModInitializer {
                 TextTemplate.parse("${period} ended"),
                 TextTemplate.parse("${category}: ${player}")
             ),
+            new Board(
+                2,
+                TextTemplate.parse("${category} board"),
+                TextTemplate.parse("${rank}. ${description}"),
+                TextTemplate.parse("${line} (you)"),
+                TextTemplate.parse("Nobody ranked"),
+                TextTemplate.parse("No ${category}")
+            ),
             periods,
             categories
         );
@@ -236,9 +249,38 @@ public final class LeadersFixtures implements ModInitializer {
             TextTemplate.parse("${category} #${rank}"),
             TextTemplate.parse("Nobody yet"),
             previousDescription,
+            Optional.empty(),
             Optional.of(Items.STICK),
             announceChanges
         );
+    }
+
+    /**
+     * The category, but with the given {@code boardDescription}.
+     */
+    public static Category withBoardDescription(Category category, String boardDescription) {
+        return new Category(
+            category.id(),
+            category.title(),
+            category.period(),
+            category.stats(),
+            category.unit(),
+            category.name(),
+            category.description(),
+            category.emptyName(),
+            category.emptyDescription(),
+            category.previousDescription(),
+            Optional.of(TextTemplate.parse(boardDescription)),
+            category.item(),
+            category.announceChanges()
+        );
+    }
+
+    /**
+     * The mannequins standing on {@link #BLOCK}.
+     */
+    public static List<Mannequin> mannequinsOnBlock(GameTestHelper helper) {
+        return helper.getLevel().getEntitiesOfClass(Mannequin.class, new AABB(helper.absolutePos(BLOCK.above())));
     }
 
     /**

@@ -23,6 +23,8 @@ nothing when the period ends, and their winners are announced.
 - **Leader Mannequins**: Admins can place mannequins wearing the skin of whoever holds a rank, named
   after their category, also showing their total, and optionally holding an item that fits the
   category.
+- **Boards in Chat**: Players can right-click a leader mannequin, or use a command, to see a
+  category's top players in chat, and their own rank.
 
 ## Usage
 
@@ -63,13 +65,19 @@ wearing the skin of whoever holds that rank, with their name (or nickname, with 
 and total. The rank defaults to 1, but you could show a typical podium with three mannequins with
 ranks 1, 2, and 3. To change which category or rank a mannequin shows, look at it and run
 `/leaders set <category> [rank]` (again, the rank defaults to 1). It stays where it is, facing the
-same way. To remove one, look at it and run `/leaders remove`.
+same way. To turn one to face you, look at it and run `/leaders face`, and to remove one, look at it
+and run `/leaders remove`.
 
 Mannequins can't be hurt or pushed by players in survival, but players in creative can still break
 them, as with any Vanilla mannequin. They only remember which category and rank they show, so
 changing a category in the config changes every mannequin showing it (one whose category is
 removed is left as it is, and a warning is logged). They're updated while they're loaded, and catch
 up as soon as they load, so no work is done for mannequins nobody's near.
+
+Players can right-click a leader mannequin to see its category's board in chat: its top players (10
+by default), and their own rank and total if they're ranked lower. Anyone can also run
+`/leaders top <category>` to see the same, without a mannequin nearby. Each player's line uses the
+category's `description`, the same as its mannequins, unless it has a `board_description`.
 
 ### Config
 
@@ -86,6 +94,12 @@ setting, and their defaults).
 | `period_announcement.enabled` | `true`                | Whether each period's winners are announced when it ends.               |
 | `period_announcement.header`  | See `config.dist.yml` | The first line sent when a period ends.                                 |
 | `period_announcement.line`    | See `config.dist.yml` | A line for each of the period's categories that someone won.            |
+| `board.size`                  | `10`                  | How many of the top players a board lists.                              |
+| `board.header`                | See `config.dist.yml` | The first line of a board.                                              |
+| `board.line`                  | See `config.dist.yml` | A line for each of the top players, using the category's description.   |
+| `board.own_line`              | See `config.dist.yml` | Wraps the line for the player who asked, in the top players or after.   |
+| `board.empty`                 | See `config.dist.yml` | Sent after the header when nobody's ranked.                             |
+| `board.unknown_category`      | See `config.dist.yml` | Sent when `/leaders top` names a category that doesn't exist.           |
 | `periods`                     | See `config.dist.yml` | The periods available to use: what period they span, and when they end. |
 | `categories`                  | See `config.dist.yml` | What players are ranked by (see below).                                 |
 
@@ -125,6 +139,7 @@ period is still shown by mannequins showing its results, even if they've since b
 | `empty_name`           | A mannequin's name when nobody holds its rank, with `${rank}` and `${category}`.                   |
 | `empty_description`    | Shown under it when nobody holds its rank.                                                         |
 | `previous_description` | Shown instead, when someone held the rank when the last period ended (optional).                   |
+| `board_description`    | Used instead of `description` for a player's line on a board (optional).                           |
 | `announce_changes`     | Whether new leaders are announced (optional, `true` by default).                                   |
 | `item`                 | What mannequins hold, e.g. `minecraft:diamond_pickaxe` (optional).                                 |
 
@@ -170,12 +185,14 @@ that isn't a stat or objective, e.g. a typo, or an objective from a mod that isn
 
 ### Commands
 
-Commands are only for admins (permission level 2).
+Commands are only for admins (permission level 2), except `/leaders top`.
 
 | Command                            | Description                                                                        |
 |------------------------------------|------------------------------------------------------------------------------------|
+| `/leaders top <category>`          | Shows the category's top players, and your own rank if you're ranked lower.        |
 | `/leaders place <category> [rank]` | Places a mannequin showing the rank (1 by default) on the block you're looking at. |
 | `/leaders set <category> [rank]`   | Changes the leader mannequin you're looking at to show the rank (1 by default).    |
+| `/leaders face`                    | Turns the leader mannequin you're looking at to face you.                          |
 | `/leaders remove`                  | Removes the leader mannequin you're looking at.                                    |
 
 ### Events

@@ -4,20 +4,28 @@ import dev.seeruk.bundle.core.api.StatEvents;
 import dev.seeruk.bundle.core.config.ModConfig;
 import dev.seeruk.bundle.core.stats.AllPlayerStats;
 import dev.seeruk.bundle.core.tick.RetriedWork;
+import dev.seeruk.bundle.leaders.LeadersConfig.Category;
 import dev.seeruk.bundle.leaders.command.LeadersCommand;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.SharedConstants;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.time.Clock;
+import java.util.Optional;
 
 public class SeersLeaders implements ModInitializer {
     public static final String MOD_ID = "seers-leaders";
@@ -58,6 +66,8 @@ public class SeersLeaders implements ModInitializer {
         LeaderMannequins.init();
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> LeaderMannequins.track(entity, config));
         ServerEntityEvents.ENTITY_UNLOAD.register((entity, level) -> LeaderMannequins.untrack(entity));
+        UseEntityCallback.EVENT.register((player, level, hand, entity, hit) ->
+            showBoardIfLeaderMannequin(player, hand, entity, config));
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> LeaderMannequins.clear());
 
         LOGGER.info("Initialized");
@@ -66,6 +76,40 @@ public class SeersLeaders implements ModInitializer {
     private static void warnAboutUnknownStats(MinecraftServer server, LeadersConfig config) {
         config.categories().forEach(category -> AllPlayerStats.unknownNames(server, category.stats()).forEach(name ->
             LOGGER.warn("Category '{}' uses '{}', which isn't a stat (yet), so it's counted as 0", category.id(), name)));
+    }
+
+    private static InteractionResult showBoardIfLeaderMannequin(
+        Player player,
+        InteractionHand hand,
+        Entity entity,
+        LeadersConfig config
+    ) {
+        final var seat = LeaderMannequins.seat(entity);
+        if (!(player instanceof ServerPlayer serverPlayer) || seat.isEmpty()) {
+            return InteractionResult.PASS;
+        }
+
+        if (hand == InteractionHand.MAIN_HAND) {
+            showBoardUnlessHeld(serverPlayer, config.category(seat.get().category()), config);
+        }
+
+        // Claimed even when nothing's shown (e.g. for the off hand, or a category that's not in the
+        // config), so Vanilla's own use (e.g. of a name tag) never applies to a leader mannequin
+        return InteractionResult.SUCCESS;
+    }
+
+    // Shows the category's board for a click, but not again while the use key's held, so the
+    // player's chat isn't flooded. Every use is recorded, so a hold is caught however long it is.
+    private static void showBoardUnlessHeld(ServerPlayer player, Optional<Category> category, LeadersConfig config) {
+        final var held = LeaderMannequins.isHeldUse(player);
+        LeaderMannequins.recordUse(player);
+        if (held || category.isEmpty()) {
+            return;
+        }
+
+        final var server = player.level().getServer();
+        final var viewer = Optional.of(player.getUUID());
+        player.sendSystemMessage(BoardMessages.of(server, config.board(), category.get(), viewer));
     }
 
     private static void onEndServerTick(MinecraftServer server, LeadersConfig config, Clock clock) {

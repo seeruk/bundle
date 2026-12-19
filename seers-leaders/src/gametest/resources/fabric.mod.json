@@ -10,6 +10,7 @@
             "dev.seeruk.bundle.leaders.LeadersFixtures"
         ],
         "fabric-gametest": [
+            "dev.seeruk.bundle.leaders.BoardMessagesGameTest",
             "dev.seeruk.bundle.leaders.LeaderMannequinsGameTest",
             "dev.seeruk.bundle.leaders.LeadersGameTest",
             "dev.seeruk.bundle.leaders.PeriodsGameTest",

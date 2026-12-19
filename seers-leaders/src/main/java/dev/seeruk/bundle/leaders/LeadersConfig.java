@@ -26,6 +26,7 @@ import java.util.function.Function;
  * @param excludedPlayers    Players who are never ranked.
  * @param announcement       What's sent to everyone when a category has a new leader.
  * @param periodAnnouncement What's sent to everyone when a period ends, with its winners.
+ * @param board              What's sent to whoever asks to see a category's board.
  * @param periods            When periodic categories start again from nothing.
  * @param categories         What players are ranked by.
  */
@@ -35,6 +36,7 @@ public record LeadersConfig(
     PlayerSelection excludedPlayers,
     Announcement announcement,
     PeriodAnnouncement periodAnnouncement,
+    Board board,
     List<Period> periods,
     List<Category> categories
 ) {
@@ -51,6 +53,7 @@ public record LeadersConfig(
         PlayerSelection.CODEC.fieldOf("excluded_players").forGetter(LeadersConfig::excludedPlayers),
         Announcement.CODEC.fieldOf("announcement").forGetter(LeadersConfig::announcement),
         PeriodAnnouncement.CODEC.fieldOf("period_announcement").forGetter(LeadersConfig::periodAnnouncement),
+        Board.CODEC.fieldOf("board").forGetter(LeadersConfig::board),
         Period.CODEC.listOf().validate(periods -> uniqueIds(periods, Period::id))
             .fieldOf("periods").forGetter(LeadersConfig::periods),
         Category.CODEC.listOf().validate(categories -> uniqueIds(categories, Category::id))
@@ -121,6 +124,39 @@ public record LeadersConfig(
     }
 
     /**
+     * @param size            How many of the top players are listed.
+     * @param header          The first line, with {@code ${category}}.
+     * @param line            A line for each of the top players, with {@code ${rank}},
+     *                        {@code ${player}}, {@code ${value}}, {@code ${category}}, and
+     *                        {@code ${description}}, the category's {@code boardDescription} (or
+     *                        {@code description}) for them.
+     * @param ownLine         The line for the player who asked, with the same placeholders, and
+     *                        their {@code line} as {@code ${line}}. It replaces their
+     *                        {@code line} if they're in the top players, or is added at the end
+     *                        if they're ranked lower.
+     * @param empty           Sent after the header when nobody's ranked, with {@code ${category}}.
+     * @param unknownCategory Sent instead of the board when no category has the ID asked for (e.g.
+     *                        in a command), with that ID as {@code ${category}}.
+     */
+    public record Board(
+        int size,
+        TextTemplate header,
+        TextTemplate line,
+        TextTemplate ownLine,
+        TextTemplate empty,
+        TextTemplate unknownCategory
+    ) {
+        public static final Codec<Board> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+            Codec.intRange(1, 100).fieldOf("size").forGetter(Board::size),
+            TextTemplate.CODEC.fieldOf("header").forGetter(Board::header),
+            TextTemplate.CODEC.fieldOf("line").forGetter(Board::line),
+            TextTemplate.CODEC.fieldOf("own_line").forGetter(Board::ownLine),
+            TextTemplate.CODEC.fieldOf("empty").forGetter(Board::empty),
+            TextTemplate.CODEC.fieldOf("unknown_category").forGetter(Board::unknownCategory)
+        ).apply(instance, Board::new));
+    }
+
+    /**
      * A stretch of time that periodic categories only count stats from, e.g. a month. When it ends,
      * the next one starts straight away.
      *
@@ -159,6 +195,8 @@ public record LeadersConfig(
      * @param previousDescription Shown under it instead, when nobody holds its rank but someone did
      *                            at the end of the last period, with the same placeholders as
      *                            {@code description}, for them.
+     * @param boardDescription    Used instead of {@code description} for a player on a board, if
+     *                            set, with the same placeholders.
      * @param item                What mannequins hold, if anything.
      * @param announceChanges     Whether a new leader is announced.
      */
@@ -173,6 +211,7 @@ public record LeadersConfig(
         TextTemplate emptyName,
         TextTemplate emptyDescription,
         Optional<TextTemplate> previousDescription,
+        Optional<TextTemplate> boardDescription,
         Optional<Item> item,
         boolean announceChanges
     ) {
@@ -187,6 +226,7 @@ public record LeadersConfig(
             TextTemplate.CODEC.fieldOf("empty_name").forGetter(Category::emptyName),
             TextTemplate.CODEC.fieldOf("empty_description").forGetter(Category::emptyDescription),
             TextTemplate.CODEC.optionalFieldOf("previous_description").forGetter(Category::previousDescription),
+            TextTemplate.CODEC.optionalFieldOf("board_description").forGetter(Category::boardDescription),
             BuiltInRegistries.ITEM.byNameCodec().optionalFieldOf("item").forGetter(Category::item),
             Codec.BOOL.optionalFieldOf("announce_changes", true).forGetter(Category::announceChanges)
         ).apply(instance, Category::new));

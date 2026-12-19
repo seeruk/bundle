@@ -1,11 +1,14 @@
 package dev.seeruk.bundle.leaders.command;
 
+import com.mojang.brigadier.Command;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import dev.seeruk.bundle.core.command.CommandExecutors;
 import dev.seeruk.bundle.core.command.NamespacedCommands;
+import dev.seeruk.bundle.leaders.BoardMessages;
+import dev.seeruk.bundle.leaders.FaceResult;
 import dev.seeruk.bundle.leaders.LeaderMannequins;
 import dev.seeruk.bundle.leaders.LeadersConfig;
 import dev.seeruk.bundle.leaders.PlaceResult;
@@ -21,14 +24,17 @@ import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.commands.suggestions.SuggestionProviders;
+import net.minecraft.world.entity.Entity;
 
+import java.util.Optional;
 import java.util.function.Predicate;
 
 import static dev.seeruk.bundle.core.command.CommandReplies.fail;
 import static dev.seeruk.bundle.core.command.CommandReplies.succeed;
 
 /**
- * {@code /leaders}: placing, changing, and removing leader mannequins.
+ * {@code /leaders}: showing a category's board, and placing, changing, turning, and removing leader
+ * mannequins (only for admins).
  */
 public final class LeadersCommand {
     static final String NAME = "leaders";
@@ -40,8 +46,12 @@ public final class LeadersCommand {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher, LeadersConfig config) {
         NamespacedCommands.register(
             dispatcher, SeersLeaders.MOD_ID, NAME, name -> Commands.literal(name)
-                .requires(ADMIN)
+                .then(Commands.literal("top")
+                    .then(Commands.argument("category", StringArgument.word())
+                        .suggests(categoryIds(config))
+                        .executes(CommandExecutors.logged(context -> top(context, config)))))
                 .then(Commands.literal("place")
+                    .requires(ADMIN)
                     .then(Commands.argument("category", StringArgument.word())
                         .suggests(categoryIds(config))
                         .executes(CommandExecutors.logged(context -> place(context, config, 1)))
@@ -49,13 +59,18 @@ public final class LeadersCommand {
                             .executes(CommandExecutors.logged(context ->
                                 place(context, config, IntegerArgument.getInteger(context, "rank")))))))
                 .then(Commands.literal("set")
+                    .requires(ADMIN)
                     .then(Commands.argument("category", StringArgument.word())
                         .suggests(categoryIds(config))
                         .executes(CommandExecutors.logged(context -> set(context, config, 1)))
                         .then(Commands.argument("rank", IntegerArgument.integer(1, Seat.MAX_RANK))
                             .executes(CommandExecutors.logged(context ->
                                 set(context, config, IntegerArgument.getInteger(context, "rank")))))))
+                .then(Commands.literal("face")
+                    .requires(ADMIN)
+                    .executes(CommandExecutors.logged(LeadersCommand::face)))
                 .then(Commands.literal("remove")
+                    .requires(ADMIN)
                     .executes(CommandExecutors.logged(LeadersCommand::remove)))
         );
     }
@@ -65,6 +80,21 @@ public final class LeadersCommand {
         return SuggestionProviders.serverOnly((_, _, builder) ->
             SuggestionContext.suggest(config.categories().stream().map(LeadersConfig.Category::id), builder)
         );
+    }
+
+    private static int top(CommandContext<CommandSourceStack> context, LeadersConfig config) {
+        final var source = context.getSource();
+        final var id = StringArgument.getString(context, "category");
+        final var category = config.category(id);
+        if (category.isEmpty()) {
+            return fail(source, BoardMessages.unknownCategory(config.board(), id));
+        }
+
+        // Sent as a message, rather than as the command's feedback, so it's shown even if the
+        // `send_command_feedback` game rule is off
+        final var viewer = Optional.ofNullable(source.getPlayer()).map(Entity::getUUID);
+        source.sendSystemMessage(BoardMessages.of(source.getServer(), config.board(), category.get(), viewer));
+        return Command.SINGLE_SUCCESS;
     }
 
     private static int place(CommandContext<CommandSourceStack> context, LeadersConfig config, int rank)
@@ -120,6 +150,26 @@ public final class LeadersCommand {
             case SetResult.NotLookingAtLeaderMannequin _ -> fail(
                 context.getSource(), TextParsers.parseAsTrusted(
                     "<red>Look at the leader mannequin to change</red>"
+                )
+            );
+        };
+    }
+
+    private static int face(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        final var player = context.getSource().getPlayerOrException();
+
+        return switch (LeaderMannequins.face(player)) {
+            case FaceResult.Turned turned -> succeed(
+                context.getSource(), TextParsers.parseAsTrusted(
+                    "<green>Turned the leader mannequin for %s #%d to face you</green>".formatted(
+                        turned.seat().category(),
+                        turned.seat().rank()
+                    )
+                )
+            );
+            case FaceResult.NotLookingAtLeaderMannequin _ -> fail(
+                context.getSource(), TextParsers.parseAsTrusted(
+                    "<red>Look at the leader mannequin to turn</red>"
                 )
             );
         };

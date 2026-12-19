@@ -44,6 +44,16 @@ public final class LeaderMannequins {
         Seat.CODEC
     );
 
+    // How many ticks apart a player's uses of leader mannequins must be to count as separate
+    // clicks. Vanilla repeats a use every 4 ticks while the use key's held.
+    static final int HELD_USE_TICKS = 10;
+
+    // The server tick each player last used a leader mannequin on, which isn't saved, as it's only
+    // needed for a moment
+    private static final AttachmentType<Integer> LAST_USE = AttachmentRegistry.create(
+        SeersLeaders.id("last_leader_mannequin_use")
+    );
+
     // Leader mannequins that are loaded, by UUID. Concurrent, as it's shared across levels.
     private static final Map<UUID, Mannequin> LOADED = new ConcurrentHashMap<>();
 
@@ -52,7 +62,7 @@ public final class LeaderMannequins {
 
     private LeaderMannequins() {}
 
-    // Only here to make sure the class (and its attachment) is registered on mod initialization.
+    // Only here to make sure the class (and its attachments) is registered on mod initialization.
     public static void init() {}
 
     /**
@@ -84,11 +94,8 @@ public final class LeaderMannequins {
             return new PlaceResult.Obstructed(); // Only if mannequins are disabled in the world
         }
 
-        // Facing back towards the player, snapped to the nearest 45°
-        final var yaw = Mth.wrapDegrees(Math.round((player.getYRot() + 180) / 45) * 45f);
-        mannequin.snapTo(x, y, z, yaw, 0);
-        mannequin.setYBodyRot(yaw);
-        mannequin.setYHeadRot(yaw);
+        mannequin.snapTo(x, y, z);
+        turnTowards(mannequin, player);
         mannequin.setPermanentlyInvulnerable(true);
         ((MannequinInvoker) mannequin).invokeSetImmovable(true);
         mannequin.setAttached(SEAT, seat);
@@ -132,6 +139,36 @@ public final class LeaderMannequins {
         mannequin.setAttached(SEAT, seat);
         show(mannequin, seat, config);
         return new SetResult.Set(before, seat);
+    }
+
+    /**
+     * Turns the leader mannequin the player is looking at to face them.
+     */
+    public static FaceResult face(ServerPlayer player) {
+        final var lookedAt = lookedAt(player);
+        if (lookedAt.isEmpty()) {
+            return new FaceResult.NotLookingAtLeaderMannequin();
+        }
+
+        final var mannequin = lookedAt.get();
+        turnTowards(mannequin, player);
+        return new FaceResult.Turned(mannequin.getAttached(SEAT));
+    }
+
+    /**
+     * Whether the player's use of a leader mannequin now carries on from their last one, i.e.
+     * they're holding the use key, rather than clicking again.
+     */
+    public static boolean isHeldUse(ServerPlayer player) {
+        final var last = player.getAttached(LAST_USE);
+        return last != null && player.level().getServer().getTickCount() - last < HELD_USE_TICKS;
+    }
+
+    /**
+     * Records that the player's used a leader mannequin now (see {@link #isHeldUse}).
+     */
+    public static void recordUse(ServerPlayer player) {
+        player.setAttached(LAST_USE, player.level().getServer().getTickCount());
     }
 
     /**
@@ -181,6 +218,14 @@ public final class LeaderMannequins {
             return Optional.empty();
         }
         return Optional.of((Mannequin) entityHit.getEntity());
+    }
+
+    // Turns the mannequin back towards the player, snapped to the nearest 45°
+    private static void turnTowards(Mannequin mannequin, ServerPlayer player) {
+        final var yaw = Mth.wrapDegrees(Math.round((player.getYRot() + 180) / 45) * 45f);
+        mannequin.snapTo(mannequin.getX(), mannequin.getY(), mannequin.getZ(), yaw, 0);
+        mannequin.setYBodyRot(yaw);
+        mannequin.setYHeadRot(yaw);
     }
 
     private static void show(Mannequin mannequin, Seat seat, LeadersConfig config) {

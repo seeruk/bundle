@@ -125,10 +125,17 @@ public final class Leaders {
     }
 
     /**
+     * Everyone ranked in the category with the ID, as of the last refresh, from first to last.
+     */
+    public static List<Standing> board(String id) {
+        return BOARDS.getOrDefault(id, List.of());
+    }
+
+    /**
      * Who is sitting in the seat, as of the last refresh, if anyone.
      */
     public static Optional<Standing> standing(Seat seat) {
-        return at(BOARDS.getOrDefault(seat.category(), List.of()), seat);
+        return at(board(seat.category()), seat);
     }
 
     /**

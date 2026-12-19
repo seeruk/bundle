@@ -393,6 +393,7 @@ public class PeriodsGameTest {
             used.excludedPlayers(),
             used.announcement(),
             used.periodAnnouncement(),
+            used.board(),
             periods,
             used.categories()
         );

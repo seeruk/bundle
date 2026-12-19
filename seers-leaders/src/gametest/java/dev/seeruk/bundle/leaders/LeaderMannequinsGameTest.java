@@ -306,6 +306,56 @@ public class LeaderMannequinsGameTest {
     }
 
     @GameTest
+    public void faceTurnsTheMannequinTowardsThePlayerInPlace(GameTestHelper helper) {
+        final var server = helper.getLevel().getServer();
+        final var objective = addObjective(server, "mannequins_face");
+        final var player = playerFacingBlock(helper);
+
+        try {
+            final var mannequin = placed(
+                helper,
+                LeaderMannequins.place(player, config("face", objective), new Seat("face", 2))
+            );
+            final var position = mannequin.position();
+
+            // Moves round to its east, i.e. the positive x side
+            final var east = helper.absoluteVec(new Vec3(4.5, 1, 2.5));
+            player.snapTo(east.x, east.y, east.z);
+            player.lookAt(EntityAnchorArgument.Anchor.EYES, mannequin.getBoundingBox().getCenter());
+
+            helper.assertValueEqual(
+                LeaderMannequins.face(player),
+                new FaceResult.Turned(new Seat("face", 2)),
+                "result"
+            );
+            helper.assertValueEqual(mannequin.getYRot(), -90f, "facing");
+            helper.assertValueEqual(mannequin.position(), position, "position");
+        } finally {
+            server.getScoreboard().removeObjective(objective);
+        }
+
+        helper.succeed();
+    }
+
+    @GameTest
+    public void faceLeavesOtherMannequins(GameTestHelper helper) {
+        final var player = playerFacingBlock(helper);
+        final var mannequin = EntityTypes.MANNEQUIN.create(helper.getLevel(), EntitySpawnReason.COMMAND);
+        final var position = Vec3.atBottomCenterOf(helper.absolutePos(BLOCK.above()));
+        mannequin.snapTo(position.x, position.y, position.z, 90, 0);
+        helper.getLevel().addFreshEntity(mannequin);
+        player.lookAt(EntityAnchorArgument.Anchor.EYES, mannequin.getBoundingBox().getCenter());
+
+        helper.assertValueEqual(
+            LeaderMannequins.face(player),
+            new FaceResult.NotLookingAtLeaderMannequin(),
+            "result"
+        );
+        helper.assertValueEqual(mannequin.getYRot(), 90f, "facing");
+        helper.succeed();
+    }
+
+    @GameTest
     public void refreshShowsNewLeader(GameTestHelper helper) {
         final var server = helper.getLevel().getServer();
         final var objective = addObjective(server, "mannequins_refresh");
