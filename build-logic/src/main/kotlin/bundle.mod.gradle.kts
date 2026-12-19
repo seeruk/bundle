@@ -1,5 +1,6 @@
 import org.gradle.accessors.dm.LibrariesForLibs
 import services.GameTestSlots
+import tasks.GameTestFailures
 
 plugins {
     `java-library`
@@ -113,6 +114,19 @@ if (hasGameTests) {
     }
     tasks.named { it == "runGameTest" }.configureEach {
         dependsOn(deleteGameTestWorld)
+    }
+
+    // A failed run says which tests failed, and why, so they're at the end of the build's output,
+    // rather than somewhere in the middle of the game's. Each run's log is deleted first, so an
+    // older run's failures are never read if the game stops before it starts logging.
+    tasks.named { it == "runGameTest" }.withType<JavaExec>().configureEach {
+        val log = "logs/latest.log"
+        isIgnoreExitValue = true
+        doFirst { (this as JavaExec).workingDir.resolve(log).delete() }
+        doLast {
+            val run = this as JavaExec
+            GameTestFailures.throwIfFailed(run.executionResult.get().exitValue, run.workingDir.resolve(log))
+        }
     }
 
     // Each GameTest run starts a whole game, using several threads, so only a few run at once

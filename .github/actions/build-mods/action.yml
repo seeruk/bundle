@@ -24,7 +24,8 @@ runs:
       shell: bash
       run: tools/check-versions.sh
 
-    # Client GameTests are left out, as they need a display
+    # Client GameTests are left out, as they need a display. It carries on past a failure, so every
+    # mod's failures are listed at the end, not only the first.
     - name: Build and test
       shell: bash
-      run: ./gradlew build runGameTest
+      run: ./gradlew build runGameTest --continue
