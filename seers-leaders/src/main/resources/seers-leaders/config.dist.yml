@@ -117,6 +117,8 @@ categories:
   title: Slayer
   stats:
   - "minecraft.killed:*"
+  # Uncomment to leave out endermen, e.g. so an enderman XP farm doesn't take over.
+  # - "!minecraft.killed:minecraft.enderman"
   unit: count
   name: "<gold>${category}</gold> <yellow>#${rank}</yellow>"
   description: "${player} <yellow>- ${value} mobs slain</yellow>"
@@ -239,6 +241,8 @@ categories:
   period: monthly
   stats:
   - "minecraft.killed:*"
+  # Uncomment to leave out endermen, e.g. so an enderman XP farm doesn't take over.
+  # - "!minecraft.killed:minecraft.enderman"
   unit: count
   name: "<gold>${category}</gold> <yellow>#${rank}</yellow>"
   description: "${player} <yellow>- ${value} mobs slain</yellow>"
