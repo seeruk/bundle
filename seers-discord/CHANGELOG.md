@@ -1,8 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.2.1
 
-No changes yet.
+### Changes
+
+- Works with Seer's Leaders 0.3 and Seer's Resource Zones 0.3. With 0.2.0, the game won't start
+  alongside them.
 
 ## 0.2.0
 
