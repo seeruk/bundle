@@ -3,6 +3,7 @@ package dev.seeruk.bundle.digest.book;
 import dev.seeruk.bundle.digest.DigestConfig;
 import dev.seeruk.bundle.digest.api.Issue;
 import dev.seeruk.bundle.digest.api.Issue.DeathMessage.Arg;
+import dev.seeruk.bundle.digest.api.Issue.PlayerTotal;
 import dev.seeruk.bundle.digest.book.template.Value;
 import dev.seeruk.bundle.digest.book.template.Value.Amount;
 import dev.seeruk.bundle.digest.book.template.Value.Text;
@@ -61,8 +62,8 @@ final class ListItems {
             case ADVANCEMENTS -> advancements(moments.advancements(), lookup);
             case FIRSTS -> firsts(moments, lookup);
             case NEW_PLAYERS -> issue.newPlayers().stream().map(player -> item(player(player, names))).toList();
-            case LEADERS -> config.groups().stream()
-                .flatMap(group -> leader(group, issue, names).stream())
+            case LEADERS -> inTurns(leaders(config.groups(), issue)).stream()
+                .map(led -> leader(led, names))
                 .toList();
             case RANKING -> config.groups().stream()
                 .filter(group -> source.group().orElseThrow().equals(group.id()))
@@ -236,16 +237,41 @@ final class ListItems {
         return ", and ";
     }
 
-    // The group's leader, if anyone scored in it
-    private static Optional<ListItem> leader(DigestConfig.StatGroup group, Issue issue, Function<UUID, Component> names) {
-        return issue.group(group.id()).players().stream()
-            .findFirst()
-            .map(leader -> {
-                final var values = player(leader.player(), names);
-                values.put("group", Text.of(readable(group.id())));
-                values.put("value", Amount.of(leader.value(), group.unit()));
-                return new ListItem(List.of(group.id()), values);
-            });
+    // A group, and the player who scored the most in it
+    private record Led(DigestConfig.StatGroup group, PlayerTotal leader) {}
+
+    // Each group's leader, in the config's order, for groups anyone scored in
+    private static List<Led> leaders(List<DigestConfig.StatGroup> groups, Issue issue) {
+        return groups.stream()
+            .flatMap(group -> issue.group(group.id()).players().stream()
+                .findFirst()
+                .map(leader -> new Led(group, leader))
+                .stream())
+            .toList();
+    }
+
+    // The leaders, each the next in order led by a different player from the one before, if there
+    // is one, so one player's leads are spread out, rather than all in a row
+    private static List<Led> inTurns(List<Led> leaders) {
+        final var remaining = new ArrayList<>(leaders);
+        final var ordered = new ArrayList<Led>();
+        while (!remaining.isEmpty()) {
+            final var next = remaining.stream()
+                .filter(led -> ordered.isEmpty() || !led.leader().player().equals(ordered.getLast().leader().player()))
+                .findFirst()
+                .orElse(remaining.getFirst());
+            remaining.remove(next);
+            ordered.add(next);
+        }
+        return ordered;
+    }
+
+    // The group's leader, and their total
+    private static ListItem leader(Led led, Function<UUID, Component> names) {
+        final var values = player(led.leader().player(), names);
+        values.put("group", Text.of(readable(led.group().id())));
+        values.put("value", Amount.of(led.leader().value(), led.group().unit()));
+        return new ListItem(List.of(led.group().id()), values);
     }
 
     // The group's players, highest first, with their ranks

@@ -350,6 +350,36 @@ public class BookWriterTest {
     }
 
     @Test
+    void movesALeaderBehindTheNextLedBySomeoneElseIfTheirPlayerLedTheOneBefore() {
+        final var groups = Map.of(
+            "miner", new GroupResult(5, List.of(new PlayerTotal(SEER, 5))),
+            "night_owl", new GroupResult(72_000, List.of(new PlayerTotal(SEER, 72_000))),
+            "angler", new GroupResult(3, List.of(new PlayerTotal(ALEX, 3)))
+        );
+        final var written = write(
+            issue(1, groups, List.of(), Issue.Moments.EMPTY),
+            book(listed("list: leaders", 0, "[\"${group}: ${player}\"]"))
+        );
+
+        assertEquals(List.of("3 items", "Miner: Seer", "Angler: Alex", "Night owl: Seer"), entries(written));
+    }
+
+    @Test
+    void keepsLeadersInTheConfigsOrderOnceOnlyOnePlayerHasLeadsLeft() {
+        final var groups = Map.of(
+            "miner", new GroupResult(5, List.of(new PlayerTotal(ALEX, 5))),
+            "night_owl", new GroupResult(72_000, List.of(new PlayerTotal(SEER, 72_000))),
+            "angler", new GroupResult(3, List.of(new PlayerTotal(SEER, 3)))
+        );
+        final var written = write(
+            issue(1, groups, List.of(), Issue.Moments.EMPTY),
+            book(listed("list: leaders", 0, "[\"${group}: ${player}\"]"))
+        );
+
+        assertEquals(List.of("3 items", "Miner: Alex", "Night owl: Seer", "Angler: Seer"), entries(written));
+    }
+
+    @Test
     void ranksAGroupsPlayers() {
         final var groups = Map.of(
             "miner",

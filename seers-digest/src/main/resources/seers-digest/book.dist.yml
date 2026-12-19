@@ -154,8 +154,9 @@ name_hover: "Username: ${username}"
 #     died of, so after adding Digest to an existing world, each killer_cause and cause_of_death can
 #     be a first once, even if it's happened before.
 #   new_players: each player new this issue. ${player}.
-#   leaders: each group's leader, in config.yml's order, for groups anyone scored in. ${group},
-#     ${player}, and ${value}. Keyed by group ID.
+#   leaders: each group's leader, for groups anyone scored in, in config.yml's order, except that
+#     each is the next led by a different player from the one before, if there is one, so one
+#     player's leads are spread out. ${group}, ${player}, and ${value}. Keyed by group ID.
 sections:
 - id: headlines
   title: "<dark_green><bold>Headlines</bold></dark_green>"

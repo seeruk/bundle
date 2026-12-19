@@ -194,7 +194,7 @@ out, and the book has to fit in 100 pages, so later sections are left out first.
 | `advancements` | Each advancement earned, with everyone who earned it, challenges first. |
 | `firsts`       | Each thing done for the first time on the server, challenges first.     |
 | `new_players`  | Each player who's new this issue.                                       |
-| `leaders`      | Each group's leader.                                                    |
+| `leaders`      | Each group's leader, with each player's leads spread out.               |
 
 #### distribution.yml
 

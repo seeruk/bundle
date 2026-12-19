@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Changes
+
+- Spotlight spreads out each player's leads, rather than showing them all in a row: each leader is
+  the next led by a different player from the one before, if there is one.
+
 ## 0.2.1
 
 ### Changes
