@@ -139,9 +139,10 @@ name_hover: "Username: ${username}"
 #   advancements: each advancement the game announced, with everyone who earned it. Challenges
 #     come first, then goals, then tasks, each from the furthest along its tab. ${advancement} and
 #     ${players} (e.g. "Seer, Alex, and Steve"). Keyed by frame: task, goal, or challenge.
-#   firsts: each thing done for the first time on the server, oldest first. ${player}, and for
-#     advancements, ${advancement}, or for deaths, ${message} and ${killer} (as in deaths). Keyed by
-#     what was first:
+#   firsts: each thing done for the first time on the server, newest first, with challenges before
+#     the rest. The other advancements and the deaths take turns, so some of each is shown.
+#     ${player}, and for advancements, ${advancement}, or for deaths, ${message} and ${killer} (as
+#     in deaths). Keyed by what was first:
 #       advancement: an advancement. It can also be written for its frame (task, goal, or
 #         challenge), as in advancements, which is used instead if there is one.
 #       killer: a death to a kind of killer, e.g. the first death to a skeleton.
@@ -402,7 +403,7 @@ sections:
 - id: firsts
   title: "<dark_aqua><bold>Firsts</bold></dark_aqua>"
   list: firsts
-  max_pages: 3
+  max_pages: 7
   intro:
   # e.g. "Making history on the server:"
   - "Making history on the server:"
@@ -456,7 +457,7 @@ sections:
 - id: advancements
   title: "<dark_purple><bold>Advancements</bold></dark_purple>"
   list: advancements
-  max_pages: 3
+  max_pages: 7
   intro:
   # e.g. "Earned since the last issue:"
   - "Earned since the last issue:"
@@ -488,7 +489,7 @@ sections:
 - id: deaths
   title: "<dark_red><bold>Deaths</bold></dark_red>"
   list: deaths
-  max_pages: 3
+  max_pages: 7
   intro:
   # e.g. "14 deaths since the last issue:"
   - "${issue.deaths|plural:death} since the last issue:"

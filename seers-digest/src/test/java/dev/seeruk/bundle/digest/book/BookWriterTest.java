@@ -529,9 +529,45 @@ public class BookWriterTest {
             List.of(
                 "4 items",
                 "Seer first earned Goal",
-                "Alex first met Skeleton",
+                "Seer died first",
                 "Alex was knocked off, new for Skeleton",
-                "Seer died first"
+                "Alex first met Skeleton"
+            ),
+            entries(written)
+        );
+    }
+
+    @Test
+    void listsChallengeFirstsFirstThenAdvancementAndDeathFirstsInTurnNewestFirst() {
+        final var alexDied = STARTED.plusSeconds(2);
+        final var seerDied = STARTED.plusSeconds(5);
+        final var deaths = List.of(
+            death(ALEX, "test:cause_a", Optional.empty(), alexDied),
+            death(SEER, "test:cause_b", Optional.empty(), seerDied)
+        );
+        final var firsts = List.of(
+            new Issue.First(SEER, "advancement:test:challenge", STARTED),
+            new Issue.First(SEER, "advancement:test:shallow_task", STARTED.plusSeconds(1)),
+            new Issue.First(ALEX, "cause_of_death:test:cause_a", alexDied),
+            new Issue.First(ALEX, "advancement:test:goal", STARTED.plusSeconds(3)),
+            new Issue.First(ALEX, "advancement:test:deep_task", STARTED.plusSeconds(4)),
+            new Issue.First(SEER, "cause_of_death:test:cause_b", seerDied)
+        );
+        final var moments = new Issue.Moments(deaths, List.of(), firsts);
+        final var entry = """
+            {challenge: ["${player} beat ${advancement}"], advancement: ["${player} earned ${advancement}"], \
+            default: ["${message}"]}""";
+        final var written = write(issue(1, Map.of(), List.of(), moments), book(listed("list: firsts", 0, entry)));
+
+        assertEquals(
+            List.of(
+                "6 items",
+                "Seer beat Challenge",
+                "Alex earned Deep task",
+                "Seer died",
+                "Alex earned Goal",
+                "Alex died",
+                "Seer earned Shallow task"
             ),
             entries(written)
         );

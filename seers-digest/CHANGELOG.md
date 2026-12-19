@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Changes
+
+- Firsts are listed newest first, with challenges before the rest. The other advancements and the
+  deaths take turns, so a section that's cut short still shows some of each.
+- In the default book, Firsts, Advancements, and Deaths can each take up to 7 pages, rather than 3.
+  A `book.yml` with its own `sections` keeps its own `max_pages`.
+
 ## 0.2.0
 
 ### Upgrading

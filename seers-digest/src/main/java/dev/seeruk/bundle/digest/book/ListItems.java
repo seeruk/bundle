@@ -11,6 +11,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Util;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -58,9 +59,7 @@ final class ListItems {
         return switch (source.kind()) {
             case DEATHS -> deaths(moments.deaths(), names);
             case ADVANCEMENTS -> advancements(moments.advancements(), lookup);
-            case FIRSTS -> moments.firsts().stream()
-                .flatMap(first -> first(first, moments.deaths(), lookup).stream())
-                .toList();
+            case FIRSTS -> firsts(moments, lookup);
             case NEW_PLAYERS -> issue.newPlayers().stream().map(player -> item(player(player, names))).toList();
             case LEADERS -> config.groups().stream()
                 .flatMap(group -> leader(group, issue, names).stream())
@@ -148,6 +147,44 @@ final class ListItems {
                 return new ListItem(List.of(item.info.frame().getSerializedName()), values);
             })
             .toList();
+    }
+
+    // One item for each first, newest first, with challenges before the rest. The other
+    // advancements and the deaths take turns, so a section cut short still shows some of each.
+    private static List<ListItem> firsts(Issue.Moments moments, Lookups lookup) {
+        final var challenges = new ArrayList<ListItem>();
+        final var advancements = new ArrayList<ListItem>();
+        final var deaths = new ArrayList<ListItem>();
+        moments.firsts().stream()
+            .sorted(Comparator.comparing(Issue.First::at).reversed())
+            .flatMap(first -> first(first, moments.deaths(), lookup).stream())
+            .forEach(item -> {
+                if (item.keys().contains(AdvancementType.CHALLENGE.getSerializedName())) {
+                    challenges.add(item);
+                } else if (item.keys().contains("advancement")) {
+                    advancements.add(item);
+                } else {
+                    deaths.add(item);
+                }
+            });
+
+        final var items = new ArrayList<>(challenges);
+        items.addAll(alternated(advancements, deaths));
+        return List.copyOf(items);
+    }
+
+    // The items of both lists, taking one from each in turn, then the rest of the longer one
+    private static List<ListItem> alternated(List<ListItem> one, List<ListItem> other) {
+        final var items = new ArrayList<ListItem>();
+        for (var index = 0; index < Math.max(one.size(), other.size()); index++) {
+            if (index < one.size()) {
+                items.add(one.get(index));
+            }
+            if (index < other.size()) {
+                items.add(other.get(index));
+            }
+        }
+        return items;
     }
 
     // A first's player, and what it was about: the advancement, or the death it came from. Left
