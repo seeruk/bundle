@@ -108,6 +108,24 @@ check_mods_used_released() {
     done
 }
 
+# Fails if a Seer's mod that uses the mod, and isn't among the mods being released, has a newest
+# release that doesn't allow the mod's new version, as the game wouldn't start with both
+check_allowed_by_mods_using_it() {
+    local mod=$1 version=$2
+    shift 2
+    local other tag
+    for other in $(mods); do
+        if [[ " $* " == *" $other "* ]] || ! mods_used_by "$other" | grep -x "$mod" > /dev/null; then
+            continue
+        fi
+
+        tag=$(newest_release_tag "$other")
+        if [[ -n $tag ]] && ! release_allows "$tag" "$mod" "$version"; then
+            fail "$tag doesn't allow $mod $version, so release a new version of $other with it (e.g. tools/bump-version.sh patch $other, then tools/bump-version.sh release $mod $other)"
+        fi
+    done
+}
+
 [[ $# -ge 2 ]] || usage
 part=$1
 shift
@@ -130,6 +148,7 @@ for mod in "$@"; do
     if [[ $part == release ]]; then
         lists_unreleased "$changelog" || fail "$mod's CHANGELOG.md lists no unreleased changes"
         check_mods_used_released "$mod" "$@"
+        check_allowed_by_mods_using_it "$mod" "${current%-SNAPSHOT}" "$@"
     fi
 done
 

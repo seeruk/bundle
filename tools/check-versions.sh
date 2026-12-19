@@ -2,7 +2,9 @@
 # Checks that each mod is at a new version once its release no longer matches the mod, i.e. when
 # its folder has changed since its version was released, when its version was released for an
 # older Minecraft version, or when its release doesn't work with the versions of the Seer's mods it
-# uses. A released version is then only ever one build.
+# uses. A released version is then only ever one build. A mod at a -SNAPSHOT is also checked
+# against its newest release, so a mod it uses can't be released at a version that release doesn't
+# allow, unless the mod is released too.
 #
 # Usage: tools/check-versions.sh
 set -euo pipefail
@@ -40,27 +42,34 @@ check_not_released_for_older() {
     done
 }
 
-# Fails if a Seer's mod the mod uses has moved past the versions its release allows, e.g. Core
-# moving to 0.3.0-SNAPSHOT when the mod was released with Core 0.2.1, as the release's range for it
-# ends before 0.3.0
+# Fails if a Seer's mod the mod uses has moved past the versions the mod's newest release allows,
+# e.g. Core moving to 0.3.0-SNAPSHOT when the mod was released with Core 0.2.1, as the release's
+# range for it ends before 0.3.0. A mod at a -SNAPSHOT only fails once the mod it uses is released,
+# as until then they can still be released together.
 check_works_with_mods_used() {
     local mod=$1
-    local tag used released_with allowed_before failed=0
-    tag=$(release_tag "$mod")
-    if ! tag_exists "$tag"; then
+    local version tag used used_version failed=0
+    version=$(mod_version "$mod")
+    # A mod at a released version with no tag yet is about to be released, with new ranges
+    if [[ $version != *-SNAPSHOT ]] && ! tag_exists "$(release_tag "$mod")"; then
+        return 0
+    fi
+    tag=$(newest_release_tag "$mod")
+    if [[ -z $tag ]]; then
         return 0
     fi
 
     for used in $(mods_used_by "$mod"); do
-        released_with=$(mod_version_at "$tag" "$used")
-        # A mod that didn't exist yet isn't in the release's ranges
-        if [[ -z $released_with ]]; then
+        used_version=$(mod_version "$used")
+        if release_allows "$tag" "$used" "$used_version"; then
             continue
         fi
 
-        allowed_before=$(next_breaking "$released_with")
-        if [[ $allowed_before != "$(next_breaking "$(mod_version "$used")")" ]]; then
-            echo "$tag only allows $used before $allowed_before, so it needs a new version (e.g. tools/bump-version.sh patch $mod)" >&2
+        if [[ $version != *-SNAPSHOT ]]; then
+            echo "$tag only allows $used before $(next_breaking "$(mod_version_at "$tag" "$used")"), so it needs a new version (e.g. tools/bump-version.sh patch $mod)" >&2
+            failed=1
+        elif [[ $used_version != *-SNAPSHOT ]]; then
+            echo "$tag doesn't allow $used $used_version, so $mod $version needs releasing too (e.g. tools/bump-version.sh release $mod)" >&2
             failed=1
         fi
     done

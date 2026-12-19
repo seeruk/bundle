@@ -59,6 +59,21 @@ tag_exists() {
     git -C "$root" rev-parse --quiet --verify "refs/tags/$1" > /dev/null
 }
 
+# Prints the tag of a mod's newest release for this Minecraft version in this commit's history
+# (e.g. seers-core/0.2.1+26.4), or nothing if it has none
+newest_release_tag() {
+    git -C "$root" tag --merged HEAD --list "$1/*+$(minecraft_version)" | sort -V | tail -n 1
+}
+
+# Succeeds if a release, given by its tag, allows the given version of a Seer's mod it uses. A mod
+# that didn't exist yet isn't in the release's ranges, so any version of it is allowed.
+release_allows() {
+    local tag=$1 used=$2 version=$3
+    local released_with
+    released_with=$(mod_version_at "$tag" "$used")
+    [[ -z $released_with || $(next_breaking "$released_with") == "$(next_breaking "$version")" ]]
+}
+
 # Prints each Minecraft version a mod's version was released for, oldest first, e.g. 26.4
 released_for() {
     git -C "$root" tag --list "$1/$(mod_version "$1")+*" | sed 's/.*+//' | sort -V
