@@ -86,20 +86,24 @@ public class DiscordCommandsGameTest {
 
     @GameTest
     public void statusShowsUptimePlayersAndPerformance(GameTestHelper helper) {
-        final var embed = DiscordCommands.status(3, 20, Duration.ofHours(2).plusMinutes(5), 20);
+        // There are no averages until the server's ticked a couple of times, which it may not have
+        // if this runs as soon as the server starts, so it's checked again until there are
+        helper.succeedWhen(() -> {
+            final var embed = DiscordCommands.status(3, 20, Duration.ofHours(2).plusMinutes(5), 20);
+            final var tps = field(embed, "TPS (1m, 5m, 15m)");
 
-        helper.assertValueEqual(embed.getTitle(), "The server is online", "title");
-        helper.assertValueEqual(field(embed, "Uptime"), "2 hours, 5 minutes", "uptime");
-        helper.assertValueEqual(field(embed, "Players"), "3 of 20", "players");
-        // The GameTest server's been ticking, so there are averages for each window
-        helper.assertValueEqual(field(embed, "TPS (1m, 5m, 15m)").split(" / ").length, 3, "TPS averages");
-        helper.assertFalse(field(embed, "MSPT (1m, 5m, 15m)").contains("-"), "Should have MSPT averages");
-        // The GameTest server ticks as fast as it can, so this checks TPS is shown at most at the
-        // target rate
-        for (final var tps : field(embed, "TPS (1m, 5m, 15m)").split(" / ")) {
-            helper.assertTrue(Double.parseDouble(tps) <= 20, "TPS should be at most 20: " + tps);
-        }
-        helper.succeed();
+            helper.assertValueEqual(embed.getTitle(), "The server is online", "title");
+            helper.assertValueEqual(field(embed, "Uptime"), "2 hours, 5 minutes", "uptime");
+            helper.assertValueEqual(field(embed, "Players"), "3 of 20", "players");
+            helper.assertValueEqual(tps.split(" / ").length, 3, "TPS averages");
+            helper.assertFalse(tps.contains("-"), "Should have TPS averages");
+            helper.assertFalse(field(embed, "MSPT (1m, 5m, 15m)").contains("-"), "Should have MSPT averages");
+            // The GameTest server ticks as fast as it can, so this checks TPS is shown at most at
+            // the target rate
+            for (final var average : tps.split(" / ")) {
+                helper.assertTrue(Double.parseDouble(average) <= 20, "TPS should be at most 20: " + average);
+            }
+        });
     }
 
     @GameTest
