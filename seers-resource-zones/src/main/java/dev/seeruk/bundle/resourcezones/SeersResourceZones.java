@@ -10,6 +10,7 @@ import dev.seeruk.bundle.resourcezones.export.ZoneExports;
 import dev.seeruk.bundle.resourcezones.particles.EditMarkers;
 import dev.seeruk.bundle.resourcezones.particles.ZoneParticles;
 import dev.seeruk.bundle.resourcezones.reset.ZoneResets;
+import dev.seeruk.bundle.resourcezones.scry.ScryZones;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
@@ -18,6 +19,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -75,6 +77,13 @@ public class SeersResourceZones implements ModInitializer {
         ResourceZoneEvents.CHANGED.register(ZonePresence::recheckQuietly);
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> ZonePresence.forget(handler.player));
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> ZonePresence.clear());
+
+        // Showing zones on Scry's maps, if it's installed
+        if (FabricLoader.getInstance().isModLoaded("scry-api")) {
+            final var scry = config.scry();
+            ServerLifecycleEvents.SERVER_STARTED.register(server -> ScryZones.setLayer(server, scry));
+            ResourceZoneEvents.CHANGED.register((server, dimension) -> ScryZones.setLayer(server, scry));
+        }
 
         ServerLifecycleEvents.SERVER_STARTED.register(ResourceZonesStats::ensureObjectives);
         ServerTickEvents.END_SERVER_TICK.register(ResourceZonesStats::recordZoneTick);

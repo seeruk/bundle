@@ -172,7 +172,8 @@ fun nextBreaking(version: String): String {
 
 // Fill in the mod's version in its fabric.mod.json, the versions of the libraries it's built
 // against, and each mod's version, with the first version of that mod that may break what's built
-// against it (`versions` and `nextBreaking`, by mod ID).
+// against it (`versions` and `nextBreaking`, by mod ID). Scry's API has the first version that may
+// break what's built against it too (`scryApiNextBreaking`).
 tasks.withType<ProcessResources>().configureEach {
     val placeholders = mapOf(
         "version" to project.version.toString(),
@@ -180,6 +181,7 @@ tasks.withType<ProcessResources>().configureEach {
         "nextBreaking" to modVersions.mapValues { (_, version) -> nextBreaking(version) },
         "fabricApiVersion" to libs.versions.fabric.api.get(),
         "placeholderApiVersion" to libs.versions.placeholder.api.get(),
+        "scryApiNextBreaking" to nextBreaking(libs.versions.scry.api.get()),
     )
     inputs.properties(placeholders)
 

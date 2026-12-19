@@ -1,8 +1,11 @@
 package dev.seeruk.bundle.resourcezones;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.seeruk.bundle.text.TextTemplate;
+import dev.seeruk.scry.api.Area;
+import dev.seeruk.scry.api.Layer;
 import net.minecraft.network.chat.TextColor;
 
 /**
@@ -12,6 +15,7 @@ import net.minecraft.network.chat.TextColor;
  * @param edit      How editing resource zones looks.
  * @param reset     What players are told when resets affect them.
  * @param export    Where resource zones are exported for MCA Selector.
+ * @param scry      How resource zones are shown on Scry's maps.
  */
 public record ResourceZonesConfig(
     TextTemplate notice,
@@ -19,7 +23,8 @@ public record ResourceZonesConfig(
     Messages messages,
     Edit edit,
     Reset reset,
-    Export export
+    Export export,
+    Scry scry
 ) {
     public static final Codec<ResourceZonesConfig> CODEC = RecordCodecBuilder.create(instance -> instance.group(
         TextTemplate.CODEC.fieldOf("notice").forGetter(ResourceZonesConfig::notice),
@@ -27,7 +32,8 @@ public record ResourceZonesConfig(
         Messages.CODEC.fieldOf("messages").forGetter(ResourceZonesConfig::messages),
         Edit.CODEC.fieldOf("edit").forGetter(ResourceZonesConfig::edit),
         Reset.CODEC.fieldOf("reset").forGetter(ResourceZonesConfig::reset),
-        Export.CODEC.fieldOf("export").forGetter(ResourceZonesConfig::export)
+        Export.CODEC.fieldOf("export").forGetter(ResourceZonesConfig::export),
+        Scry.CODEC.fieldOf("scry").forGetter(ResourceZonesConfig::scry)
     ).apply(instance, ResourceZonesConfig::new));
 
     /**
@@ -127,5 +133,65 @@ public record ResourceZonesConfig(
         public static final Codec<Export> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.STRING.fieldOf("folder").forGetter(Export::folder)
         ).apply(instance, Export::new));
+    }
+
+    /**
+     * @param layer       The name of the layer that the zones are in.
+     * @param colour      The zones' colour.
+     * @param name        Each zone's name.
+     * @param description Each zone's description, where {@code ${chunks}} is how many chunks it
+     *                    covers, or blank for none.
+     */
+    public record Scry(String layer, TextColor colour, String name, String description) {
+        // Scry's limits are constants, so they're copied in here when it's compiled, and the config
+        // can be read without Scry
+        public static final Codec<Scry> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+            scryText(Layer.MAX_NAME_LENGTH).fieldOf("layer").forGetter(Scry::layer),
+            TextColor.CODEC.fieldOf("colour").forGetter(Scry::colour),
+            scryText(Area.MAX_NAME_LENGTH).fieldOf("name").forGetter(Scry::name),
+            Codec.STRING.validate(Scry::checkDescription).fieldOf("description").forGetter(Scry::description)
+        ).apply(instance, Scry::new));
+
+        // The placeholder in `description`
+        private static final String CHUNKS = "${chunks}";
+
+        /**
+         * A zone's description, with how many chunks it covers filled in, which is blank if there's
+         * none.
+         */
+        public String descriptionFor(int chunks) {
+            return description.replace(CHUNKS, String.valueOf(chunks));
+        }
+
+        // Text that Scry refuses if it's blank, or has more than `most` characters
+        private static Codec<String> scryText(int most) {
+            return Codec.STRING.validate(text -> {
+                if (text.isBlank()) {
+                    return DataResult.error(() -> "Can't be blank");
+                }
+                return checkLength(text, text, most);
+            });
+        }
+
+        // A description can be blank, but can't be longer than Scry allows, even with the most
+        // chunks filled in
+        private static DataResult<String> checkDescription(String description) {
+            final var longest = description.replace(CHUNKS, String.valueOf(Integer.MAX_VALUE));
+            return checkLength(description, longest, Area.MAX_DESCRIPTION_LENGTH);
+        }
+
+        // Fails if `filled`, i.e. `text` with its placeholders filled in, has more than `most`
+        // characters, counting each Unicode code point as one, as Scry does
+        private static DataResult<String> checkLength(String text, String filled, int most) {
+            final var length = filled.codePointCount(0, filled.length());
+            if (length > most) {
+                return DataResult.error(() -> "Can be up to %d characters, but has %d: %s".formatted(
+                    most,
+                    length,
+                    text
+                ));
+            }
+            return DataResult.success(text);
+        }
     }
 }

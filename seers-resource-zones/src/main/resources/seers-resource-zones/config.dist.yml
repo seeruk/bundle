@@ -67,3 +67,18 @@ export:
   # The folder the files are written to, relative to the server's folder. It can't be outside the
   # server's folder.
   folder: resource-zones
+
+# How resource zones are shown on Scry's maps (https://github.com/seeruk/scry), if it's installed.
+# Each group of zone chunks that touch along their sides is a zone of its own, and pointing at one on
+# the map shows its name and description. They're plain text, without any formatting.
+scry:
+  # The name of the layer that the zones are in, which visitors can show or hide on the map, up to
+  # 50 characters.
+  layer: "Resource zones"
+  # The zones' colour on the map.
+  colour: gold
+  # Each zone's name, up to 50 characters.
+  name: "Resource zone"
+  # Each zone's description, up to 200 characters once ${chunks}, how many chunks it covers, is
+  # filled in. Leave it blank for none.
+  description: "Reset regularly. Chunks: ${chunks}"

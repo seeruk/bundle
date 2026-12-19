@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+### Upgrading
+
+- Your existing config file keeps working, and gets the new settings' defaults.
+- With Scry installed, it needs a version of Scry with a 0.1.x API.
+
+### Changes
+
+- Resource zones are shown on [Scry][scry]'s maps, if it's installed, in a layer of their own.
+  Pointing at a zone shows its name and description, which are set in the new `scry` settings.
+
+[scry]: https://github.com/seeruk/scry
+
 ## 0.2.0
 
 ### Upgrading

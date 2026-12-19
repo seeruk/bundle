@@ -25,5 +25,8 @@
         "fabric-api": ">=${fabricApiVersion}",
         "seers-core": ">=${versions['seers-core']} <${nextBreaking['seers-core']}",
         "seers-text": ">=${versions['seers-text']} <${nextBreaking['seers-text']}"
+    },
+    "breaks": {
+        "scry-api": ">=${scryApiNextBreaking}"
     }
 }

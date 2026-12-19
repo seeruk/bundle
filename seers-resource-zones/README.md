@@ -32,6 +32,8 @@ build worthwhile transport links to them (e.g. nether tunnels, so on).
   whenever they change, ready to be used with MCA Selector.
 - **Reset Detection**: Resets are noticed when the server starts, and players who logged out in a
   reset chunk are moved to their respawn point (or spawn) when they next join.
+- **Web Maps**: With [Scry][2] installed, zones are shown on its live web maps, where pointing at
+  one shows its name and description.
 
 ### Usage
 
@@ -98,6 +100,10 @@ every setting, and their defaults).
 | `reset.moved_to_respawn_point`     | See `config.dist.yml` | Sent to a player moved to their respawn point, because their chunk was reset. |
 | `reset.moved_to_spawn`             | See `config.dist.yml` | Sent instead when they're moved to spawn, because they have no respawn point. |
 | `export.folder`                    | `resource-zones`      | The folder zones are exported to, inside the server's folder.                 |
+| `scry.layer`                       | `Resource zones`      | The name of the layer that zones are in on Scry's maps.                       |
+| `scry.colour`                      | `gold`                | The zones' colour on Scry's maps, as a colour name (e.g. `gold`), or hex.     |
+| `scry.name`                        | `Resource zone`       | Each zone's name on Scry's maps.                                              |
+| `scry.description`                 | See `config.dist.yml` | Each zone's description on Scry's maps, or blank for none.                    |
 
 Going too much higher than 16 blocks around a player to show particles can result in hitting the
 client particle cap when using wall + high particles, and they'll stop showing correctly in weird
@@ -105,6 +111,10 @@ ways.
 
 In `messages.particles`, `${intensity}` is `off`, `low`, `medium`, or `high`, and `${style}` is
 `band` or `wall`, as they're written in the command.
+
+On Scry's maps, each group of zone chunks that touch along their sides is a zone of its own. Its
+`scry.description` can use `${chunks}`, how many chunks it covers. Names and descriptions are plain
+text, and Scry allows names up to 50 characters, and descriptions up to 200.
 
 ### Commands
 
@@ -197,6 +207,6 @@ Removing an objective will reset it for all players.
 ## TODO
 
 * Warnings for players doing risky things in zones; bringing pets in, setting respawn location, etc.
-* Web map markers (third-party mod dependent); maybe separate mods to bridge?
 
 [1]: https://github.com/Querz/mcaselector
+[2]: https://github.com/seeruk/scry
