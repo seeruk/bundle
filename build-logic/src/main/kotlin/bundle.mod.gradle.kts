@@ -6,6 +6,7 @@ plugins {
     `java-library`
     `maven-publish`
 
+    id("com.diffplug.spotless")
     id("net.fabricmc.fabric-loom")
 }
 
@@ -56,6 +57,16 @@ loom {
 java {
     toolchain.languageVersion = JavaLanguageVersion.of(javaVersion)
     withSourcesJar()
+}
+
+spotless {
+    java {
+        princeOfSpace(libs.versions.prince.of.space.get())
+            .indentStyle("SPACES")
+            .indentSize(4)
+            .lineLength(120)
+            .javaLanguageLevel(javaVersion)
+    }
 }
 
 tasks.withType<Test>().configureEach {
