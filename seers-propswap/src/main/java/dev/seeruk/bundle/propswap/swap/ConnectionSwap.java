@@ -20,8 +20,8 @@ public final class ConnectionSwap implements Swap {
             return Optional.of(toggleAll(input.state()).locked());
         }
 
-        // Clicking the top or bottom toggles the side the player is looking towards
-        final var side = input.face().getAxis().isHorizontal() ? input.face() : input.facing();
+        // Clicking an arm targets that arm from any side; clicking the top or bottom uses facing
+        final var side = ConnectionSides.target(input);
         return Optional.of(SwapResult.cycled(
             input.state(),
             CrossCollisionBlock.PROPERTY_BY_DIRECTION.get(side),

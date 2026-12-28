@@ -7,6 +7,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.WallSide;
+import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -164,6 +165,75 @@ public class WallSwapTest {
             final var result = SWAP.swap(new SwapInput(state, face, Direction.EAST, true));
 
             assertEquals(SwapResult.changed(expected, "sides", value).locked(), result.orElseThrow());
+        }
+
+        static Stream<Arguments> shouldTargetClickedModelPart() {
+            final var withPost = wall(true, WallSide.LOW, WallSide.NONE, WallSide.LOW);
+            final var noPost = wall(false, WallSide.LOW, WallSide.NONE, WallSide.LOW);
+            final var westArm = wall(true, WallSide.NONE, WallSide.NONE, WallSide.NONE, WallSide.LOW);
+            return Stream.of(
+                Arguments.of(
+                    "Cycles the north arm when clicked from the east side",
+                    withPost, Direction.EAST, Direction.SOUTH, false,
+                    new Vec3(0.6875, 0.5, 0.15),
+                    SwapResult.changed(wall(true, WallSide.TALL, WallSide.NONE, WallSide.LOW), WallBlock.NORTH).locked()
+                ),
+                Arguments.of(
+                    "Cycles the west arm when clicked from the south side",
+                    westArm, Direction.SOUTH, Direction.NORTH, false,
+                    new Vec3(0.15, 0.5, 0.6875),
+                    SwapResult.changed(
+                        wall(true, WallSide.NONE, WallSide.NONE, WallSide.NONE, WallSide.TALL),
+                        WallBlock.WEST
+                    ).locked()
+                ),
+                Arguments.of(
+                    "Keeps clicked face on the post corner despite rounding",
+                    withPost, Direction.EAST, Direction.SOUTH, false,
+                    new Vec3(0.75, 0.5, 0.24999999),
+                    SwapResult.changed(wall(true, WallSide.LOW, WallSide.LOW, WallSide.LOW), WallBlock.EAST).locked()
+                ),
+                Arguments.of(
+                    "Cycles the north arm past the center strip on a wall without a post",
+                    noPost, Direction.EAST, Direction.SOUTH, false,
+                    new Vec3(0.6875, 0.5, 0.25),
+                    SwapResult.changed(wall(false, WallSide.TALL, WallSide.NONE, WallSide.LOW), WallBlock.NORTH).locked()
+                ),
+                Arguments.of(
+                    "Keeps clicked face at the center strip seam on a wall without a post",
+                    noPost, Direction.EAST, Direction.SOUTH, false,
+                    new Vec3(0.6875, 0.5, 0.3125),
+                    SwapResult.changed(wall(false, WallSide.LOW, WallSide.LOW, WallSide.LOW), WallBlock.EAST).locked()
+                ),
+                Arguments.of(
+                    "Keeps facing direction when clicking the top of a wall arm",
+                    withPost, Direction.UP, Direction.EAST, false,
+                    new Vec3(0.5, 0.875, 0.15),
+                    SwapResult.changed(wall(true, WallSide.LOW, WallSide.LOW, WallSide.LOW), WallBlock.EAST).locked()
+                ),
+                Arguments.of(
+                    "Still toggles the post when crouching on an arm side",
+                    withPost, Direction.EAST, Direction.SOUTH, true,
+                    new Vec3(0.6875, 0.5, 0.15),
+                    SwapResult.changed(noPost, WallBlock.UP).locked()
+                )
+            );
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource
+        void shouldTargetClickedModelPart(
+            final String description,
+            final BlockState state,
+            final Direction face,
+            final Direction facing,
+            final boolean crouching,
+            final Vec3 hitOffset,
+            final SwapResult expected
+        ) {
+            final var result = SWAP.swap(new SwapInput(state, face, facing, crouching, hitOffset));
+
+            assertEquals(expected, result.orElseThrow());
         }
     }
 

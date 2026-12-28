@@ -8,6 +8,7 @@ import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CrossCollisionBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -108,14 +109,22 @@ public class ConnectionSwapTest {
         static Stream<Arguments> shouldToggleAllSidesWhileCrouching() {
             final var all = new Direction[]{Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
             return Stream.of(
-                Arguments.of("Connects every side when none are connected", fence(), fence(all), "true"),
+                Arguments.of(
+                    "Connects every side when none are connected",
+                    fence(), new Vec3(0.5, 0.5, 0.5), fence(all), "true"
+                ),
                 Arguments.of(
                     "Disconnects every side when some are connected",
-                    fence(Direction.NORTH),
-                    fence(),
-                    "false"
+                    fence(Direction.NORTH), new Vec3(0.5, 0.5, 0.5), fence(), "false"
                 ),
-                Arguments.of("Disconnects every side when all are connected", fence(all), fence(), "false")
+                Arguments.of(
+                    "Disconnects every side when crouching on an arm side",
+                    fence(Direction.NORTH), new Vec3(0.625, 0.5, 0.15), fence(), "false"
+                ),
+                Arguments.of(
+                    "Disconnects every side when all are connected",
+                    fence(all), new Vec3(0.5, 0.5, 0.5), fence(), "false"
+                )
             );
         }
 
@@ -124,12 +133,71 @@ public class ConnectionSwapTest {
         void shouldToggleAllSidesWhileCrouching(
             final String description,
             final BlockState state,
+            final Vec3 hitOffset,
             final BlockState expected,
             final String value
         ) {
-            final var result = SWAP.swap(new SwapInput(state, Direction.NORTH, Direction.NORTH, true));
+            final var result = SWAP.swap(new SwapInput(state, Direction.EAST, Direction.NORTH, true, hitOffset));
 
             assertEquals(SwapResult.changed(expected, "sides", value).locked(), result.orElseThrow());
+        }
+
+        static Stream<Arguments> shouldTargetClickedModelPart() {
+            final var pane = Blocks.GLASS_PANE.defaultBlockState().setValue(CrossCollisionBlock.EAST, true);
+            return Stream.of(
+                Arguments.of(
+                    "Toggles the north fence arm when clicked from the east side",
+                    fence(Direction.NORTH), Direction.EAST, Direction.SOUTH,
+                    new Vec3(0.625, 0.5, 0.15), Direction.NORTH
+                ),
+                Arguments.of(
+                    "Toggles the south fence arm when clicked close to the post seam",
+                    fence(Direction.SOUTH), Direction.WEST, Direction.EAST,
+                    new Vec3(0.375, 0.5, 0.64), Direction.SOUTH
+                ),
+                Arguments.of(
+                    "Toggles the west fence arm when clicked from the south side",
+                    fence(Direction.WEST), Direction.SOUTH, Direction.NORTH,
+                    new Vec3(0.20, 0.5, 0.625), Direction.WEST
+                ),
+                Arguments.of(
+                    "Keeps clicked face on the fence post corner despite rounding",
+                    fence(Direction.NORTH), Direction.NORTH, Direction.EAST,
+                    new Vec3(0.62500001, 0.5, 0.375), Direction.NORTH
+                ),
+                Arguments.of(
+                    "Toggles the east pane arm when clicked from the north side",
+                    pane, Direction.NORTH, Direction.WEST,
+                    new Vec3(0.8, 0.5, 0.4375), Direction.EAST
+                ),
+                Arguments.of(
+                    "Keeps clicked face on the pane center post corner despite rounding",
+                    pane, Direction.NORTH, Direction.WEST,
+                    new Vec3(0.56250001, 0.5, 0.4375), Direction.NORTH
+                ),
+                Arguments.of(
+                    "Keeps facing direction when clicking the top of a fence arm",
+                    fence(Direction.NORTH), Direction.UP, Direction.EAST,
+                    new Vec3(0.5, 1.0, 0.15), Direction.EAST
+                )
+            );
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource
+        void shouldTargetClickedModelPart(
+            final String description,
+            final BlockState state,
+            final Direction face,
+            final Direction facing,
+            final Vec3 hitOffset,
+            final Direction expected
+        ) {
+            final var property = CrossCollisionBlock.PROPERTY_BY_DIRECTION.get(expected);
+
+            final var result = SWAP.swap(new SwapInput(state, face, facing, false, hitOffset));
+
+            assertEquals(SwapResult.changed(state.cycle(property), property).locked(), result.orElseThrow());
         }
     }
 

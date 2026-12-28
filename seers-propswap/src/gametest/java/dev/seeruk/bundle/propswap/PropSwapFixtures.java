@@ -56,8 +56,16 @@ public final class PropSwapFixtures {
      * Uses the player's main hand on a face of the block at {@link #POS}, via Fabric's event.
      */
     public static InteractionResult use(GameTestHelper helper, ServerPlayer player, Direction face) {
+        return use(helper, player, face, new Vec3(0.5, 0.5, 0.5));
+    }
+
+    /**
+     * Uses the player's main hand on a face of the block at {@link #POS} at the given block-local
+     * hit offset, via Fabric's event.
+     */
+    public static InteractionResult use(GameTestHelper helper, ServerPlayer player, Direction face, Vec3 hitOffset) {
         final var pos = helper.absolutePos(POS);
-        final var hit = new BlockHitResult(Vec3.atCenterOf(pos), face, pos, false);
+        final var hit = new BlockHitResult(Vec3.atLowerCornerOf(pos).add(hitOffset), face, pos, false);
         return UseBlockCallback.EVENT.invoker().interact(player, helper.getLevel(), InteractionHand.MAIN_HAND, hit);
     }
 }

@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Changes
+
+- Clicking the sticking-out arm of a fence, glass pane, bar, or wall now targets that side from any
+  angle. Clicking the center post still targets the clicked face, and top/bottom and wall crouch
+  clicks are unchanged.
+
 ## 0.2.0
 
 ### Upgrading

@@ -13,6 +13,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Handles players using a tool on a block while PropSwap is enabled.
@@ -47,7 +48,8 @@ public final class PropSwapInteraction {
             return InteractionResult.PASS;
         }
 
-        final var input = new SwapInput(original, hit.getDirection(), player.getDirection(), player.isShiftKeyDown());
+        final var hitOffset = hit.getLocation().subtract(Vec3.atLowerCornerOf(pos));
+        final var input = new SwapInput(original, hit.getDirection(), player.getDirection(), player.isShiftKeyDown(), hitOffset);
         final var result = Swaps.swap(input, player, pos);
         if (result.isEmpty()) {
             return InteractionResult.PASS;

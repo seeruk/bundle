@@ -25,8 +25,8 @@ public final class WallSwap implements Swap {
             return Optional.of(vertical ? toggleAll(state).locked() : togglePost(state));
         }
 
-        // Clicking the top or bottom cycles the side the player is looking towards
-        final var side = WallBlock.PROPERTY_BY_DIRECTION.get(vertical ? input.facing() : input.face());
+        // Clicking an arm targets that arm from any side; clicking the top or bottom uses facing
+        final var side = WallBlock.PROPERTY_BY_DIRECTION.get(ConnectionSides.target(input));
         final var result = SwapResult.cycled(state, side, false);
         if (isEmpty(result.state())) {
             return Optional.of(SwapResult.changed(result.state().setValue(WallBlock.UP, true), side).locked());

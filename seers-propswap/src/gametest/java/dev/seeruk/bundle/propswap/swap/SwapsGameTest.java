@@ -16,6 +16,7 @@ import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.StairsShape;
 import net.minecraft.world.level.block.state.properties.WallSide;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.function.UnaryOperator;
 
@@ -99,6 +100,17 @@ public class SwapsGameTest {
     @GameTest
     public void swapsWoodenFenceConnectionsWithAxe(GameTestHelper helper) {
         assertSwapped(helper, crouching(player(helper, Items.IRON_AXE)), Blocks.OAK_FENCE, SwapsGameTest::connectAll);
+        helper.succeed();
+    }
+
+    @GameTest
+    public void swapsClickedFenceArmFromSide(GameTestHelper helper) {
+        final var player = player(helper, Items.IRON_AXE);
+        helper.setBlock(POS, Blocks.OAK_FENCE.defaultBlockState().setValue(CrossCollisionBlock.NORTH, true));
+
+        use(helper, player, Direction.EAST, new Vec3(0.625, 0.5, 0.15));
+
+        helper.assertValueEqual(helper.getBlockState(POS), Blocks.OAK_FENCE.defaultBlockState(), "block state");
         helper.succeed();
     }
 
