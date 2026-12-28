@@ -26,20 +26,21 @@ import static dev.seeruk.bundle.resourcezones.ResourceZonesFixtures.moveTo;
 
 // Zones are shared by the whole test server, so each test uses its own chunk
 public class ResourceZonesCommandGameTest {
-    private static final String PARTICLES = ResourceZonesCommand.NAME + " particles";
-    private static final String EDIT = ResourceZonesCommand.NAME + " edit";
+    private static final String NAME = ResourceZonesCommand.NAME;
+    private static final String PARTICLES = NAME + " particles";
+    private static final String EDIT = NAME + " edit";
 
     @GameTest
     public void registersNameAndNamespacedName(GameTestHelper helper) {
         final var root = TestCommands.dispatcher(helper.getLevel().getServer()).getRoot();
 
         helper.assertTrue(
-            root.getChild(ResourceZonesCommand.NAME) != null,
-            "Command not registered as " + ResourceZonesCommand.NAME
+            root.getChild(NAME) != null,
+            "Command not registered as " + NAME
         );
         helper.assertTrue(
-            root.getChild(SeersResourceZones.MOD_ID + ":" + ResourceZonesCommand.NAME) != null,
-            "Command not registered as " + SeersResourceZones.MOD_ID + ":" + ResourceZonesCommand.NAME
+            root.getChild(SeersResourceZones.MOD_ID + ":" + NAME) != null,
+            "Command not registered as " + SeersResourceZones.MOD_ID + ":" + NAME
         );
         helper.succeed();
     }
@@ -48,9 +49,9 @@ public class ResourceZonesCommandGameTest {
     public void onlyAdminsCanChangeZones(GameTestHelper helper) {
         final var player = player(helper);
         final var command = TestCommands.dispatcher(helper.getLevel().getServer()).getRoot()
-            .getChild(ResourceZonesCommand.NAME);
+            .getChild(NAME);
 
-        for (final var subcommand : List.of("add", "remove", "edit")) {
+        for (final var subcommand : List.of("add", "remove", "commit", "discard", "edit")) {
             final var node = command.getChild(subcommand);
             helper.assertFalse(node.canUse(player.createCommandSourceStack()), "Player could use " + subcommand);
             helper.assertTrue(node.canUse(adminSource(player)), "Admin couldn't use " + subcommand);
@@ -60,28 +61,40 @@ public class ResourceZonesCommandGameTest {
 
     @GameTest
     public void addsTheCurrentChunk(GameTestHelper helper) throws CommandSyntaxException {
+        final var server = helper.getLevel().getServer();
         final var player = player(helper);
-        moveTo(player, new ChunkPos(2000, 0));
+        final var chunk = new ChunkPos(2000, 0);
+        moveTo(player, chunk);
 
-        final var result = executeAsAdmin(helper, player, ResourceZonesCommand.NAME + " add");
+        final var result = executeAsAdmin(helper, player, NAME + " add");
 
         helper.assertValueEqual(result, 1, "command result");
+        helper.assertValueEqual(mode(player), EditMode.PAUSED, "mode");
+        helper.assertFalse(ResourceZones.contains(server, player.level().dimension(), chunk), "Chunk was saved before commit");
+
+        helper.assertValueEqual(executeAsAdmin(helper, player, NAME + " commit"), 1, "commit result");
         helper.assertTrue(
-            ResourceZones.contains(helper.getLevel().getServer(), player.level().dimension(), new ChunkPos(2000, 0)),
-            "Chunk wasn't in a zone"
+            ResourceZones.contains(server, player.level().dimension(), chunk),
+            "Chunk wasn't in a zone after commit"
         );
         helper.succeed();
     }
 
     @GameTest
     public void addsTheChunkWithTheGivenBlock(GameTestHelper helper) throws CommandSyntaxException {
+        final var server = helper.getLevel().getServer();
         final var player = player(helper);
+        final var chunk = new ChunkPos(2001, -1);
 
-        final var result = executeAsAdmin(helper, player, ResourceZonesCommand.NAME + " add 32017 -15");
+        final var result = executeAsAdmin(helper, player, NAME + " add 32017 -15");
 
         helper.assertValueEqual(result, 1, "command result");
+        helper.assertValueEqual(mode(player), EditMode.PAUSED, "mode");
+        helper.assertFalse(ResourceZones.contains(server, player.level().dimension(), chunk), "Chunk was saved before commit");
+
+        executeAsAdmin(helper, player, NAME + " commit");
         helper.assertTrue(
-            ResourceZones.contains(helper.getLevel().getServer(), player.level().dimension(), new ChunkPos(2001, -1)),
+            ResourceZones.contains(server, player.level().dimension(), chunk),
             "Chunk wasn't in a zone"
         );
         helper.succeed();
@@ -92,9 +105,10 @@ public class ResourceZonesCommandGameTest {
         final var player = player(helper);
         ResourceZones.add(helper.getLevel().getServer(), player.level().dimension(), new ChunkPos(2002, 0));
 
-        final var result = executeAsAdmin(helper, player, ResourceZonesCommand.NAME + " add 32032 0");
+        final var result = executeAsAdmin(helper, player, NAME + " add 32032 0");
 
         helper.assertValueEqual(result, 0, "command result");
+        helper.assertFalse(ZoneEditor.isEditing(player), "Failed add started an edit");
         helper.succeed();
     }
 
@@ -102,13 +116,18 @@ public class ResourceZonesCommandGameTest {
     public void removesTheChunk(GameTestHelper helper) throws CommandSyntaxException {
         final var server = helper.getLevel().getServer();
         final var player = player(helper);
-        ResourceZones.add(server, player.level().dimension(), new ChunkPos(2003, 0));
+        final var chunk = new ChunkPos(2003, 0);
+        ResourceZones.add(server, player.level().dimension(), chunk);
 
-        final var result = executeAsAdmin(helper, player, ResourceZonesCommand.NAME + " remove 32048 0");
+        final var result = executeAsAdmin(helper, player, NAME + " remove 32048 0");
 
         helper.assertValueEqual(result, 1, "command result");
+        helper.assertValueEqual(mode(player), EditMode.PAUSED, "mode");
+        helper.assertTrue(ResourceZones.contains(server, player.level().dimension(), chunk), "Chunk was removed before commit");
+
+        executeAsAdmin(helper, player, NAME + " commit");
         helper.assertFalse(
-            ResourceZones.contains(server, player.level().dimension(), new ChunkPos(2003, 0)),
+            ResourceZones.contains(server, player.level().dimension(), chunk),
             "Chunk was still in a zone"
         );
         helper.succeed();
@@ -118,9 +137,121 @@ public class ResourceZonesCommandGameTest {
     public void removingAChunkNotInAZoneFails(GameTestHelper helper) throws CommandSyntaxException {
         final var player = player(helper);
 
-        final var result = executeAsAdmin(helper, player, ResourceZonesCommand.NAME + " remove 32064 0");
+        final var result = executeAsAdmin(helper, player, NAME + " remove 32064 0");
 
         helper.assertValueEqual(result, 0, "command result");
+        helper.assertFalse(ZoneEditor.isEditing(player), "Failed remove started an edit");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void stagingPreservesCurrentEditMode(GameTestHelper helper) throws CommandSyntaxException {
+        final var player = player(helper);
+        executeAsAdmin(helper, player, EDIT + " remove");
+
+        final var result = executeAsAdmin(helper, player, NAME + " add 32080 0");
+
+        helper.assertValueEqual(result, 1, "command result");
+        helper.assertValueEqual(mode(player), EditMode.REMOVE, "mode");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void addsAndRemovesARectangleOfChunksWithReversedCornersAndNegativeCoords(GameTestHelper helper)
+        throws CommandSyntaxException {
+        final var server = helper.getLevel().getServer();
+        final var player = player(helper);
+        final var dimension = player.level().dimension();
+
+        // Block (32111, -1) is chunk (2006, -1); block (32080, -17) is chunk (2005, -2) -> 2x2 = 4 chunks
+        final var result = executeAsAdmin(helper, player, NAME + " add 32111 -1 32080 -17");
+        helper.assertValueEqual(result, 1, "add result");
+        helper.assertValueEqual(ZoneEditor.edit(player).orElseThrow().added(), 4L, "staged adds");
+        helper.assertValueEqual(mode(player), EditMode.PAUSED, "mode");
+
+        // Running the same rectangle again fails because all 4 are already staged
+        helper.assertValueEqual(executeAsAdmin(helper, player, NAME + " add 32080 -17 32111 -1"), 0, "duplicate add result");
+
+        executeAsAdmin(helper, player, NAME + " commit");
+        for (var x = 2005; x <= 2006; x++) {
+            for (var z = -2; z <= -1; z++) {
+                helper.assertTrue(
+                    ResourceZones.contains(server, dimension, new ChunkPos(x, z)),
+                    "Chunk [%d, %d] wasn't added".formatted(x, z)
+                );
+            }
+        }
+
+        // Remove the same rectangle
+        helper.assertValueEqual(executeAsAdmin(helper, player, NAME + " remove 32111 -1 32080 -17"), 1, "remove result");
+        helper.assertValueEqual(ZoneEditor.edit(player).orElseThrow().removed(), 4L, "staged removes");
+        executeAsAdmin(helper, player, NAME + " commit");
+        for (var x = 2005; x <= 2006; x++) {
+            for (var z = -2; z <= -1; z++) {
+                helper.assertFalse(
+                    ResourceZones.contains(server, dimension, new ChunkPos(x, z)),
+                    "Chunk [%d, %d] wasn't removed".formatted(x, z)
+                );
+            }
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void addsARectangleWithPartialOverlap(GameTestHelper helper) throws CommandSyntaxException {
+        final var server = helper.getLevel().getServer();
+        final var player = player(helper);
+        final var dimension = player.level().dimension();
+        ResourceZones.add(server, dimension, new ChunkPos(2030, 0));
+
+        // Chunks (2030, 0), (2031, 0), (2032, 0)
+        final var result = executeAsAdmin(helper, player, NAME + " add 32480 0 32512 0");
+
+        helper.assertValueEqual(result, 1, "add result");
+        helper.assertValueEqual(ZoneEditor.edit(player).orElseThrow().added(), 2L, "staged adds");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void sameChunkCornersActAsSingleChunk(GameTestHelper helper) throws CommandSyntaxException {
+        final var player = player(helper);
+
+        // Both blocks are inside chunk (2035, 0)
+        final var result = executeAsAdmin(helper, player, NAME + " add 32560 0 32575 15");
+
+        helper.assertValueEqual(result, 1, "add result");
+        helper.assertValueEqual(ZoneEditor.edit(player).orElseThrow().added(), 1L, "staged adds");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void rejectsARectangleOverTheLimit(GameTestHelper helper) throws CommandSyntaxException {
+        final var player = player(helper);
+
+        // 129x129 = 16,641 chunks > MAX_RECTANGLE_CHUNKS (16,384)
+        final var result = executeAsAdmin(helper, player, NAME + " add 0 0 2048 2048");
+
+        helper.assertValueEqual(result, 0, "command result");
+        helper.assertFalse(ZoneEditor.isEditing(player), "Rejected rectangle started an edit");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void consoleAppliesChangesDirectlyWithoutStaging(GameTestHelper helper) throws CommandSyntaxException {
+        final var server = helper.getLevel().getServer();
+        final var source = server.createCommandSourceStack().withSuppressedOutput();
+        final var dispatcher = TestCommands.dispatcher(server);
+
+        // Chunks (2040, 0) and (2041, 0)
+        final var added = dispatcher.execute(NAME + " add 32640 0 32656 0", source);
+        helper.assertValueEqual(added, 1, "add result");
+        helper.assertTrue(ResourceZones.contains(server, Level.OVERWORLD, new ChunkPos(2040, 0)), "Chunk 2040 not added");
+        helper.assertTrue(ResourceZones.contains(server, Level.OVERWORLD, new ChunkPos(2041, 0)), "Chunk 2041 not added");
+
+        final var removed = dispatcher.execute(NAME + " remove 32640 0", source);
+        helper.assertValueEqual(removed, 1, "remove result");
+        helper.assertFalse(ResourceZones.contains(server, Level.OVERWORLD, new ChunkPos(2040, 0)), "Chunk 2040 not removed");
+        helper.assertTrue(ResourceZones.contains(server, Level.OVERWORLD, new ChunkPos(2041, 0)), "Chunk 2041 was removed");
         helper.succeed();
     }
 
@@ -132,7 +263,7 @@ public class ResourceZonesCommandGameTest {
 
         for (final var subcommand : List.of("add", "remove")) {
             try {
-                TestCommands.dispatcher(server).execute(ResourceZonesCommand.NAME + " " + subcommand, source);
+                TestCommands.dispatcher(server).execute(NAME + " " + subcommand, source);
                 helper.fail("The console could " + subcommand + " the current chunk");
             } catch (CommandSyntaxException e) {
                 // Expected
@@ -168,7 +299,7 @@ public class ResourceZonesCommandGameTest {
         executeAsAdmin(helper, player, EDIT + " add");
         ZoneEditor.mark(player);
 
-        final var result = executeAsAdmin(helper, player, EDIT + " commit");
+        final var result = executeAsAdmin(helper, player, NAME + " commit");
 
         helper.assertValueEqual(result, 1, "command result");
         helper.assertTrue(
@@ -187,7 +318,7 @@ public class ResourceZonesCommandGameTest {
         executeAsAdmin(helper, player, EDIT + " add");
         ZoneEditor.mark(player);
 
-        final var result = executeAsAdmin(helper, player, EDIT + " discard");
+        final var result = executeAsAdmin(helper, player, NAME + " discard");
 
         helper.assertValueEqual(result, 1, "command result");
         helper.assertFalse(
@@ -202,11 +333,11 @@ public class ResourceZonesCommandGameTest {
     public void editingCommandsFailWithoutAnEdit(GameTestHelper helper) throws CommandSyntaxException {
         final var player = player(helper);
 
-        for (final var subcommand : List.of("", " pause", " commit", " discard")) {
+        for (final var subcommand : List.of(" edit", " edit pause", " commit", " discard")) {
             helper.assertValueEqual(
-                executeAsAdmin(helper, player, EDIT + subcommand),
+                executeAsAdmin(helper, player, NAME + subcommand),
                 0,
-                "edit" + subcommand + " result"
+                subcommand + " result"
             );
         }
         helper.succeed();

@@ -50,17 +50,25 @@ your choice is remembered.
 
 #### For Admins
 
-Add or remove single chunks with `/resourcezones add` and `/resourcezones remove`, which act on the
-chunk you're in, or the one with the given block `x z`.
+Stage adding or removing chunks with `/resourcezones add` and `/resourcezones remove`:
 
-To change lots of chunks at once, edit zones by flying over chunks. Start with
-`/resourcezones edit add` (or `remove`), and every chunk you fly over is marked to be added (or
-removed). Flying back over a chunk in the other mode undoes it. While editing, the middle of each
-chunk near you that's in a zone, or being added or removed, is marked with particles (each kind
-with its own colour and shape), and your action bar shows how many chunks you've changed. Use
-`/resourcezones edit pause` to look over your changes, then `commit` or `discard` them. Changes
-aren't saved until they're committed, and are thrown away if you leave the server. Editing doesn't
-count towards your zone statistics or events.
+- With no coordinates, acts on the chunk you're in.
+- With one block `x z`, acts on the chunk containing that block.
+- With two block `x1 z1 x2 z2` corners, acts on every chunk covered by the rectangle between them
+  (up to 16,384 chunks per command, regardless of corner order).
+
+You can also refine zones by flying over chunks. Start with `/resourcezones edit add` (or
+`remove`), and every chunk you fly over is marked to be added (or removed). Flying back over a
+chunk in the other mode undoes it, and `/resourcezones edit pause` stops marking chunks while
+keeping your changes.
+
+If you aren't already editing when you run `add` or `remove`, your edit starts paused so you can
+look over the staged chunks without marking extra ones as you fly around. While you have staged
+changes, the middle of each chunk near you that's in a zone, or being added or removed, is marked
+with particles (each kind with its own colour and shape), and your action bar shows how many chunks
+you've changed. Run `/resourcezones commit` to save all your staged changes at once, or
+`/resourcezones discard` to throw them away. Changes aren't saved until they're committed, and are
+thrown away if you leave the server. Editing doesn't count towards your zone statistics or events.
 
 Whenever zones change (and when the server starts), each dimension's zone chunks are written to a
 file as an MCA Selector selection, e.g. `resource-zones/minecraft/overworld.csv`. The mod never
@@ -124,16 +132,19 @@ text, and Scry allows names up to 50 characters, and descriptions up to 200.
 | `/resourcezones particles`                          | Shows your particle settings.                                     |
 | `/resourcezones particles <off\|low\|medium\|high>` | Sets how many particles outline zones for you, or turns them off. |
 | `/resourcezones particles style <band\|wall>`       | Sets whether particles are a short band, or a taller wall.        |
-| **Admins**                                          |                                                                   |
-| `/resourcezones add [x z]`                          | Adds the chunk you're in (or the one with block x z) to zones.    |
-| `/resourcezones remove [x z]`                       | Removes the chunk you're in (or the one with block x z).          |
-| `/resourcezones edit`                               | Shows what you're editing.                                        |
-| `/resourcezones edit <add\|remove>`                 | Starts adding or removing the chunks you fly over.                |
-| `/resourcezones edit pause`                         | Stops marking chunks, keeping your changes.                       |
-| `/resourcezones edit <commit\|discard>`             | Saves or throws away your changes, and stops editing.             |
+| **Admins**                                          |                                                                             |
+| `/resourcezones add [x1 z1 [x2 z2]]`                | Stages adding your chunk, the chunk at `x1 z1`, or the rectangle to `x2 z2`.|
+| `/resourcezones remove [x1 z1 [x2 z2]]`             | Stages removing your chunk, the chunk at `x1 z1`, or the rectangle to `x2 z2`.|
+| `/resourcezones commit`                             | Saves your staged changes, and stops editing.                               |
+| `/resourcezones discard`                            | Throws away your staged changes, and stops editing.                         |
+| `/resourcezones edit`                               | Shows what you're editing.                                                  |
+| `/resourcezones edit <add\|remove>`                 | Starts adding or removing the chunks you fly over.                          |
+| `/resourcezones edit pause`                         | Stops marking chunks, keeping your changes.                                 |
 
-From the console, `x z` must be given, and chunks are in the overworld unless the command is run
-with `/execute in <dimension> run ...`.
+Rectangle commands include every chunk touched by the two block corners (up to 16,384 chunks per
+command). From the console, at least `x1 z1` must be given, changes apply immediately without
+staging, and chunks are in the overworld unless the command is run with
+`/execute in <dimension> run ...`.
 
 ### Events
 

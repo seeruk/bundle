@@ -23,8 +23,10 @@ import net.minecraft.commands.arguments.coordinates.ColumnPosArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.ChunkPos;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
 
@@ -33,11 +35,13 @@ import static dev.seeruk.bundle.core.command.CommandReplies.succeed;
 import static dev.seeruk.bundle.core.command.CommandReplies.succeedAndBroadcast;
 
 /**
- * {@code /resourcezones}: all resource-zone related commands. For admins, managing resource zones
- * and their chunks, one at a time or by editing; and for all players, to manage particle settings.
+ * {@code /resourcezones}: all resource-zone related commands. For admins, staging and committing
+ * changes to resource zones, one chunk or rectangle at a time, or by flying over chunks; and for
+ * all players, to manage particle settings.
  */
 public final class ResourceZonesCommand {
     static final String NAME = "resourcezones";
+    static final int MAX_RECTANGLE_CHUNKS = 16_384;
 
     private static final Predicate<CommandSourceStack> ADMIN = Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS);
 
@@ -49,37 +53,46 @@ public final class ResourceZonesCommand {
     ) {
         NamespacedCommands.register(
             dispatcher, SeersResourceZones.MOD_ID, NAME, name -> Commands.literal(name)
-                .then(chunkCommand("add", ResourceZonesCommand::add).requires(ADMIN))
-                .then(chunkCommand("remove", ResourceZonesCommand::remove).requires(ADMIN))
+                .then(chunkCommand("add", true).requires(ADMIN))
+                .then(chunkCommand("remove", false).requires(ADMIN))
+                .then(Commands.literal("commit").requires(ADMIN)
+                    .executes(CommandExecutors.logged(context -> commitEdit(context.getSource()))))
+                .then(Commands.literal("discard").requires(ADMIN)
+                    .executes(CommandExecutors.logged(context -> discardEdit(context.getSource()))))
                 .then(editCommand().requires(ADMIN))
                 .then(particlesCommand(messages.particles()))
         );
     }
 
     /**
-     * Creates a subcommand that acts on the chunk at the given column position, or without one, the
-     * chunk the entity running it is in. Without one, it needs an entity, as the console runs
+     * Creates a subcommand that acts on the chunk at the given block column position, the inclusive
+     * rectangle of chunks between two block column positions, or without either, the chunk the
+     * entity running it is in. Without coordinates, it needs an entity, as the console runs
      * commands from the world spawn.
      */
-    private static LiteralArgumentBuilder<CommandSourceStack> chunkCommand(String name, ChunkAction action) {
+    private static LiteralArgumentBuilder<CommandSourceStack> chunkCommand(String name, boolean adding) {
         return Commands.literal(name)
             .executes(CommandExecutors.logged(context -> {
                 final var source = context.getSource();
-                return action.run(source, source.getEntityOrException().chunkPosition());
+                final var chunk = source.getEntityOrException().chunkPosition();
+                return change(source, chunk, chunk, adding);
             }))
-            .then(Commands.argument("pos", ColumnPosArgument.columnPos())
-                .executes(CommandExecutors.logged(context ->
-                    action.run(context.getSource(), ColumnPosArgument.getColumnPos(context, "pos").toChunkPos()))));
-    }
-
-    @FunctionalInterface
-    private interface ChunkAction {
-        int run(CommandSourceStack source, ChunkPos pos);
+            .then(Commands.argument("from", ColumnPosArgument.columnPos())
+                .executes(CommandExecutors.logged(context -> {
+                    final var chunk = ColumnPosArgument.getColumnPos(context, "from").toChunkPos();
+                    return change(context.getSource(), chunk, chunk, adding);
+                }))
+                .then(Commands.argument("to", ColumnPosArgument.columnPos())
+                    .executes(CommandExecutors.logged(context -> {
+                        final var from = ColumnPosArgument.getColumnPos(context, "from").toChunkPos();
+                        final var to = ColumnPosArgument.getColumnPos(context, "to").toChunkPos();
+                        return change(context.getSource(), from, to, adding);
+                    }))));
     }
 
     /**
      * The {@code edit} subcommand, which shows the player's edit, with subcommands to start adding
-     * or removing chunks, pause, commit, or discard it.
+     * or removing chunks by flying over them, or to pause editing.
      */
     private static LiteralArgumentBuilder<CommandSourceStack> editCommand() {
         final var edit = Commands.literal("edit")
@@ -91,9 +104,7 @@ public final class ResourceZonesCommand {
         }
 
         return edit
-            .then(Commands.literal("pause").executes(CommandExecutors.logged(context -> pauseEdit(context.getSource()))))
-            .then(Commands.literal("commit").executes(CommandExecutors.logged(context -> commitEdit(context.getSource()))))
-            .then(Commands.literal("discard").executes(CommandExecutors.logged(context -> discardEdit(context.getSource()))));
+            .then(Commands.literal("pause").executes(CommandExecutors.logged(context -> pauseEdit(context.getSource()))));
     }
 
     /**
@@ -129,34 +140,133 @@ public final class ResourceZonesCommand {
         return particles.then(style);
     }
 
-    private static int add(CommandSourceStack source, ChunkPos pos) {
-        if (!ResourceZones.add(source.getServer(), source.getLevel().dimension(), pos)) {
+    private static int change(CommandSourceStack source, ChunkPos from, ChunkPos to, boolean adding) {
+        final var minX = Math.min(from.x(), to.x());
+        final var maxX = Math.max(from.x(), to.x());
+        final var minZ = Math.min(from.z(), to.z());
+        final var maxZ = Math.max(from.z(), to.z());
+        final var width = (long) maxX - minX + 1;
+        final var height = (long) maxZ - minZ + 1;
+        if (width > MAX_RECTANGLE_CHUNKS || height > MAX_RECTANGLE_CHUNKS / width) {
             return fail(
                 source, TextParsers.parseAsTrusted(
-                    "<yellow>Chunk %s is already in a resource zone</yellow>".formatted(describe(pos))
+                    "<red>Area is too large (%d×%d chunks); the limit is %d chunks</red>".formatted(
+                        width,
+                        height,
+                        MAX_RECTANGLE_CHUNKS
+                    )
                 )
             );
         }
 
-        final var message = TextParsers.parseAsTrusted(
-            "<green>Added chunk %s to resource zones</green>".formatted(describe(pos))
-        );
-        return succeedAndBroadcast(source, message);
+        final var chunks = HashSet.<ChunkPos>newHashSet((int) (width * height));
+        for (var x = minX; x <= maxX; x++) {
+            for (var z = minZ; z <= maxZ; z++) {
+                chunks.add(new ChunkPos(x, z));
+            }
+        }
+
+        final var northWest = new ChunkPos(minX, minZ);
+        final var southEast = new ChunkPos(maxX, maxZ);
+        final var player = source.getPlayer();
+        if (player != null) {
+            final var changed = ZoneEditor.stage(player, source.getLevel().dimension(), chunks, adding);
+            return replyStaged(source, northWest, southEast, chunks.size(), changed, adding);
+        }
+
+        final var server = source.getServer();
+        final var dimension = source.getLevel().dimension();
+        final var saved = ResourceZones.chunks(server, dimension);
+        final var changed = (int) chunks.stream().filter(chunk -> saved.contains(chunk) != adding).count();
+        if (changed > 0) {
+            ResourceZones.apply(server, dimension, adding ? chunks : Set.of(), adding ? Set.of() : chunks);
+        }
+        return replyApplied(source, northWest, southEast, chunks.size(), changed, adding);
     }
 
-    private static int remove(CommandSourceStack source, ChunkPos pos) {
-        if (!ResourceZones.remove(source.getServer(), source.getLevel().dimension(), pos)) {
-            return fail(
-                source, TextParsers.parseAsTrusted(
-                    "<yellow>Chunk %s isn't in a resource zone</yellow>".formatted(describe(pos))
-                )
-            );
+    private static int replyStaged(
+        CommandSourceStack source,
+        ChunkPos northWest,
+        ChunkPos southEast,
+        int total,
+        int changed,
+        boolean adding
+    ) {
+        final var single = total == 1;
+        if (changed == 0) {
+            final var message = single
+                ? (adding
+                    ? "<yellow>Chunk %s is already in a resource zone or staged to be added</yellow>"
+                    : "<yellow>Chunk %s isn't in a resource zone or is already staged to be removed</yellow>")
+                    .formatted(describe(northWest))
+                : (adding
+                    ? "<yellow>No chunks to add in %s to %s (all already in or staged for resource zones)</yellow>"
+                    : "<yellow>No chunks to remove in %s to %s (none in resource zones, or already staged to be removed)</yellow>")
+                    .formatted(describe(northWest), describe(southEast));
+            return fail(source, TextParsers.parseAsTrusted(message));
         }
 
-        final var message = TextParsers.parseAsTrusted(
-            "<green>Removed chunk %s from resource zones</green>".formatted(describe(pos))
+        final var verb = adding ? "adding" : "removing";
+        final var prep = adding ? "to" : "from";
+        final var body = single
+            ? "Staged %s chunk %s %s resource zones".formatted(verb, describe(northWest), prep)
+            : "Staged %s %d %s %s resource zones (%s to %s%s)".formatted(
+                verb,
+                changed,
+                changed == 1 ? "chunk" : "chunks",
+                prep,
+                describe(northWest),
+                describe(southEast),
+                skippedNote(total - changed)
+            );
+        return succeed(
+            source,
+            TextParsers.parseAsTrusted(
+                "<green>%s. Run /%s commit to save or /%s discard to cancel</green>".formatted(body, NAME, NAME)
+            )
         );
-        return succeedAndBroadcast(source, message);
+    }
+
+    private static int replyApplied(
+        CommandSourceStack source,
+        ChunkPos northWest,
+        ChunkPos southEast,
+        int total,
+        int changed,
+        boolean adding
+    ) {
+        final var single = total == 1;
+        if (changed == 0) {
+            final var message = single
+                ? (adding
+                    ? "<yellow>Chunk %s is already in a resource zone</yellow>"
+                    : "<yellow>Chunk %s isn't in a resource zone</yellow>")
+                    .formatted(describe(northWest))
+                : (adding
+                    ? "<yellow>No chunks to add in %s to %s (all already in resource zones)</yellow>"
+                    : "<yellow>No chunks to remove in %s to %s (none in resource zones)</yellow>")
+                    .formatted(describe(northWest), describe(southEast));
+            return fail(source, TextParsers.parseAsTrusted(message));
+        }
+
+        final var verb = adding ? "Added" : "Removed";
+        final var prep = adding ? "to" : "from";
+        final var body = single
+            ? "%s chunk %s %s resource zones".formatted(verb, describe(northWest), prep)
+            : "%s %d %s %s resource zones (%s to %s%s)".formatted(
+                verb,
+                changed,
+                changed == 1 ? "chunk" : "chunks",
+                prep,
+                describe(northWest),
+                describe(southEast),
+                skippedNote(total - changed)
+            );
+        return succeedAndBroadcast(source, TextParsers.parseAsTrusted("<green>%s</green>".formatted(body)));
+    }
+
+    private static String skippedNote(int skipped) {
+        return skipped > 0 ? ", %d skipped".formatted(skipped) : "";
     }
 
     private static int describeEdit(CommandSourceStack source) throws CommandSyntaxException {

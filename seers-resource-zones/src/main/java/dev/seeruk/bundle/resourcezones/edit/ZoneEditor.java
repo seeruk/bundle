@@ -1,13 +1,18 @@
 package dev.seeruk.bundle.resourcezones.edit;
 
 import dev.seeruk.bundle.resourcezones.ResourceZones;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
 
+import java.util.Collection;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Keeps players' edits to resource zones (see {@link ZoneEdit}), only in memory, until they're
@@ -72,6 +77,33 @@ public final class ZoneEditor {
         for (final var player : server.getPlayerList().getPlayers()) {
             mark(player);
         }
+    }
+
+    /**
+     * Stages adding or removing the given chunks for the player, returning how many chunks changed.
+     * If the player isn't editing yet, starts a paused edit (provided something actually changed)
+     * so flying around to inspect the staged chunks doesn't mark extra ones; otherwise keeps their
+     * current mode.
+     */
+    public static int stage(
+        ServerPlayer player,
+        ResourceKey<Level> dimension,
+        Collection<ChunkPos> chunks,
+        boolean adding
+    ) {
+        final var saved = ResourceZones.chunks(player.level().getServer(), dimension);
+        final var changed = new AtomicInteger();
+        EDITS.compute(player.getUUID(), (uuid, current) -> {
+            final var base = current != null ? current : ZoneEdit.start(EditMode.PAUSED);
+            final var staged = base.stage(dimension, chunks, adding, saved);
+            changed.set(staged.changed());
+            if (current == null && staged.changed() == 0) {
+                return null;
+            }
+            return staged.edit();
+        });
+
+        return changed.get();
     }
 
     /**

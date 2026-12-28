@@ -109,4 +109,63 @@ public class ZoneEditTest {
             assertEquals(1, EDIT.removed());
         }
     }
+
+    @Nested
+    class Stage {
+        @Test
+        void stagesChunksEvenWhilePaused() {
+            final var staged = ZoneEdit.start(EditMode.PAUSED)
+                .stage(Level.OVERWORLD, Set.of(CHUNK, OTHER), true, Set.of());
+
+            assertEquals(2, staged.changed());
+            assertEquals(Map.of(CHUNK, true, OTHER, true), staged.edit().in(Level.OVERWORLD));
+            assertEquals(EditMode.PAUSED, staged.edit().mode());
+        }
+
+        @Test
+        void skipsChunksAlreadySavedOrStagedInThatDirection() {
+            final var initial = ZoneEdit.start(EditMode.PAUSED)
+                .stage(Level.OVERWORLD, Set.of(CHUNK), true, Set.of()).edit();
+            final var third = new ChunkPos(2, 2);
+
+            final var staged = initial.stage(Level.OVERWORLD, Set.of(CHUNK, OTHER, third), true, Set.of(OTHER));
+
+            assertEquals(1, staged.changed());
+            assertEquals(Map.of(CHUNK, true, third, true), staged.edit().in(Level.OVERWORLD));
+        }
+
+        @Test
+        void undoesPendingChangesAndDropsEmptyDimension() {
+            final var initial = ZoneEdit.start(EditMode.PAUSED)
+                .stage(Level.OVERWORLD, Set.of(CHUNK, OTHER), true, Set.of()).edit();
+
+            final var staged = initial.stage(Level.OVERWORLD, Set.of(CHUNK, OTHER), false, Set.of());
+
+            assertEquals(2, staged.changed());
+            assertEquals(Map.of(), staged.edit().pending());
+        }
+
+        @Test
+        void returnsSameEditWhenNothingChanges() {
+            final var initial = ZoneEdit.start(EditMode.PAUSED);
+
+            final var empty = initial.stage(Level.OVERWORLD, Set.of(), true, Set.of());
+            final var alreadySaved = initial.stage(Level.OVERWORLD, Set.of(CHUNK), true, Set.of(CHUNK));
+
+            assertEquals(0, empty.changed());
+            assertSame(initial, empty.edit());
+            assertEquals(0, alreadySaved.changed());
+            assertSame(initial, alreadySaved.edit());
+        }
+
+        @Test
+        void keepsDimensionsApart() {
+            final var staged = ZoneEdit.start(EditMode.PAUSED)
+                .stage(Level.NETHER, Set.of(CHUNK), true, Set.of());
+
+            assertEquals(1, staged.changed());
+            assertEquals(Map.of(), staged.edit().in(Level.OVERWORLD));
+            assertEquals(Map.of(CHUNK, true), staged.edit().in(Level.NETHER));
+        }
+    }
 }

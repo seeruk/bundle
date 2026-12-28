@@ -87,9 +87,10 @@ public final class ZoneResets {
         final var loaded = zone.stream()
             .filter(chunk -> level.hasChunk(chunk.x(), chunk.z()))
             .collect(Collectors.toSet());
-        final var unknown = RegionFiles.stored(RegionFiles.folder(server, dimension), zone).stream()
+        final var unchecked = zone.stream()
             .filter(chunk -> !known.contains(chunk) && !loaded.contains(chunk))
-            .toList();
+            .collect(Collectors.toSet());
+        final var unknown = RegionFiles.stored(RegionFiles.folder(server, dimension), unchecked);
         final var stored = fullyGenerated(level, unknown);
 
         final var existing = new HashSet<>(loaded);

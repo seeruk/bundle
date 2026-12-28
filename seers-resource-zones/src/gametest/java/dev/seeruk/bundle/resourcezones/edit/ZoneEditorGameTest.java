@@ -114,6 +114,30 @@ public class ZoneEditorGameTest {
     }
 
     @GameTest
+    public void stagingStartsPausedAndSkipsNoOpEditCreation(GameTestHelper helper) {
+        final var player = player(helper);
+        final var dimension = player.level().dimension();
+        final var existing = addZoneChunk(helper, player, new ChunkPos(7050, 0));
+        final var added = new ChunkPos(7051, 0);
+
+        final var noOp = ZoneEditor.stage(player, dimension, List.of(existing), true);
+        helper.assertValueEqual(noOp, 0, "no-op staged count");
+        helper.assertFalse(ZoneEditor.isEditing(player), "No-op stage started an edit");
+
+        final var changed = ZoneEditor.stage(player, dimension, List.of(existing, added), true);
+        helper.assertValueEqual(changed, 1, "staged count");
+        helper.assertValueEqual(ZoneEditor.edit(player).orElseThrow().mode(), EditMode.PAUSED, "mode");
+        helper.assertValueEqual(pending(player), Map.of(added, true), "pending changes");
+
+        // Staging with an active mode keeps that mode
+        ZoneEditor.start(player, EditMode.REMOVE);
+        ZoneEditor.stage(player, dimension, List.of(added), false);
+        helper.assertValueEqual(ZoneEditor.edit(player).orElseThrow().mode(), EditMode.REMOVE, "kept mode");
+        helper.assertValueEqual(pending(player), Map.of(), "pending changes after undo");
+        helper.succeed();
+    }
+
+    @GameTest
     public void editsSurviveRespawning(GameTestHelper helper) {
         final var player = player(helper);
         ZoneEditor.start(player, EditMode.ADD);

@@ -4,6 +4,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
@@ -35,6 +36,14 @@ public record ZoneEdit(EditMode mode, Map<ResourceKey<Level>, Map<ChunkPos, Bool
     }
 
     /**
+     * The result of staging chunks on an edit.
+     *
+     * @param edit    The updated edit (the original instance if nothing changed).
+     * @param changed How many chunks changed state in the pending edit.
+     */
+    public record Staged(ZoneEdit edit, int changed) {}
+
+    /**
      * Marks the chunk as the mode says. Marking a chunk as what it already is (e.g. adding a chunk
      * that's already in a zone) drops any change to it, so flying back over a chunk in the other
      * mode undoes it. While paused, nothing changes.
@@ -54,12 +63,60 @@ public record ZoneEdit(EditMode mode, Map<ResourceKey<Level>, Map<ChunkPos, Bool
         }
 
         final var changes = new HashMap<>(in(dimension));
-        if (saved.contains(chunk) == adding) {
-            changes.remove(chunk);
-        } else {
-            changes.put(chunk, adding);
+        applyChange(changes, chunk, adding, saved);
+        return withDimension(dimension, changes);
+    }
+
+    /**
+     * Stages adding or removing all of the given chunks, regardless of mode, copying the pending
+     * map once. Each chunk follows the same rule as {@link #mark}: marking a chunk as what it's
+     * already saved as drops any pending change to it.
+     *
+     * @param dimension The dimension the chunks are in.
+     * @param chunks    The chunks to stage.
+     * @param adding    Whether to stage adding (or removing) the chunks.
+     * @param saved     The dimension's chunks that are in zones now.
+     */
+    public Staged stage(ResourceKey<Level> dimension, Collection<ChunkPos> chunks, boolean adding, Set<ChunkPos> saved) {
+        if (chunks.isEmpty()) {
+            return new Staged(this, 0);
         }
 
+        final var changes = new HashMap<>(in(dimension));
+        var changed = 0;
+        for (final var chunk : chunks) {
+            if (applyChange(changes, chunk, adding, saved)) {
+                changed++;
+            }
+        }
+
+        if (changed == 0) {
+            return new Staged(this, 0);
+        }
+        return new Staged(withDimension(dimension, changes), changed);
+    }
+
+    // Applies the change to a single chunk in `changes`, returning whether `changes` was modified
+    private static boolean applyChange(
+        Map<ChunkPos, Boolean> changes,
+        ChunkPos chunk,
+        boolean adding,
+        Set<ChunkPos> saved
+    ) {
+        if (saved.contains(chunk) == adding) {
+            return changes.remove(chunk) != null;
+        }
+
+        final var current = changes.get(chunk);
+        if (current != null && current == adding) {
+            return false;
+        }
+
+        changes.put(chunk, adding);
+        return true;
+    }
+
+    private ZoneEdit withDimension(ResourceKey<Level> dimension, Map<ChunkPos, Boolean> changes) {
         final var updated = new HashMap<>(pending);
         if (changes.isEmpty()) {
             updated.remove(dimension);
