@@ -9,29 +9,38 @@
 # messages that are kept there (e.g. PropSwap's), and makes way for any other action bar message.
 notice: "<gold>Resource zone</gold> <gray>- this area is reset regularly</gray>"
 
-# Resource zones are outlined with particles near each player, where they meet chunks that aren't
-# in a zone. They're off until a player turns them on with /resourcezones particles.
-particles:
-  # The particles' colour.
+# Resource zones are outlined near each player, where they meet chunks that aren't in a zone.
+# Borders are off until a player turns them on with /resourcezones borders on. Clients with this
+# mod installed render world-border-style walls; other clients fall back to particles.
+borders:
+  # The colour for rendered walls and fallback particles.
   colour: gold
-  # How far away from each player zones are outlined, in blocks (1 to 64), measured horizontally,
-  # so the outline follows them around. Larger means more particles, and the game only shows so
-  # many at once, so outlines can get patchy if it's set too high.
-  radius_blocks: 16
+  # Fallback particles, used for clients without this mod installed.
+  particles:
+    # How far away from each player zones are outlined with particles, in blocks (1 to 64), measured
+    # horizontally, so the outline follows them around. Larger means more particles, and the game
+    # only shows so many at once, so outlines can get patchy if it's set too high.
+    radius_blocks: 16
 
 # Replies to the /resourcezones commands any player can use.
 messages:
-  # Replies to /resourcezones particles. ${intensity} is off, low, medium, or high, and ${style} is
-  # band or wall, as they're written in the command.
-  particles:
-    # When a player asks for their particle settings.
-    settings: "Resource zone particles: ${intensity}, ${style} style"
-    # When a player turns particles off.
-    turned_off: "<green>Resource zone particles turned off</green>"
-    # When a player sets their particles' intensity.
-    intensity_set: "<green>Resource zone particles set to ${intensity}</green>"
-    # When a player sets the particles' style.
-    style_set: "<green>Resource zone particles set to the ${style} style</green>"
+  # Replies to /resourcezones borders. ${state} is on or off, ${intensity} is low, medium, or high,
+  # and ${style} is band or wall, as they're written in the command.
+  borders:
+    # When a player asks for their border settings.
+    status: "Resource zone borders: ${state} (particles: ${intensity}, ${style} style)"
+    # When a player turns borders on.
+    turned_on: "<green>Resource zone borders turned on</green>"
+    # When a player turns borders off.
+    turned_off: "<green>Resource zone borders turned off</green>"
+    # Replies to /resourcezones borders particles.
+    particles:
+      # When a player asks for their particle settings.
+      settings: "Resource zone border particles: ${intensity}, ${style} style"
+      # When a player sets their particles' intensity.
+      intensity_set: "<green>Resource zone border particles set to ${intensity}</green>"
+      # When a player sets the particles' style.
+      style_set: "<green>Resource zone border particles set to the ${style} style</green>"
 
 # How editing resource zones (with /resourcezones edit) looks to admins.
 edit:

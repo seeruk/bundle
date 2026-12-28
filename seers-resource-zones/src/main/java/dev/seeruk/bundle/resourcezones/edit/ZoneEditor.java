@@ -12,7 +12,9 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
 
 /**
  * Keeps players' edits to resource zones (see {@link ZoneEdit}), only in memory, until they're
@@ -23,8 +25,16 @@ import java.util.concurrent.atomic.AtomicInteger;
 public final class ZoneEditor {
     // Player -> their edit. Concurrent, as it can be read from many threads.
     private static final Map<UUID, ZoneEdit> EDITS = new ConcurrentHashMap<>();
+    private static volatile Consumer<ServerPlayer> changeListener = player -> {};
 
     private ZoneEditor() {}
+
+    /**
+     * Registers a listener called whenever a player's edit starts, changes, or ends.
+     */
+    public static void setChangeListener(Consumer<ServerPlayer> listener) {
+        changeListener = listener;
+    }
 
     public static Optional<ZoneEdit> edit(ServerPlayer player) {
         return Optional.ofNullable(EDITS.get(player.getUUID()));
@@ -38,7 +48,18 @@ public final class ZoneEditor {
      * Starts an edit in the given mode, or switches the player's current edit to it.
      */
     public static ZoneEdit start(ServerPlayer player, EditMode mode) {
-        return EDITS.merge(player.getUUID(), ZoneEdit.start(mode), (edit, started) -> edit.withMode(mode));
+        final var startedEdit = new AtomicBoolean();
+        final var edit = EDITS.compute(player.getUUID(), (uuid, current) -> {
+            if (current == null) {
+                startedEdit.set(true);
+                return ZoneEdit.start(mode);
+            }
+            return current.withMode(mode);
+        });
+        if (startedEdit.get()) {
+            changeListener.accept(player);
+        }
+        return edit;
     }
 
     /**
@@ -55,13 +76,16 @@ public final class ZoneEditor {
      * the edit if they had one.
      */
     public static Optional<ZoneEdit> commit(ServerPlayer player) {
-        final var edit = discard(player);
-        edit.ifPresent(committed -> committed.pending().keySet().forEach(dimension -> ResourceZones.apply(
-            player.level().getServer(),
-            dimension,
-            committed.added(dimension),
-            committed.removed(dimension)
-        )));
+        final var edit = Optional.ofNullable(EDITS.remove(player.getUUID()));
+        edit.ifPresent(committed -> {
+            committed.pending().keySet().forEach(dimension -> ResourceZones.apply(
+                player.level().getServer(),
+                dimension,
+                committed.added(dimension),
+                committed.removed(dimension)
+            ));
+            changeListener.accept(player);
+        });
 
         return edit;
     }
@@ -70,7 +94,9 @@ public final class ZoneEditor {
      * Ends the player's edit without saving it, returning the edit if they had one.
      */
     public static Optional<ZoneEdit> discard(ServerPlayer player) {
-        return Optional.ofNullable(EDITS.remove(player.getUUID()));
+        final var edit = Optional.ofNullable(EDITS.remove(player.getUUID()));
+        edit.ifPresent(ignored -> changeListener.accept(player));
+        return edit;
     }
 
     public static void markAll(MinecraftServer server) {
@@ -103,6 +129,9 @@ public final class ZoneEditor {
             return staged.edit();
         });
 
+        if (changed.get() > 0) {
+            changeListener.accept(player);
+        }
         return changed.get();
     }
 
@@ -111,13 +140,23 @@ public final class ZoneEditor {
      */
     public static void mark(ServerPlayer player) {
         final var level = player.level();
+        final var changed = new AtomicBoolean();
         EDITS.computeIfPresent(
-            player.getUUID(), (uuid, edit) -> edit.mark(
-                level.dimension(),
-                player.chunkPosition(),
-                ResourceZones.chunks(level.getServer(), level.dimension())
-            )
+            player.getUUID(), (uuid, edit) -> {
+                final var updated = edit.mark(
+                    level.dimension(),
+                    player.chunkPosition(),
+                    ResourceZones.chunks(level.getServer(), level.dimension())
+                );
+                if (updated != edit) {
+                    changed.set(true);
+                }
+                return updated;
+            }
         );
+        if (changed.get()) {
+            changeListener.accept(player);
+        }
     }
 
     /**

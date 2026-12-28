@@ -1,5 +1,39 @@
 # Changelog
 
+## Unreleased
+
+### Upgrading
+
+- `commit` and `discard` have moved from `/resourcezones edit` to `/resourcezones commit` and
+  `/resourcezones discard`.
+- `/resourcezones particles` has moved to `/resourcezones borders`, with `on` and `off` separate
+  from particle settings (`/resourcezones borders particles <low|medium|high>` and
+  `/resourcezones borders particles style <band|wall>`).
+- Config settings have moved from `particles` to `borders` (`colour` and `particles.radius_blocks`),
+  and messages have moved from `messages.particles` to `messages.borders` (`status`, `turned_on`,
+  `turned_off`, and `particles.{settings, intensity_set, style_set}`). If you customised either,
+  update your `config.yml`.
+- Existing saved player particle settings still load (including legacy `off`). Borders start off
+  until turned on with `/resourcezones borders on`, and your preferred particle intensity is kept
+  when turning them off.
+- With Seer's Discord installed, update it to 0.2.2 or newer.
+
+### Changes
+
+- `/resourcezones add` and `/resourcezones remove` now stage changes for players (starting a paused
+  edit if you aren't already editing) instead of applying them straight away. From the console,
+  they still apply immediately.
+- `/resourcezones add` and `/resourcezones remove` now accept an optional second pair of block
+  coordinates (`[x1 z1 [x2 z2]]`) to cover every chunk in a rectangle at once, up to 16,384 chunks
+  per command, regardless of corner order.
+- Installing the mod on your client now renders resource zones and uncommitted edit previews as
+  world-border-style walls visible across your full render distance, replacing outline particles and
+  edit markers. Players without the mod on their client continue to see particles.
+- Turning borders on or off is now separate from particle intensity, so hiding borders keeps your
+  chosen particle settings.
+- Refreshing generated chunks after zone changes now skips reading region file headers for chunks
+  that are already known to be generated or loaded.
+
 ## 0.3.0
 
 ### Upgrading

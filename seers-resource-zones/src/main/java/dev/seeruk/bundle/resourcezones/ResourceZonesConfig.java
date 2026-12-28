@@ -9,17 +9,17 @@ import dev.seeruk.scry.api.Layer;
 import net.minecraft.network.chat.TextColor;
 
 /**
- * @param notice    Shown in the action bar while a player is in a resource zone.
- * @param particles How resource zones are outlined with particles.
- * @param messages  Replies to the {@code /resourcezones} commands any player can use.
- * @param edit      How editing resource zones looks.
- * @param reset     What players are told when resets affect them.
- * @param export    Where resource zones are exported for MCA Selector.
- * @param scry      How resource zones are shown on Scry's maps.
+ * @param notice   Shown in the action bar while a player is in a resource zone.
+ * @param borders  How resource zone borders are shown.
+ * @param messages Replies to the {@code /resourcezones} commands any player can use.
+ * @param edit     How editing resource zones looks.
+ * @param reset    What players are told when resets affect them.
+ * @param export   Where resource zones are exported for MCA Selector.
+ * @param scry     How resource zones are shown on Scry's maps.
  */
 public record ResourceZonesConfig(
     TextTemplate notice,
-    Particles particles,
+    Borders borders,
     Messages messages,
     Edit edit,
     Reset reset,
@@ -28,7 +28,7 @@ public record ResourceZonesConfig(
 ) {
     public static final Codec<ResourceZonesConfig> CODEC = RecordCodecBuilder.create(instance -> instance.group(
         TextTemplate.CODEC.fieldOf("notice").forGetter(ResourceZonesConfig::notice),
-        Particles.CODEC.fieldOf("particles").forGetter(ResourceZonesConfig::particles),
+        Borders.CODEC.fieldOf("borders").forGetter(ResourceZonesConfig::borders),
         Messages.CODEC.fieldOf("messages").forGetter(ResourceZonesConfig::messages),
         Edit.CODEC.fieldOf("edit").forGetter(ResourceZonesConfig::edit),
         Reset.CODEC.fieldOf("reset").forGetter(ResourceZonesConfig::reset),
@@ -37,42 +37,69 @@ public record ResourceZonesConfig(
     ).apply(instance, ResourceZonesConfig::new));
 
     /**
-     * @param colour       The particles' colour.
-     * @param radiusBlocks How many blocks away from a player, horizontally, zones are outlined.
+     * @param colour    The colour for rendered walls and fallback particles.
+     * @param particles How fallback particles outline zones for clients without the mod.
      */
-    public record Particles(TextColor colour, int radiusBlocks) {
+    public record Borders(TextColor colour, Particles particles) {
+        public static final Codec<Borders> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+            TextColor.CODEC.fieldOf("colour").forGetter(Borders::colour),
+            Particles.CODEC.fieldOf("particles").forGetter(Borders::particles)
+        ).apply(instance, Borders::new));
+    }
+
+    /**
+     * @param radiusBlocks How many blocks away from a player, horizontally, particles outline zones.
+     */
+    public record Particles(int radiusBlocks) {
         public static final Codec<Particles> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            TextColor.CODEC.fieldOf("colour").forGetter(Particles::colour),
             Codec.intRange(1, 64).fieldOf("radius_blocks").forGetter(Particles::radiusBlocks)
         ).apply(instance, Particles::new));
     }
 
     /**
-     * @param particles Replies to {@code /resourcezones particles}.
+     * @param borders Replies to {@code /resourcezones borders}.
      */
-    public record Messages(ParticleMessages particles) {
+    public record Messages(BorderMessages borders) {
         public static final Codec<Messages> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            ParticleMessages.CODEC.fieldOf("particles").forGetter(Messages::particles)
+            BorderMessages.CODEC.fieldOf("borders").forGetter(Messages::borders)
         ).apply(instance, Messages::new));
+    }
+
+    /**
+     * @param status    Shown when a player asks for their border settings, with {@code ${state}}
+     *                  ({@code on} or {@code off}), {@code ${intensity}}, and {@code ${style}}.
+     * @param turnedOn  Shown when a player turns borders on.
+     * @param turnedOff Shown when a player turns borders off.
+     * @param particles Replies to {@code /resourcezones borders particles}.
+     */
+    public record BorderMessages(
+        TextTemplate status,
+        TextTemplate turnedOn,
+        TextTemplate turnedOff,
+        ParticleMessages particles
+    ) {
+        public static final Codec<BorderMessages> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+            TextTemplate.CODEC.fieldOf("status").forGetter(BorderMessages::status),
+            TextTemplate.CODEC.fieldOf("turned_on").forGetter(BorderMessages::turnedOn),
+            TextTemplate.CODEC.fieldOf("turned_off").forGetter(BorderMessages::turnedOff),
+            ParticleMessages.CODEC.fieldOf("particles").forGetter(BorderMessages::particles)
+        ).apply(instance, BorderMessages::new));
     }
 
     /**
      * @param settings     Shown when a player asks for their particle settings, with their
      *                     {@code ${intensity}} and {@code ${style}} as they're written in commands.
-     * @param turnedOff    Shown when a player turns particles off.
      * @param intensitySet Shown when a player sets their particles' intensity. {@code ${intensity}}
      *                     is the new intensity.
      * @param styleSet     Shown when a player sets their particles' style, with {@code ${style}}.
      */
     public record ParticleMessages(
         TextTemplate settings,
-        TextTemplate turnedOff,
         TextTemplate intensitySet,
         TextTemplate styleSet
     ) {
         public static final Codec<ParticleMessages> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             TextTemplate.CODEC.fieldOf("settings").forGetter(ParticleMessages::settings),
-            TextTemplate.CODEC.fieldOf("turned_off").forGetter(ParticleMessages::turnedOff),
             TextTemplate.CODEC.fieldOf("intensity_set").forGetter(ParticleMessages::intensitySet),
             TextTemplate.CODEC.fieldOf("style_set").forGetter(ParticleMessages::styleSet)
         ).apply(instance, ParticleMessages::new));

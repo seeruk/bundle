@@ -1,0 +1,14 @@
+{
+    "required": true,
+    "package": "dev.seeruk.bundle.resourcezones.client.mixin",
+    "compatibilityLevel": "JAVA_25",
+    "client": [
+        "LevelRendererMixin"
+    ],
+    "injectors": {
+        "defaultRequire": 1
+    },
+    "overwrites": {
+        "requireAnnotations": true
+    }
+}

@@ -18,11 +18,11 @@ public class ResourceZonesConfigGameTest {
         );
 
         helper.assertValueEqual(
-            config.particles().colour(),
+            config.borders().colour(),
             TextColor.fromLegacyFormat(ChatFormatting.GOLD),
-            "particle colour"
+            "border colour"
         );
-        helper.assertValueEqual(config.particles().radiusBlocks(), 16, "particle radius");
+        helper.assertValueEqual(config.borders().particles().radiusBlocks(), 16, "particle radius");
         helper.assertValueEqual(
             config.edit().status().template(),
             "<gold>Editing resource zones</gold> <gray>- ${mode}</gray> <green>+${added}</green> <red>-${removed}</red>",

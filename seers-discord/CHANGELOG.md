@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Changes
+
+- Works with Seer's Resource Zones 0.4. With 0.2.1, the game won't start alongside it.
+
 ## 0.2.1
 
 ### Changes

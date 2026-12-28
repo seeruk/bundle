@@ -16,8 +16,17 @@
     "entrypoints": {
         "main": [
             "dev.seeruk.bundle.resourcezones.SeersResourceZones"
+        ],
+        "client": [
+            "dev.seeruk.bundle.resourcezones.client.SeersResourceZonesClient"
         ]
     },
+    "mixins": [
+        {
+            "config": "seers-resource-zones.client.mixins.json",
+            "environment": "client"
+        }
+    ],
     "depends": {
         "java": ">=25",
         "minecraft": "~26.4",

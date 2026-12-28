@@ -37,7 +37,7 @@ import static dev.seeruk.bundle.core.command.CommandReplies.succeedAndBroadcast;
 /**
  * {@code /resourcezones}: all resource-zone related commands. For admins, staging and committing
  * changes to resource zones, one chunk or rectangle at a time, or by flying over chunks; and for
- * all players, to manage particle settings.
+ * all players, to toggle borders and configure fallback particle settings.
  */
 public final class ResourceZonesCommand {
     static final String NAME = "resourcezones";
@@ -60,7 +60,7 @@ public final class ResourceZonesCommand {
                 .then(Commands.literal("discard").requires(ADMIN)
                     .executes(CommandExecutors.logged(context -> discardEdit(context.getSource()))))
                 .then(editCommand().requires(ADMIN))
-                .then(particlesCommand(messages.particles()))
+                .then(bordersCommand(messages.borders()))
         );
     }
 
@@ -108,8 +108,34 @@ public final class ResourceZonesCommand {
     }
 
     /**
-     * The {@code particles} subcommand, which shows the player's particle settings, with a
-     * subcommand for each intensity, and a {@code style} subcommand for each style.
+     * The {@code borders} subcommand, which shows the player's border settings, with subcommands to
+     * turn borders {@code on} or {@code off}, and a {@code particles} subcommand for fallback
+     * particle intensity and style.
+     */
+    private static LiteralArgumentBuilder<CommandSourceStack> bordersCommand(
+        ResourceZonesConfig.BorderMessages messages
+    ) {
+        return Commands.literal("borders")
+            .executes(CommandExecutors.logged(context -> describeBorders(context.getSource(), messages)))
+            .then(Commands.literal("on")
+                .executes(CommandExecutors.logged(context -> changeParticles(
+                    context.getSource(),
+                    settings -> settings.withVisible(true),
+                    messages.turnedOn().format(Map.of())
+                ))))
+            .then(Commands.literal("off")
+                .executes(CommandExecutors.logged(context -> changeParticles(
+                    context.getSource(),
+                    settings -> settings.withVisible(false),
+                    messages.turnedOff().format(Map.of())
+                ))))
+            .then(particlesCommand(messages.particles()));
+    }
+
+    /**
+     * The {@code particles} subcommand under {@code borders}, which shows the player's fallback
+     * particle settings, with a subcommand for each intensity and a {@code style} subcommand for
+     * each style.
      */
     private static LiteralArgumentBuilder<CommandSourceStack> particlesCommand(
         ResourceZonesConfig.ParticleMessages messages
@@ -118,12 +144,11 @@ public final class ResourceZonesCommand {
             .executes(CommandExecutors.logged(context -> describeParticles(context.getSource(), messages)));
 
         for (final var intensity : ParticleIntensity.values()) {
-            final var template = intensity == ParticleIntensity.OFF ? messages.turnedOff() : messages.intensitySet();
             particles.then(Commands.literal(intensity.getSerializedName())
                 .executes(CommandExecutors.logged(context -> changeParticles(
                     context.getSource(),
                     settings -> settings.withIntensity(intensity),
-                    template.format(Map.of("intensity", Component.literal(intensity.getSerializedName())))
+                    messages.intensitySet().format(Map.of("intensity", Component.literal(intensity.getSerializedName())))
                 ))));
         }
 
@@ -340,6 +365,20 @@ public final class ResourceZonesCommand {
 
     private static int notEditing(CommandSourceStack source) {
         return fail(source, TextParsers.parseAsTrusted("<yellow>You're not editing resource zones</yellow>"));
+    }
+
+    private static int describeBorders(
+        CommandSourceStack source,
+        ResourceZonesConfig.BorderMessages messages
+    ) throws CommandSyntaxException {
+        final var settings = ZoneParticles.settings(source.getPlayerOrException());
+        final var message = messages.status().format(Map.of(
+            "state", Component.literal(settings.visible() ? "on" : "off"),
+            "intensity", Component.literal(settings.intensity().getSerializedName()),
+            "style", Component.literal(settings.style().getSerializedName())
+        ));
+
+        return succeed(source, message);
     }
 
     private static int describeParticles(

@@ -25,7 +25,8 @@ build worthwhile transport links to them (e.g. nether tunnels, so on).
 ## Features
 
 - **Marked Zones**: Players are told when they're in one by a notice in their action bar, and can
-  turn on particles to see where zones' edges are.
+  turn on particles (or install the mod on the client for rendered world-border-style walls) to see
+  where zones' edges are.
 - **Fly-through Editing**: Admins can add or remove lots of chunks at once by flying over them, and
   look over their changes before committing them.
 - **MCA Selector CSV Export**: Resource zones are automatically written to CSV files on the server
@@ -43,10 +44,16 @@ While you're in a resource zone, a notice is kept in your action bar, so you kno
 build there will be reset eventually. Resource zones are otherwise normal areas, so you can still
 build, use items, and set your respawn point in them.
 
-To see where zones are, turn on particles with `/resourcezones particles <low|medium|high>`. The
-edges of zones near you are then outlined, either as a short band at your height, or as a taller
-wall with `/resourcezones particles style wall`. Particles are off until you turn them on, and
-your choice is remembered.
+To see where zones are, turn on borders with `/resourcezones borders on` (and hide them with
+`/resourcezones borders off`). Borders are off until you turn them on, and your choice is
+remembered.
+
+If you don't have this mod installed on your client, zone edges near you are outlined with
+particles — tune them with `/resourcezones borders particles <low|medium|high>` and
+`/resourcezones borders particles style <band|wall>` (a short band at your height, or a taller
+wall). If you also install this mod on your client, it replaces the outline particles and edit
+markers with cached, world-border-style translucent walls (using the server's configured colours)
+that can be seen across your full render distance without hitting the client particle cap.
 
 #### For Admins
 
@@ -94,12 +101,14 @@ every setting, and their defaults).
 | Setting                            | Default               | Description                                                                   |
 |------------------------------------|-----------------------|-------------------------------------------------------------------------------|
 | `notice`                           | See `config.dist.yml` | Kept in the action bar while a player is in a resource zone.                  |
-| `particles.colour`                 | `gold`                | The particles' colour, as a colour name (e.g. `gold`), or hex.                |
-| `particles.radius_blocks`          | `16`                  | How many blocks around each player (horizontally) zones are outlined.         |
-| `messages.particles.settings`      | See `config.dist.yml` | Shown when a player asks for their particle settings.                         |
-| `messages.particles.turned_off`    | See `config.dist.yml` | Shown when a player turns particles off.                                      |
-| `messages.particles.intensity_set` | See `config.dist.yml` | Shown when a player sets their particles' intensity.                          |
-| `messages.particles.style_set`     | See `config.dist.yml` | Shown when a player sets their particles' style.                              |
+| `borders.colour`                           | `gold`                | The colour for rendered walls and fallback particles (e.g. `gold`), or hex.   |
+| `borders.particles.radius_blocks`          | `16`                  | How many blocks around each player (horizontally) particles outline zones.    |
+| `messages.borders.status`                  | See `config.dist.yml` | Shown when a player asks for their border settings.                           |
+| `messages.borders.turned_on`               | See `config.dist.yml` | Shown when a player turns borders on.                                         |
+| `messages.borders.turned_off`              | See `config.dist.yml` | Shown when a player turns borders off.                                        |
+| `messages.borders.particles.settings`      | See `config.dist.yml` | Shown when a player asks for their fallback particle settings.                |
+| `messages.borders.particles.intensity_set` | See `config.dist.yml` | Shown when a player sets their fallback particles' intensity.                 |
+| `messages.borders.particles.style_set`     | See `config.dist.yml` | Shown when a player sets their fallback particles' style.                     |
 | `edit.status`                      | See `config.dist.yml` | Kept in the action bar while editing zones.                                   |
 | `edit.markers.radius_chunks`       | `8`                   | How many chunks around an editing admin are marked.                           |
 | `edit.markers.colours.zone`        | `blue`                | The colour of markers on chunks in a zone that aren't changing.               |
@@ -117,8 +126,8 @@ Going too much higher than 16 blocks around a player to show particles can resul
 client particle cap when using wall + high particles, and they'll stop showing correctly in weird
 ways.
 
-In `messages.particles`, `${intensity}` is `off`, `low`, `medium`, or `high`, and `${style}` is
-`band` or `wall`, as they're written in the command.
+In `messages.borders`, `${state}` is `on` or `off`, `${intensity}` is `low`, `medium`, or `high`,
+and `${style}` is `band` or `wall`, as they're written in the command.
 
 On Scry's maps, each group of zone chunks that touch along their sides is a zone of its own. Its
 `scry.description` can use `${chunks}`, how many chunks it covers. Names and descriptions are plain
@@ -128,10 +137,12 @@ text, and Scry allows names up to 50 characters, and descriptions up to 200.
 
 | Command                                             | Description                                                       |
 |-----------------------------------------------------|-------------------------------------------------------------------|
-| **Players**                                         |                                                                   |
-| `/resourcezones particles`                          | Shows your particle settings.                                     |
-| `/resourcezones particles <off\|low\|medium\|high>` | Sets how many particles outline zones for you, or turns them off. |
-| `/resourcezones particles style <band\|wall>`       | Sets whether particles are a short band, or a taller wall.        |
+| **Players**                                               |                                                                             |
+| `/resourcezones borders`                                  | Shows whether borders are on, and your particle settings.                   |
+| `/resourcezones borders <on\|off>`                        | Turns zone borders on or off (walls with client mod, particles otherwise).  |
+| `/resourcezones borders particles`                        | Shows your fallback particle settings.                                      |
+| `/resourcezones borders particles <low\|medium\|high>`    | Sets how many particles outline zones when using particles.                 |
+| `/resourcezones borders particles style <band\|wall>`     | Sets whether particles are a short band, or a taller wall.                  |
 | **Admins**                                          |                                                                             |
 | `/resourcezones add [x1 z1 [x2 z2]]`                | Stages adding your chunk, the chunk at `x1 z1`, or the rectangle to `x2 z2`.|
 | `/resourcezones remove [x1 z1 [x2 z2]]`             | Stages removing your chunk, the chunk at `x1 z1`, or the rectangle to `x2 z2`.|

@@ -7,7 +7,6 @@ import net.minecraft.util.StringRepresentable;
  * How dense a player's zone particles are: how far apart they are, and how often they're sent.
  */
 public enum ParticleIntensity implements StringRepresentable {
-    OFF("off", 0, 0),
     LOW("low", 2, 40),
     MEDIUM("medium", 1, 20),
     HIGH("high", 0.5, 5);

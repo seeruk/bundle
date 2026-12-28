@@ -27,7 +27,8 @@ import static dev.seeruk.bundle.resourcezones.ResourceZonesFixtures.moveTo;
 // Zones are shared by the whole test server, so each test uses its own chunk
 public class ResourceZonesCommandGameTest {
     private static final String NAME = ResourceZonesCommand.NAME;
-    private static final String PARTICLES = NAME + " particles";
+    private static final String BORDERS = NAME + " borders";
+    private static final String PARTICLES = BORDERS + " particles";
     private static final String EDIT = NAME + " edit";
 
     @GameTest
@@ -344,8 +345,23 @@ public class ResourceZonesCommandGameTest {
     }
 
     @GameTest
-    public void showsParticleSettings(GameTestHelper helper) throws CommandSyntaxException {
-        helper.assertValueEqual(execute(helper, player(helper), PARTICLES), 1, "command result");
+    public void showsBorderSettings(GameTestHelper helper) throws CommandSyntaxException {
+        helper.assertValueEqual(execute(helper, player(helper), BORDERS), 1, "command result");
+        helper.assertValueEqual(execute(helper, player(helper), PARTICLES), 1, "particles result");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void turnsBordersOnAndOffWithoutLosingParticleIntensity(GameTestHelper helper) throws CommandSyntaxException {
+        final var player = player(helper);
+        execute(helper, player, PARTICLES + " low");
+
+        helper.assertValueEqual(execute(helper, player, BORDERS + " on"), 1, "on result");
+        helper.assertTrue(ZoneParticles.settings(player).visible(), "borders should be visible");
+
+        helper.assertValueEqual(execute(helper, player, BORDERS + " off"), 1, "off result");
+        helper.assertFalse(ZoneParticles.settings(player).visible(), "borders should be hidden");
+        helper.assertValueEqual(ZoneParticles.settings(player).intensity(), ParticleIntensity.LOW, "intensity kept");
         helper.succeed();
     }
 
@@ -361,17 +377,6 @@ public class ResourceZonesCommandGameTest {
     }
 
     @GameTest
-    public void turnsParticlesOff(GameTestHelper helper) throws CommandSyntaxException {
-        final var player = player(helper);
-        execute(helper, player, PARTICLES + " low");
-
-        execute(helper, player, PARTICLES + " off");
-
-        helper.assertValueEqual(ZoneParticles.settings(player).intensity(), ParticleIntensity.OFF, "intensity");
-        helper.succeed();
-    }
-
-    @GameTest
     public void setsParticleStyle(GameTestHelper helper) throws CommandSyntaxException {
         final var player = player(helper);
 
@@ -383,22 +388,24 @@ public class ResourceZonesCommandGameTest {
     }
 
     @GameTest
-    public void particlesRepliesWithTheConfiguredMessages(GameTestHelper helper) throws CommandSyntaxException {
+    public void bordersReplyWithTheConfiguredMessages(GameTestHelper helper) throws CommandSyntaxException {
         final var player = player(helper);
 
         // Runs without suppressed output, so the replies can be read
         final var dispatcher = TestCommands.dispatcher(helper.getLevel().getServer());
-        for (final var subcommand : List.of(" low", " style wall", " off", "")) {
-            dispatcher.execute(PARTICLES + subcommand, player.createCommandSourceStack());
+        for (final var subcommand : List.of(" on", " particles low", " particles style wall", " particles", " off", "")) {
+            dispatcher.execute(BORDERS + subcommand, player.createCommandSourceStack());
         }
 
         helper.assertValueEqual(
             takeSystemMessages(player),
             List.of(
-                "Resource zone particles set to low",
-                "Resource zone particles set to the wall style",
-                "Resource zone particles turned off",
-                "Resource zone particles: off, wall style"
+                "Resource zone borders turned on",
+                "Resource zone border particles set to low",
+                "Resource zone border particles set to the wall style",
+                "Resource zone border particles: low, wall style",
+                "Resource zone borders turned off",
+                "Resource zone borders: off (particles: low, wall style)"
             ),
             "replies"
         );

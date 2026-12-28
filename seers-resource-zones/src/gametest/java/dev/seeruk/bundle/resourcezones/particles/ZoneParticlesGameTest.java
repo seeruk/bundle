@@ -14,9 +14,9 @@ import static dev.seeruk.bundle.resourcezones.ResourceZonesFixtures.moveTo;
 
 // Zones are shared by the whole test server, so each test uses its own chunk, far from the others
 public class ZoneParticlesGameTest {
-    private static final ResourceZonesConfig.Particles CONFIG = new ResourceZonesConfig.Particles(
+    private static final ResourceZonesConfig.Borders CONFIG = new ResourceZonesConfig.Borders(
         TextColor.fromLegacyFormat(ChatFormatting.GOLD),
-        16
+        new ResourceZonesConfig.Particles(16)
     );
 
     @GameTest
@@ -40,7 +40,7 @@ public class ZoneParticlesGameTest {
     @GameTest
     public void showsNothingWithoutZonesNearby(GameTestHelper helper) {
         final var player = player(helper);
-        ZoneParticles.updateSettings(player, settings -> settings.withIntensity(ParticleIntensity.MEDIUM));
+        ZoneParticles.updateSettings(player, settings -> settings.withVisible(true));
         moveTo(player, new ChunkPos(3020, 0));
 
         helper.assertValueEqual(ZoneParticles.show(player, 0, CONFIG), 0, "particles");
@@ -72,7 +72,7 @@ public class ZoneParticlesGameTest {
      */
     private static ServerPlayer playerInZone(GameTestHelper helper, ChunkPos chunk) {
         final var player = player(helper);
-        ZoneParticles.updateSettings(player, settings -> settings.withIntensity(ParticleIntensity.MEDIUM));
+        ZoneParticles.updateSettings(player, settings -> settings.withVisible(true));
         moveTo(player, addZoneChunk(helper, player, chunk));
         return player;
     }

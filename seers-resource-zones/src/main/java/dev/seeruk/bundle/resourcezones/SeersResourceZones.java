@@ -7,18 +7,23 @@ import dev.seeruk.bundle.resourcezones.command.ResourceZonesCommand;
 import dev.seeruk.bundle.resourcezones.edit.ZoneEditStatus;
 import dev.seeruk.bundle.resourcezones.edit.ZoneEditor;
 import dev.seeruk.bundle.resourcezones.export.ZoneExports;
+import dev.seeruk.bundle.resourcezones.network.BoundaryClientPayload;
+import dev.seeruk.bundle.resourcezones.network.ResourceZonesNetworking;
 import dev.seeruk.bundle.resourcezones.particles.EditMarkers;
 import dev.seeruk.bundle.resourcezones.particles.ZoneParticles;
 import dev.seeruk.bundle.resourcezones.reset.ZoneResets;
 import dev.seeruk.bundle.resourcezones.scry.ScryZones;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLevelEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
@@ -39,11 +44,32 @@ public class SeersResourceZones implements ModInitializer {
     @Override
     public void onInitialize() {
         final var config = ModConfig.load(MOD_ID, ResourceZonesConfig.CODEC);
+        ResourceZonesNetworking.registerPayloads();
 
         CommandRegistrationCallback.EVENT.register((dispatcher, buildContext, selection) ->
             ResourceZonesCommand.register(dispatcher, config.messages()));
 
-        ServerTickEvents.END_SERVER_TICK.register(server -> ZoneParticles.showAll(server, config.particles()));
+        final var borders = config.borders();
+        final var markerColours = config.edit().markers().colours();
+        ServerTickEvents.END_SERVER_TICK.register(server -> ZoneParticles.showAll(server, borders));
+
+        // Optional client boundary renderer sync (initial state is sent once the client announces itself)
+        ServerPlayNetworking.registerGlobalReceiver(BoundaryClientPayload.TYPE, (payload, context) -> {
+            final var player = context.player();
+            ResourceZonesNetworking.setClientRenderer(player, payload.enabled());
+            ResourceZonesNetworking.sendAll(player, config);
+        });
+        ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, origin, destination) ->
+            ResourceZonesNetworking.sendAll(player, config));
+        ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) ->
+            ResourceZonesNetworking.sendAll(newPlayer, config));
+        ResourceZoneEvents.CHANGED.register((server, dimension) ->
+            ResourceZonesNetworking.sendZonesToDimension(server, dimension, borders));
+        ZoneEditor.setChangeListener(player -> ResourceZonesNetworking.sendEditPreview(player, markerColours));
+        ZoneParticles.setSettingsListener(player -> ResourceZonesNetworking.sendZones(player, borders));
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
+            ResourceZonesNetworking.forget(handler.player));
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> ResourceZonesNetworking.clear());
 
         final var notice = config.notice().format(Map.of());
         ActionBarMessages.register(id("notice"), player -> ZoneNotice.message(player, notice));

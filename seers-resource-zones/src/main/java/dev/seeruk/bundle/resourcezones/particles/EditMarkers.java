@@ -3,6 +3,7 @@ package dev.seeruk.bundle.resourcezones.particles;
 import dev.seeruk.bundle.resourcezones.ResourceZones;
 import dev.seeruk.bundle.resourcezones.ResourceZonesConfig;
 import dev.seeruk.bundle.resourcezones.edit.ZoneEditor;
+import dev.seeruk.bundle.resourcezones.network.ResourceZonesNetworking;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.network.chat.TextColor;
 import net.minecraft.server.MinecraftServer;
@@ -40,6 +41,10 @@ public final class EditMarkers {
      * @return How many particles were shown.
      */
     public static int show(ServerPlayer player, int tick, ResourceZonesConfig.Markers config) {
+        if (ResourceZonesNetworking.hasClientRenderer(player)) {
+            return 0;
+        }
+
         final var edit = ZoneEditor.edit(player);
         if (edit.isEmpty() || tick % INTERVAL_TICKS != 0) {
             return 0;
