@@ -206,10 +206,37 @@ public class WallSwapTest {
                     SwapResult.changed(wall(false, WallSide.LOW, WallSide.LOW, WallSide.LOW), WallBlock.EAST).locked()
                 ),
                 Arguments.of(
-                    "Keeps facing direction when clicking the top of a wall arm",
+                    "Cycles the north arm when clicking its top",
                     withPost, Direction.UP, Direction.EAST, false,
                     new Vec3(0.5, 0.875, 0.15),
+                    SwapResult.changed(wall(true, WallSide.TALL, WallSide.NONE, WallSide.LOW), WallBlock.NORTH).locked()
+                ),
+                Arguments.of(
+                    "Cycles the west arm when clicking its bottom",
+                    westArm, Direction.DOWN, Direction.NORTH, false,
+                    new Vec3(0.15, 0.0, 0.5),
+                    SwapResult.changed(
+                        wall(true, WallSide.NONE, WallSide.NONE, WallSide.NONE, WallSide.TALL),
+                        WallBlock.WEST
+                    ).locked()
+                ),
+                Arguments.of(
+                    "Keeps facing direction when clicking off-center on top of the wall post",
+                    withPost, Direction.UP, Direction.EAST, false,
+                    new Vec3(0.5, 1.0, 0.30),
                     SwapResult.changed(wall(true, WallSide.LOW, WallSide.LOW, WallSide.LOW), WallBlock.EAST).locked()
+                ),
+                Arguments.of(
+                    "Cycles the north arm when clicking its top on a wall without a post",
+                    noPost, Direction.UP, Direction.EAST, false,
+                    new Vec3(0.5, 0.875, 0.15),
+                    SwapResult.changed(wall(false, WallSide.TALL, WallSide.NONE, WallSide.LOW), WallBlock.NORTH).locked()
+                ),
+                Arguments.of(
+                    "Keeps facing direction in the center post section on top of a wall without a post",
+                    noPost, Direction.UP, Direction.EAST, false,
+                    new Vec3(0.5, 0.875, 0.30),
+                    SwapResult.changed(wall(false, WallSide.LOW, WallSide.LOW, WallSide.LOW), WallBlock.EAST).locked()
                 ),
                 Arguments.of(
                     "Still toggles the post when crouching on an arm side",

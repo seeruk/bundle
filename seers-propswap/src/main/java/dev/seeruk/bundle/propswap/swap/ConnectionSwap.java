@@ -20,13 +20,21 @@ public final class ConnectionSwap implements Swap {
             return Optional.of(toggleAll(input.state()).locked());
         }
 
-        // Clicking an arm targets that arm from any side; clicking the top or bottom uses facing
-        final var side = ConnectionSides.target(input);
+        // Clicking an arm targets that arm from any face; clicking the top/bottom of the post uses facing
+        final var side = ConnectionSides.target(input, () -> postState(input.state()));
         return Optional.of(SwapResult.cycled(
             input.state(),
             CrossCollisionBlock.PROPERTY_BY_DIRECTION.get(side),
             false
         ).locked());
+    }
+
+    private static BlockState postState(BlockState state) {
+        var post = state.getBlock().defaultBlockState();
+        for (final var property : CrossCollisionBlock.PROPERTY_BY_DIRECTION.values()) {
+            post = post.setValue(property, false);
+        }
+        return post;
     }
 
     private static SwapResult toggleAll(BlockState state) {

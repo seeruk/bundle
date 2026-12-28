@@ -25,14 +25,22 @@ public final class WallSwap implements Swap {
             return Optional.of(vertical ? toggleAll(state).locked() : togglePost(state));
         }
 
-        // Clicking an arm targets that arm from any side; clicking the top or bottom uses facing
-        final var side = WallBlock.PROPERTY_BY_DIRECTION.get(ConnectionSides.target(input));
+        // Clicking an arm targets that arm from any face; clicking the top/bottom of the post uses facing
+        final var side = WallBlock.PROPERTY_BY_DIRECTION.get(ConnectionSides.target(input, () -> postState(state)));
         final var result = SwapResult.cycled(state, side, false);
         if (isEmpty(result.state())) {
             return Optional.of(SwapResult.changed(result.state().setValue(WallBlock.UP, true), side).locked());
         }
 
         return Optional.of(result.locked());
+    }
+
+    private static BlockState postState(BlockState state) {
+        var post = state.getBlock().defaultBlockState().setValue(WallBlock.UP, true);
+        for (final var property : WallBlock.PROPERTY_BY_DIRECTION.values()) {
+            post = post.setValue(property, WallSide.NONE);
+        }
+        return post;
     }
 
     private static SwapResult togglePost(BlockState state) {

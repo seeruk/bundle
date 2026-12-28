@@ -83,11 +83,12 @@ game translates, so they aren't in the config.
 | Barrels                      | Faces the clicked side, or flips it                        | Toggles whether it's forced open         |
 | Beds                         | Splits the bed, then flips the clicked half (head or foot) | -                                        |
 
-Clicking the part of a fence, pane, bar or wall sticking out targets that side, from any angle.
-Clicking the center post targets the clicked face, and clicking the top or bottom changes the side
-you're facing instead. For walls, crouching on a side toggles the post, and crouch-clicking on the
-top or bottom toggles every side. A wall always keeps its post if it would otherwise have nothing
-left, as an empty wall is invisible and impossible for a player to then remove.
+Clicking the part of a fence, pane, bar or wall sticking out targets that side, from any face
+(including its top or bottom). Clicking the center post targets the clicked face, or the side
+you're facing when clicking the top or bottom of the post. For walls, crouching on a side toggles
+the post, and crouch-clicking on the top or bottom toggles every side. A wall always keeps its post
+if it would otherwise have nothing left, as an empty wall is invisible and impossible for a player
+to then remove.
 
 Splitting a bed allows each half to be broken on its own. Splitting costs a bed of the same kind,
 since you've basically got two beds now. Each half drops a bed when it's broken, so you always get

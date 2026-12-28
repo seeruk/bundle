@@ -176,9 +176,29 @@ public class ConnectionSwapTest {
                     new Vec3(0.56250001, 0.5, 0.4375), Direction.NORTH
                 ),
                 Arguments.of(
-                    "Keeps facing direction when clicking the top of a fence arm",
+                    "Toggles the north fence arm when clicking its top",
                     fence(Direction.NORTH), Direction.UP, Direction.EAST,
-                    new Vec3(0.5, 1.0, 0.15), Direction.EAST
+                    new Vec3(0.5, 1.0, 0.25), Direction.NORTH
+                ),
+                Arguments.of(
+                    "Toggles the west fence arm when clicking its bottom",
+                    fence(Direction.WEST), Direction.DOWN, Direction.SOUTH,
+                    new Vec3(0.25, 0.0, 0.5), Direction.WEST
+                ),
+                Arguments.of(
+                    "Keeps facing direction when clicking off-center on top of the fence post",
+                    fence(Direction.NORTH), Direction.UP, Direction.EAST,
+                    new Vec3(0.5, 1.0, 0.40), Direction.EAST
+                ),
+                Arguments.of(
+                    "Keeps facing direction on top of the fence post corner despite rounding",
+                    fence(Direction.NORTH), Direction.UP, Direction.EAST,
+                    new Vec3(0.62500001, 1.0, 0.375), Direction.EAST
+                ),
+                Arguments.of(
+                    "Toggles the east pane arm when clicking its top just past the pane post",
+                    pane, Direction.UP, Direction.NORTH,
+                    new Vec3(0.60, 1.0, 0.5), Direction.EAST
                 )
             );
         }
