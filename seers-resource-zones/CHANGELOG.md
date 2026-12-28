@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Changes
+
+- Added `/resourcezones add biome <biome> [radius] [x z]` and
+  `/resourcezones remove biome <biome> [radius] [x z]` to flood-fill connected `2×2` chunk tiles
+  matching a biome without loading chunks.
+- Added `/resourcezones remove zone [x z]` to stage removing an entire resource zone connected along
+  chunk sides.
+
 ## 0.4.0
 
 ### Upgrading
