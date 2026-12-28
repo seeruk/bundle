@@ -37,7 +37,8 @@ public record ZoneShape(int chunks, List<ChunkRectangle> rectangles) {
         final var zones = new ArrayList<ZoneShape>();
         for (final var chunk : chunks.stream().sorted(NORTH_WEST_FIRST).toList()) {
             if (left.contains(chunk)) {
-                final var zone = takeTouching(left, chunk);
+                final var zone = connected(left, chunk);
+                left.removeAll(zone);
                 zones.add(new ZoneShape(zone.size(), rectangles(zone)));
             }
         }
@@ -74,24 +75,27 @@ public record ZoneShape(int chunks, List<ChunkRectangle> rectangles) {
     }
 
     /**
-     * Takes every chunk that touches a chunk along its sides, or touches one that does, out of the
-     * chunks that are left, and gives them, with the chunk itself.
+     * All chunks connected to {@code start} along their sides within {@code chunks}, or an empty
+     * set if {@code start} isn't in {@code chunks}.
      */
-    private static Set<ChunkPos> takeTouching(Set<ChunkPos> left, ChunkPos chunk) {
-        final var taken = new HashSet<ChunkPos>();
-        final var next = new ArrayDeque<ChunkPos>();
-        left.remove(chunk);
-        next.add(chunk);
-        while (!next.isEmpty()) {
-            final var at = next.remove();
-            taken.add(at);
+    public static Set<ChunkPos> connected(Set<ChunkPos> chunks, ChunkPos start) {
+        if (!chunks.contains(start)) {
+            return Set.of();
+        }
+
+        final var visited = new HashSet<ChunkPos>();
+        final var queue = new ArrayDeque<ChunkPos>();
+        visited.add(start);
+        queue.add(start);
+        while (!queue.isEmpty()) {
+            final var at = queue.remove();
             for (final var side : sides(at)) {
-                if (left.remove(side)) {
-                    next.add(side);
+                if (chunks.contains(side) && visited.add(side)) {
+                    queue.add(side);
                 }
             }
         }
-        return taken;
+        return Set.copyOf(visited);
     }
 
     // The chunks next to a chunk, along its sides

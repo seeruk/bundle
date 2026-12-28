@@ -63,6 +63,17 @@ Stage adding or removing chunks with `/resourcezones add` and `/resourcezones re
 - With one block `x z`, acts on the chunk containing that block.
 - With two block `x1 z1 x2 z2` corners, acts on every chunk covered by the rectangle between them
   (up to 16,384 chunks per command, regardless of corner order).
+- With `biome <biome> [radius] [x z]`, flood-fills connected `2×2` chunk tiles matching that biome
+  (default radius 32 chunks, up to 128 chunks, floored to `2×2` tile steps so e.g. `1` acts like
+  `0`; capped at 16,384 added or removed chunks and 16,384 visited tiles per command). `radius` must
+  be given when passing `x z` (including from the console). Sampling uses the world's biome
+  generator across the build height on a `2×2` horizontal grid every 16 blocks vertically, without
+  loading chunks — so very thin or narrow biome pockets can be missed. Pending staged edits are
+  factored in alongside saved zones: when adding, already zoned or staged matching tiles are walked
+  through without counting toward the chunk limit so you can expand a large biome from another spot;
+  when removing, only zoned (or staged-add) chunks are checked and removed.
+- With `remove zone [x z]`, stages removing the entire resource zone connected along chunk sides to
+  your chunk or the chunk containing `x z` (factoring in pending staged edits).
 
 You can also refine zones by flying over chunks. Start with `/resourcezones edit add` (or
 `remove`), and every chunk you fly over is marked to be added (or removed). Flying back over a
@@ -145,7 +156,10 @@ text, and Scry allows names up to 50 characters, and descriptions up to 200.
 | `/resourcezones borders particles style <band\|wall>`     | Sets whether particles are a short band, or a taller wall.                  |
 | **Admins**                                          |                                                                             |
 | `/resourcezones add [x1 z1 [x2 z2]]`                | Stages adding your chunk, the chunk at `x1 z1`, or the rectangle to `x2 z2`.|
+| `/resourcezones add biome <biome> [radius] [x z]`  | Stages flood-filling connected `2×2` tiles matching `<biome>`.              |
 | `/resourcezones remove [x1 z1 [x2 z2]]`             | Stages removing your chunk, the chunk at `x1 z1`, or the rectangle to `x2 z2`.|
+| `/resourcezones remove biome <biome> [radius] [x z]`| Stages removing connected `2×2` tiles in zones matching `<biome>`.          |
+| `/resourcezones remove zone [x z]`                  | Stages removing the entire resource zone connected to your chunk or `x z`.  |
 | `/resourcezones commit`                             | Saves your staged changes, and stops editing.                               |
 | `/resourcezones discard`                            | Throws away your staged changes, and stops editing.                         |
 | `/resourcezones edit`                               | Shows what you're editing.                                                  |

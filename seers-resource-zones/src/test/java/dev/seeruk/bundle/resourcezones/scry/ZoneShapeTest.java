@@ -112,4 +112,27 @@ public class ZoneShapeTest {
             );
         }
     }
+
+    @Nested
+    class Connected {
+        @Test
+        void shouldReturnEmptyWhenStartIsntInChunks() {
+            final var chunks = Set.of(new ChunkPos(0, 0), new ChunkPos(1, 0));
+
+            assertEquals(Set.of(), ZoneShape.connected(chunks, new ChunkPos(5, 5)));
+        }
+
+        @Test
+        void shouldReturnOnlyTheComponentTouchingAlongSides() {
+            final var lShape = Set.of(new ChunkPos(0, 0), new ChunkPos(1, 0), new ChunkPos(1, 1));
+            final var diagonal = new ChunkPos(2, 2);
+            final var far = new ChunkPos(10, 10);
+            final var all = new HashSet<>(lShape);
+            all.add(diagonal);
+            all.add(far);
+
+            assertEquals(lShape, ZoneShape.connected(all, new ChunkPos(0, 0)));
+            assertEquals(Set.of(diagonal), ZoneShape.connected(all, diagonal));
+        }
+    }
 }
