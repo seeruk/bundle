@@ -9,7 +9,7 @@
     "mods": {
         "seers-afk": {
             "colour": "#22229a",
-            "symbol": "zzz"
+            "symbol": "sleep"
         },
         "seers-chat": {
             "colour": "#059669",
@@ -21,7 +21,7 @@
         },
         "seers-digest": {
             "colour": "#111111",
-            "symbol": "newspaper"
+            "symbol": "file-big-article"
         },
         "seers-discord": {
             "colour": "#7c3aed",

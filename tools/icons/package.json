@@ -3,7 +3,8 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "render": "node render.mjs"
+        "render": "node render.mjs",
+        "icons:upgrade": "node upgrade-icons.mjs"
     },
     "dependencies": {
         "@resvg/resvg-js": "^2.6.2",
