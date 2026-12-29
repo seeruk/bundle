@@ -37,11 +37,13 @@ download_url="https://github.com/$repo/releases/download/$encoded_tag/$filename"
 
 manifest=$(unzip -p "$jar" fabric.mod.json)
 dep_map=$(cat "$root/tools/dependencies.json")
+icons_map=$(cat "$root/tools/icons/icons.json")
 changelog=$(cat "$notes_file")
 
 jq -n \
     --argjson manifest "$manifest" \
     --argjson dep_map "$dep_map" \
+    --argjson icons_map "$icons_map" \
     --arg repo "$repo" \
     --arg mod "$mod" \
     --arg version "$version" \
@@ -107,6 +109,14 @@ jq -n \
     (if $manifest.icon then
       "https://raw.githubusercontent.com/\($repo)/\($tag | gsub("\\+"; "%2B"))/\($mod)/src/main/resources/\($manifest.icon)"
      else null end) as $icon_url |
+    ($icons_map.mods[$mod] // null) as $icon_entry |
+    (if $icon_entry != null then
+      {
+        symbol: $icon_entry.symbol,
+        colour: $icon_entry.colour,
+        symbolColour: ($icon_entry.symbolColour // $icons_map.defaults.symbolColour // "#ffffff")
+      }
+     else null end) as $icon_spec |
     {
       schemaVersion: 1,
       id: $manifest.id,
@@ -147,5 +157,6 @@ jq -n \
       ),
       changelog: $changelog
     }
+    + (if $icon_spec != null then { icon: $icon_spec } else {} end)
     + (if $icon_url != null then { iconUrl: $icon_url } else {} end)
     ' > "$out_file"

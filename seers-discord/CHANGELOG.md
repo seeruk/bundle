@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.4
+
+- Added icon metadata to release-meta.json for mods.seeruk.dev.
+
 ## 0.2.3
 
 - Added release metadata for mods.seeruk.dev.
