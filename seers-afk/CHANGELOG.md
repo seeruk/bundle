@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Updated the mod icon to the `sleep` icon.
+
 ## 0.2.1
 
 - Added release metadata for mods.seeruk.dev.

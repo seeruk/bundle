@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Updated the mod icon to the `file-big-article` icon.
+
 ## 0.2.3
 
 - Added release metadata for mods.seeruk.dev.
