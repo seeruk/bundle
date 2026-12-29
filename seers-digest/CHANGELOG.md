@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.4
 
 - Updated the mod icon to the `file-big-article` icon.
 
