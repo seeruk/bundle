@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.2
+
+- Added release metadata for mods.seeruk.dev.
+
 ## 0.4.1
 
 ### Changes

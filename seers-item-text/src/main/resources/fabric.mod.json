@@ -25,5 +25,19 @@
         "fabric-api": ">=${fabricApiVersion}",
         "seers-core": ">=${versions['seers-core']} <${nextBreaking['seers-core']}",
         "seers-text": ">=${versions['seers-text']} <${nextBreaking['seers-text']}"
+    },
+    "custom": {
+        "seeruk": {
+            "categories": [
+                "decoration",
+                "utility"
+            ],
+            "sides": {
+                "server": "required",
+                "client": "none",
+                "singleplayer": true
+            },
+            "docsPath": "/mods/seers-item-text/"
+        }
     }
 }

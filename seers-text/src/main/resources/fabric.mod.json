@@ -24,5 +24,18 @@
         "fabricloader": ">=0.20.1",
         "fabric-api": ">=${fabricApiVersion}",
         "placeholder-api": ">=${placeholderApiVersion}"
+    },
+    "custom": {
+        "seeruk": {
+            "categories": [
+                "library"
+            ],
+            "sides": {
+                "server": "required",
+                "client": "none",
+                "singleplayer": true
+            },
+            "docsPath": "/mods/seers-text/"
+        }
     }
 }

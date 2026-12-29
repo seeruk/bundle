@@ -34,5 +34,19 @@
         "fabricloader": ">=0.20.1",
         "fabric-api": ">=${fabricApiVersion}",
         "seers-core": ">=${versions['seers-core']} <${nextBreaking['seers-core']}"
+    },
+    "custom": {
+        "seeruk": {
+            "categories": [
+                "storage",
+                "utility"
+            ],
+            "sides": {
+                "server": "required",
+                "client": "optional",
+                "singleplayer": true
+            },
+            "docsPath": "/mods/seers-shulkers/"
+        }
     }
 }

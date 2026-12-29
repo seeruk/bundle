@@ -1,0 +1,21 @@
+{
+  "fabric-api": {
+    "source": "modrinth",
+    "slug": "fabric-api",
+    "name": "Fabric API"
+  },
+  "placeholder-api": {
+    "source": "modrinth",
+    "slug": "placeholder-api",
+    "name": "Text Placeholder API"
+  },
+  "common-protection-api": {
+    "source": "maven",
+    "coordinates": "eu.pb4:common-protection-api",
+    "embedded": true
+  },
+  "scry-api": {
+    "source": "internal",
+    "id": "scry-api"
+  }
+}

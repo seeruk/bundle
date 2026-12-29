@@ -33,7 +33,27 @@
         "seers-discord": "*"
     },
     "breaks": {
-        "seers-afk": ["<${versions['seers-afk']}", ">=${nextBreaking['seers-afk']}"],
-        "seers-discord": ["<${versions['seers-discord']}", ">=${nextBreaking['seers-discord']}"]
+        "seers-afk": [
+            "<${versions['seers-afk']}",
+            ">=${nextBreaking['seers-afk']}"
+        ],
+        "seers-discord": [
+            "<${versions['seers-discord']}",
+            ">=${nextBreaking['seers-discord']}"
+        ]
+    },
+    "custom": {
+        "seeruk": {
+            "categories": [
+                "management",
+                "utility"
+            ],
+            "sides": {
+                "server": "required",
+                "client": "none",
+                "singleplayer": false
+            },
+            "docsPath": "/mods/seers-metrics/"
+        }
     }
 }

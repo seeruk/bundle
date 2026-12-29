@@ -76,11 +76,44 @@ check_works_with_mods_used() {
     return $failed
 }
 
+# Fails if a releasable mod is missing custom.seeruk metadata required for release-meta.json, or
+# declares a non-Seer's dependency missing from tools/dependencies.json.
+check_release_metadata() {
+    local mod=$1
+    local manifest="$root/$mod/src/main/resources/fabric.mod.json"
+    local failed=0
+
+    if ! jq -e '
+        .custom.seeruk as $m |
+        ($m.categories | type == "array" and length > 0 and all(.[]; type == "string" and test("^[a-z0-9-]+$"))) and
+        ($m.docsPath | type == "string") and
+        ($m.sides.server | type == "string") and
+        ($m.sides.client | type == "string")
+    ' "$manifest" > /dev/null; then
+        echo "$mod/src/main/resources/fabric.mod.json is missing custom.seeruk (categories, sides, docsPath)" >&2
+        failed=1
+    fi
+
+    local dep
+    for dep in $(jq -r '[.depends, .suggests, .breaks] | map(keys? // []) | add | unique[]' "$manifest"); do
+        if [[ $dep == java || $dep == minecraft || $dep == fabricloader || $dep == seers-* ]]; then
+            continue
+        fi
+        if ! jq -e --arg dep "$dep" 'has($dep)' "$root/tools/dependencies.json" > /dev/null; then
+            echo "$mod references unknown dependency '$dep' — add it to tools/dependencies.json" >&2
+            failed=1
+        fi
+    done
+
+    return $failed
+}
+
 failed=0
 for mod in $(mods); do
     check_unchanged "$mod" || failed=1
     check_not_released_for_older "$mod" || failed=1
     check_works_with_mods_used "$mod" || failed=1
+    check_release_metadata "$mod" || failed=1
 done
 
 exit $failed

@@ -32,5 +32,20 @@
         "seers-core": ">=${versions['seers-core']} <${nextBreaking['seers-core']}",
         "seers-text": ">=${versions['seers-text']} <${nextBreaking['seers-text']}",
         "common-protection-api": "*"
+    },
+    "custom": {
+        "seeruk": {
+            "categories": [
+                "decoration",
+                "game-mechanics",
+                "utility"
+            ],
+            "sides": {
+                "server": "required",
+                "client": "optional",
+                "singleplayer": true
+            },
+            "docsPath": "/mods/seers-propswap/"
+        }
     }
 }

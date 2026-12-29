@@ -33,9 +33,36 @@
         "seers-resource-zones": "*"
     },
     "breaks": {
-        "seers-afk": ["<${versions['seers-afk']}", ">=${nextBreaking['seers-afk']}"],
-        "seers-digest": ["<${versions['seers-digest']}", ">=${nextBreaking['seers-digest']}"],
-        "seers-leaders": ["<${versions['seers-leaders']}", ">=${nextBreaking['seers-leaders']}"],
-        "seers-resource-zones": ["<${versions['seers-resource-zones']}", ">=${nextBreaking['seers-resource-zones']}"]
+        "seers-afk": [
+            "<${versions['seers-afk']}",
+            ">=${nextBreaking['seers-afk']}"
+        ],
+        "seers-digest": [
+            "<${versions['seers-digest']}",
+            ">=${nextBreaking['seers-digest']}"
+        ],
+        "seers-leaders": [
+            "<${versions['seers-leaders']}",
+            ">=${nextBreaking['seers-leaders']}"
+        ],
+        "seers-resource-zones": [
+            "<${versions['seers-resource-zones']}",
+            ">=${nextBreaking['seers-resource-zones']}"
+        ]
+    },
+    "custom": {
+        "seeruk": {
+            "categories": [
+                "management",
+                "social",
+                "utility"
+            ],
+            "sides": {
+                "server": "required",
+                "client": "none",
+                "singleplayer": false
+            },
+            "docsPath": "/mods/seers-discord/"
+        }
     }
 }

@@ -26,5 +26,19 @@
         "minecraft": "~26.4",
         "fabricloader": ">=0.20.1",
         "fabric-api": ">=${fabricApiVersion}"
+    },
+    "custom": {
+        "seeruk": {
+            "categories": [
+                "optimization",
+                "utility"
+            ],
+            "sides": {
+                "server": "required",
+                "client": "none",
+                "singleplayer": true
+            },
+            "docsPath": "/mods/seers-metronome/"
+        }
     }
 }

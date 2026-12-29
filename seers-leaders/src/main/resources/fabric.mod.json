@@ -35,8 +35,32 @@
         "seers-nicks": "*"
     },
     "breaks": {
-        "seers-chat": ["<${versions['seers-chat']}", ">=${nextBreaking['seers-chat']}"],
-        "seers-digest": ["<${versions['seers-digest']}", ">=${nextBreaking['seers-digest']}"],
-        "seers-nicks": ["<${versions['seers-nicks']}", ">=${nextBreaking['seers-nicks']}"]
+        "seers-chat": [
+            "<${versions['seers-chat']}",
+            ">=${nextBreaking['seers-chat']}"
+        ],
+        "seers-digest": [
+            "<${versions['seers-digest']}",
+            ">=${nextBreaking['seers-digest']}"
+        ],
+        "seers-nicks": [
+            "<${versions['seers-nicks']}",
+            ">=${nextBreaking['seers-nicks']}"
+        ]
+    },
+    "custom": {
+        "seeruk": {
+            "categories": [
+                "decoration",
+                "management",
+                "social"
+            ],
+            "sides": {
+                "server": "required",
+                "client": "none",
+                "singleplayer": true
+            },
+            "docsPath": "/mods/seers-leaders/"
+        }
     }
 }

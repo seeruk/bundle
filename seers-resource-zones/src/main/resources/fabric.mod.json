@@ -37,5 +37,20 @@
     },
     "breaks": {
         "scry-api": ">=${scryApiNextBreaking}"
+    },
+    "custom": {
+        "seeruk": {
+            "categories": [
+                "management",
+                "utility",
+                "world-generation"
+            ],
+            "sides": {
+                "server": "required",
+                "client": "optional",
+                "singleplayer": true
+            },
+            "docsPath": "/mods/seers-resource-zones/"
+        }
     }
 }

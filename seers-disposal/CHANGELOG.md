@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+
+- Added release metadata for mods.seeruk.dev.
+
 ## 0.2.0
 
 ### Upgrading

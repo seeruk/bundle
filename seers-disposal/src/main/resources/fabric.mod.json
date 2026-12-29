@@ -28,5 +28,19 @@
         "fabric-api": ">=${fabricApiVersion}",
         "seers-core": ">=${versions['seers-core']} <${nextBreaking['seers-core']}",
         "seers-text": ">=${versions['seers-text']} <${nextBreaking['seers-text']}"
+    },
+    "custom": {
+        "seeruk": {
+            "categories": [
+                "storage",
+                "utility"
+            ],
+            "sides": {
+                "server": "required",
+                "client": "optional",
+                "singleplayer": true
+            },
+            "docsPath": "/mods/seers-disposal/"
+        }
     }
 }
